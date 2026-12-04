@@ -1,6 +1,21 @@
+# Кэш Python и временные файлы
 __pycache__/
-*.pyc
-Data/
-data/
+*.py[cod]
+*.log
+*.bak
+*.tmp*
+
+# Единая игнорируемая папка со всеми личными базами, выгрузками и резервными копиями
+local_data/
+
+# Защита на случай ручного помещения баз в корень
 *.db
+*.db-shm
+*.db-wal
 *.xml.xz
+*.csv
+*.json
+data/
+textData/
+xml/
+_private/
