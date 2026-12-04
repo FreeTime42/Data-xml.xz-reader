@@ -115,7 +115,8 @@ function render(resetWin,focusIdx){
   shown.forEach(g=>{
     const tr=document.createElement('tr');tr.className='grp';
     const multi=g.items.length>1,sz=multi&&g.min_mb!==g.size_mb?`${fmtMb(g.min_mb)} — ${fmtMb(g.size_mb)}`:g.items[0].size;
-    tr.innerHTML=`<td><span class="ico">${multi?'▸':''}</span><b>${g.title}</b>${multi?`<span class="badge">${g.items.length} вар.</span>`:''}${[...g.tags].map(t=>`<span class="tag">${t}</span>`).join('')}</td><td class="fldr">${g.folders}</td><td class="num">${sz}</td><td class="num s">${g.seeds}</td><td class="num l">${g.leeches}</td><td class="num dl">${g.downloads.toLocaleString()}</td><td>${multi?'':mkBtns(g.items[0])}</td>`;
+    const dlCell=g.downloads>0?`<td class="num dl">${g.downloads.toLocaleString()}</td>`:`<td class="num" style="color:#4a5568">—</td>`;
+    tr.innerHTML=`<td><span class="ico">${multi?'▸':''}</span><b>${g.title}</b>${multi?`<span class="badge">${g.items.length} вар.</span>`:''}${[...g.tags].map(t=>`<span class="tag">${t}</span>`).join('')}</td><td class="fldr">${g.folders}</td><td class="num">${sz}</td><td class="num s">${g.seeds}</td><td class="num l">${g.leeches}</td>${dlCell}<td>${multi?'':mkBtns(g.items[0])}</td>`;
     tb.appendChild(tr);rowEls.push(tr);
     let subs=null;
     tr.onclick=()=>{
@@ -123,7 +124,8 @@ function render(resetWin,focusIdx){
         subs=g.items.map(it=>{
           const sr=document.createElement('tr');sr.className='sub open';
           const au=it.author?`<div style="color:#b794f4;font-size:11px;margin-top:2px">Автор: ${it.author}</div>`:'';
-          sr.innerHTML=`<td style="padding-left:24px">${it.is_pack?'<span class="pack">СБОРНИК</span>':''}${moveJunkEnd(it.full_title)}</td><td class="fldr">${it.folder_cat}${au}</td><td class="num">${it.size}</td><td class="num s">${it.seeds}</td><td class="num l">${it.leeches}</td><td class="num dl">${it.downloads.toLocaleString()}</td><td>${mkBtns(it)}</td>`;
+          const subDl=it.downloads>0?`<td class="num dl">${it.downloads.toLocaleString()}</td>`:`<td class="num" style="color:#4a5568">—</td>`;
+          sr.innerHTML=`<td style="padding-left:24px">${it.is_pack?'<span class="pack">СБОРНИК</span>':''}${moveJunkEnd(it.full_title)}</td><td class="fldr">${it.folder_cat}${au}</td><td class="num">${it.size}</td><td class="num s">${it.seeds}</td><td class="num l">${it.leeches}</td>${subDl}<td>${mkBtns(it)}</td>`;
           return sr;
         });
         subs.slice().reverse().forEach(sr=>tr.after(sr));

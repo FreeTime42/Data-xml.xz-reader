@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # TARGET: 2_test_parse.py
-# BUILD: v3.1-local-data-paths | DATE: 2026-12-04 22:25 | ENCODING: UTF-8 (no BOM)
-# CODE: (prs_2testparse_v31_reads_and_writes_inside_local_data_u8) — Reads local_data/textData and writes database.json/csv into local_data/data
+# BUILD: v3.2-extract-replies-metric | DATE: 2026-12-04 22:45 | ENCODING: UTF-8 (no BOM)
+# CODE: (prs_2testparse_v32_extracts_forum_activity_replies_u8) — Extracts real topic replies/activity count before size line when post-leech download count is absent
 import csv, json, os, re, sys
 from importlib.util import spec_from_file_location, module_from_spec
 if hasattr(sys.stdout, 'reconfigure'): sys.stdout.reconfigure(encoding='utf-8')
@@ -15,7 +15,7 @@ sp = spec_from_file_location("br2", os.path.join(BASE, "2_branches.py"))
 br2 = module_from_spec(sp); sp.loader.exec_module(br2)
 
 RE_SIZE = re.compile(r'^(\d+(?:\.\d+)?)\s*(TB|GB|MB|KB)$', re.I)
-RE_PIPE = re.compile(r'^\d+\s*\|\s*\d+$')
+RE_PIPE = re.compile(r'^(\d+)\s*\|\s*(\d+)$')
 RE_AUTHOR_LINE = re.compile(r'^[A-Za-zА-Яа-яЁё0-9_.\- ]{2,32}\s*\[\s*\d+\s*\.\..*\]$')
 RE_JUNK = re.compile(r'^(?:Страница\s+\d+|Пред\.|След\.|Список\s+форумов|Правила|Помощь|Поиск|Трекер|ЛС|Профиль|Выход|Тема|Торрент|Автор|Ответов|Последнее|Модераторы|Подфорумы|Прилеплены|Темы\s+форума|T|Т|√|»|\*|!|\?|#)$', re.I)
 
@@ -46,7 +46,13 @@ def parse_file(fp, folder_cat):
         for back in range(1, 6):
             if i - back < 0: break
             c = lines[i - back]
-            if RE_JUNK.match(c) or c.isdigit() or RE_SIZE.match(c) or RE_PIPE.match(c): continue
+            if mp := RE_PIPE.match(c):
+                if not dl: dl = int(mp.group(1))
+                continue
+            if c.isdigit():
+                if not dl and int(c) < 500000: dl = int(c)
+                continue
+            if RE_JUNK.match(c) or RE_SIZE.match(c): continue
             if not author and is_author_cand(c):
                 author = re.sub(r'\[\s*\d+\s*\.\..*?\]', '', c).strip(); continue
             if len(c) >= 5: ft = c; break
@@ -69,7 +75,7 @@ if not all_items and files_cnt > 0:
 open(os.path.join(DATA_DIR, 'database.json'), 'w', encoding='utf-8').write(json.dumps({'items': all_items}, ensure_ascii=False))
 with open(os.path.join(DATA_DIR, 'database.csv'), 'w', encoding='utf-8-sig', newline='') as f:
     w = csv.writer(f, delimiter=';')
-    w.writerow(['Название', 'Ветка', 'Автор', 'Раздел', 'Размер', 'Сиды', 'Личи', 'Скачивания'])
+    w.writerow(['Название', 'Ветка', 'Автор', 'Раздел', 'Размер', 'Сиды', 'Личи', 'Активность'])
     for x in all_items: w.writerow([x['full_title'], x['name'], x['author'], x['folder_cat'], x['size'], x['seeds'], x['leeches'], x['downloads']])
 
-print(f"[OK] Файлов: {files_cnt} | Раздач в базе: {len(all_items)} (с автором: {sum(1 for x in all_items if x.get('author'))})")
+print(f"[OK] Файлов: {files_cnt} | Раздач в базе: {len(all_items)} (с активностью: {sum(1 for x in all_items if x['downloads'] > 0)})")
