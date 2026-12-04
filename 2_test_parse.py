@@ -45,22 +45,25 @@ def parse_file(fp, fcat):
     for i, l in enumerate(lines):
         m_sz = RE_SIZE.match(l)
         if not m_sz or i < 1 or i + 2 >= len(lines): continue
-        seeds, leeches = p_int(lines[i+1]), p_int(lines[i+2])
-        if seeds is None or leeches is None: continue
-        dl = (p_int(lines[i+3]) or 0) if i + 3 < len(lines) else 0
-        ft, author = '', ''
+        v1, v2 = p_int(lines[i+1]), p_int(lines[i+2])
+        if v1 is None or v2 is None: continue
+        v3 = p_int(lines[i+3]) if i + 3 < len(lines) else None
+        seeds = v1
+        leeches, downloads = (v2, v3) if v3 is not None else (0, v2)
+        ft, author, pre_nums = '', '', []
         for back in range(1, 10):
             if i - back < 0: break
             c = lines[i - back]
             if RE_DATE.match(c) or RE_JUNK.match(c) or RE_SIZE.match(c): continue
-            if mp := RE_PIPE.match(c): dl = dl or int(mp.group(1)); continue
-            if (nv := p_int(c)) is not None: dl = dl or (nv if nv < 500000 else 0); continue
+            if mp := RE_PIPE.match(c): pre_nums.extend([int(mp.group(2)), int(mp.group(1))]); continue
+            if (nv := p_int(c)) is not None: pre_nums.append(nv if nv < 500000 else 0); continue
             if not author and is_author(c): author = re.sub(r'\[\s*\d+\s*\.\..*?\]', '', c).strip(); continue
             if len(c) >= 2: ft = c; break
         if not ft: continue
+        if v3 is None and pre_nums: leeches = pre_nums[0]
         author = author or guess_group(ft)
         brs, is_pk = br2.extract_branches(ft)
-        items.append({'full_title': ft, 'name': brs[0], 'branches': brs, 'is_pack': is_pk, 'folder_cat': fcat, 'author': author[:45], 'size': f"{m_sz.group(1).replace(',', '.')} {m_sz.group(2).upper()}", 'size_mb': round(to_mb(m_sz.group(1), m_sz.group(2)), 2), 'seeds': seeds, 'leeches': leeches, 'downloads': dl})
+        items.append({'full_title': ft, 'name': brs[0], 'branches': brs, 'is_pack': is_pk, 'folder_cat': fcat, 'author': author[:45], 'size': f"{m_sz.group(1).replace(',', '.')} {m_sz.group(2).upper()}", 'size_mb': round(to_mb(m_sz.group(1), m_sz.group(2)), 2), 'seeds': seeds, 'leeches': leeches, 'downloads': downloads})
     return items
 # === END BLOCK: parser ===
 
