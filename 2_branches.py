@@ -1,12 +1,13 @@
 # -*- coding: utf-8 -*-
 # TARGET: 2_branches.py
-# BUILD: v1.5-strip-all-lead-tags | DATE: 2026-12-04 20:25 | ENCODING: UTF-8 (no BOM)
-# CODE: (br_2_v15_strip_any_leading_brackets_u8) — Strips all leading bracketed tags like [ Опрос ], [DL], [Некондиционная раздача] from branch names
+# BUILD: v1.6-safe-thousands-comma | DATE: 2026-12-04 23:26 | ENCODING: UTF-8 (no BOM)
+# CODE: (br_2_v16_ignore_thousands_separator_comma_u8) — Prevents splitting numbers like 40,000 while keeping list splitting intact
 import re
 
 RE_PREFIX = re.compile(r'^(?:[»√*!?#TТ]\s*·\s*|[^A-Za-zА-Яа-яЁё0-9\[(]+)+')
 RE_ED = re.compile(r'\b(?:definitive|enhanced|remastered|redux|goty|complete|gold|deluxe|anniversary|classic|collection|edition|director\'?s\s*cut)\b', re.I)
 RE_LEAD_TAGS = re.compile(r'^(?:\[[^\]]+\]\s*)+')
+RE_SEP = re.compile(r'\s*(?:\+|,(?!\d{3}\b))\s*')
 
 def clean_b(s):
     s = RE_ED.sub('', s.split(' / ')[0])
@@ -27,21 +28,21 @@ def extract_branches(raw):
     head = re.split(r'\s*(?:\[P\]|\[L\]|\[RUS|\[ENG|\(\d{4})', head, maxsplit=1)[0].strip()
     prim = head.split(' / ')[0].strip()
     base = clean_b(prim) or prim
-    if not is_pack and not re.search(r'(?:\d\s*[+,]\s*\d|\+\s*[A-ZА-ЯЁ0-9])', prim):
+    if not is_pack and not re.search(r'(?:\d\s*(?:\+|,(?!\d{3}\b))\s*\d|\+\s*[A-ZА-ЯЁ0-9])', prim):
         return [base], False
     br = []
     if m_num := re.match(r'^([A-Za-zА-Яа-яЁё0-9\'\s:-]+?)\s+(1\s*[+,]\s*2.*)$', prim):
         fran = get_franchise(m_num.group(1))
-        for t in [x.strip(' -—:') for x in re.split(r'[,+]', RE_ED.sub('', m_num.group(2))) if x.strip()]:
+        for t in [x.strip(' -—:') for x in RE_SEP.split(RE_ED.sub('', m_num.group(2))) if x.strip()]:
             if t == '1': br.append(fran)
             elif re.match(r'^(?:\d+|I{1,3}|IV|V)$', t): br.append(f"{fran} {t}")
             else: br.append(f"{fran}: {t}")
     elif m_par := re.match(r'^([A-Za-zА-Яа-яЁё0-9\'\s:-]+?)\s*\(([^)]+)\)$', prim):
         fran = get_franchise(m_par.group(1))
-        for t in [x.strip() for x in re.split(r'[,+]', m_par.group(2)) if x.strip()]:
+        for t in [x.strip() for x in RE_SEP.split(m_par.group(2)) if x.strip()]:
             br.append(f"{fran}: {clean_b(t)}")
     else:
-        parts = [p.strip() for p in re.split(r'\s*[+,]\s*', prim) if p.strip()]
+        parts = [p.strip() for p in RE_SEP.split(prim) if p.strip()]
         pref = get_franchise(parts[0]) if parts else ''
         for i, p in enumerate(parts):
             cb = clean_b(p)

@@ -1,7 +1,9 @@
 # -*- coding: utf-8 -*-
 # TARGET: 99_help.py
-# BUILD: v2.9-friendly-human-docs | DATE: 2026-12-04 22:35 | ENCODING: UTF-8 (no BOM)
-# CODE: (doc_99help_v29_rewrites_help_in_simple_friendly_language_u8) — Updates console help to match the friendly, plain-language README.md
+# BUILD: v3.0-utf8-standalone | DATE: 2026-12-04 23:29 | ENCODING: UTF-8 (no BOM)
+# CODE: (doc_99help_v30_adds_stdout_utf8_reconfigure_u8) — Ensures UTF-8 console output even when launched directly without 1_console.py
+import sys
+if hasattr(sys.stdout, 'reconfigure'): sys.stdout.reconfigure(encoding='utf-8')
 
 def show_help():
     print("\n============================================================")

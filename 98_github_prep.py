@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # TARGET: 98_github_prep.py
-# BUILD: v1.1-migrate-to-local-data | DATE: 2026-12-04 22:25 | ENCODING: UTF-8 (no BOM)
-# CODE: (git_98githubprep_v11_migrates_all_user_data_into_local_data_u8) — Moves data/, textData/, xml/, and stray files into ignored local_data/ folder
+# BUILD: v1.2-safe-merge-move | DATE: 2026-12-04 23:29 | ENCODING: UTF-8 (no BOM)
+# CODE: (git_98githubprep_v12_handles_symlinks_and_dir_collisions_u8) — Prevents traversing directory symlinks and safely replaces colliding paths during move
 import os, shutil, sys
 if hasattr(sys.stdout, 'reconfigure'): sys.stdout.reconfigure(encoding='utf-8')
 
@@ -20,14 +20,17 @@ KEEP_ROOT = {
 }
 
 def merge_move(src, dst):
-    if os.path.isdir(src):
+    if os.path.isdir(src) and not os.path.islink(src):
+        if os.path.isfile(dst) or os.path.islink(dst): os.remove(dst)
         os.makedirs(dst, exist_ok=True)
         for item in os.listdir(src):
             merge_move(os.path.join(src, item), os.path.join(dst, item))
         try: os.rmdir(src)
-        except Exception: pass
+        except OSError: pass
     else:
-        if os.path.exists(dst): os.remove(dst)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        if os.path.isdir(dst) and not os.path.islink(dst): shutil.rmtree(dst)
+        elif os.path.lexists(dst): os.remove(dst)
         shutil.move(src, dst)
 
 for d in ('data', 'textData', 'xml'):
@@ -39,9 +42,12 @@ for d in ('data', 'textData', 'xml'):
 moved = []
 for fn in os.listdir(BASE):
     if fn not in KEEP_ROOT:
-        merge_move(os.path.join(BASE, fn), os.path.join(PRIV, fn))
-        moved.append(fn)
+        try:
+            merge_move(os.path.join(BASE, fn), os.path.join(PRIV, fn))
+            moved.append(fn)
+        except OSError as e:
+            print(f"[ПРОПУСК] {fn}: {e}")
 
 print("\n=== ПРОЕКТ ОЧИЩЕН ДЛЯ GITHUB ===")
-print(f"Личные папки перенесены в local_data/ (полностью скрыта в .gitignore).")
+print("Личные папки перенесены в local_data/ (полностью скрыта в .gitignore).")
 print(f"Лишние файлы в local_data/private/: {moved if moved else 'нет'}")
