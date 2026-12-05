@@ -60,8 +60,11 @@ print(f"  [БАЗА] database.json: {j_ok} | SQLite: {'OK (' + os.path.basename(
 # === END BLOCK: diag ===
 
 # === BLOCK: routes ===
-sp_m = spec_from_file_location("mrk3", os.path.join(BASE, "3_marks.py"))
-mrk3 = module_from_spec(sp_m); sp_m.loader.exec_module(mrk3)
+def _ld_sub(name, fn):
+    sp = spec_from_file_location(name, os.path.join(BASE, fn))
+    m = module_from_spec(sp); sp.loader.exec_module(m); return m
+
+mrk3 = _ld_sub("mrk3", "3_marks.py")
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -78,11 +81,24 @@ class Handler(BaseHTTPRequestHandler):
                 print(f"  [/api/data] {len(d.get('items', []))} зап. за {int((time.time()-t0)*1000)} мс", flush=True)
                 self._json(d)
             elif u.path == '/api/marks': self._json(mrk3.load_marks())
+            elif u.path == '/api/saves': self._json({'items': mrk3.list_saves()})
+            elif u.path.startswith('/api/steam_'):
+                stm = _ld_sub("stm3_live", "3_steam.py")
+                if u.path == '/api/steam_raw': self._json(stm.search_raw(qs.get('q', [''])[0], qs.get('cc', ['RU'])[0]))
+                elif u.path == '/api/steam_app': self._json(stm.app_details(qs.get('id', [''])[0], qs.get('cc', ['RU'])[0]))
+                elif u.path == '/api/steam_rev': self._json(stm.quick_rev(qs.get('q', [''])[0], qs.get('cc', ['RU'])[0]))
+                elif u.path == '/api/steam_main': self._json(stm.main_game_card(qs.get('q', [''])[0], qs.get('cc', ['RU'])[0], qs.get('force', [''])[0] == '1'))
             elif u.path == '/api/xml_st': self._json(xm3.get_status())
-            elif u.path == '/api/cats': self._json(brg.api_cats(json.loads(qs.get('path', ['[]'])[0]), xm3.slice_state))
-            elif u.path == '/api/search': self._json(brg.api_search(qs.get('q', [''])[0], json.loads(qs.get('path', ['[]'])[0])))
+            elif u.path == '/api/cats':
+                res = brg.api_cats(json.loads(qs.get('path', ['[]'])[0]), xm3.slice_state)
+                print(f"  [/api/cats] {len(res.get('items', []))} разд. за {int((time.time()-t0)*1000)} мс", flush=True)
+                self._json(res)
+            elif u.path == '/api/search':
+                res = brg.api_search(qs.get('q', [''])[0], json.loads(qs.get('path', ['[]'])[0]))
+                print(f"  [/api/search] {len(res.get('items', []))} совп. за {int((time.time()-t0)*1000)} мс", flush=True)
+                self._json(res)
             elif u.path == '/slide': self._send('text/html; charset=utf-8', brg.render_slide_page(qs.get('hash', [''])[0], qs.get('forum', [''])[0], qs.get('title', [''])[0]).encode('utf-8'))
-            else: self._send('text/html; charset=utf-8', ui3.HTML.encode('utf-8'))
+            else: self._send('text/html; charset=utf-8', _ld_sub("ui3_live", "3_ui.py").HTML.encode('utf-8'))
         except Exception as e:
             print(f"  [ERR] {u.path}: {e}", flush=True); traceback.print_exc(); self._json({'ok': False, 'error': str(e)}, 500)
     def do_POST(self):
@@ -90,7 +106,15 @@ class Handler(BaseHTTPRequestHandler):
             ln = int(self.headers.get('Content-Length', 0))
             body = json.loads(self.rfile.read(ln).decode('utf-8')) if ln else {}
             if self.path == '/api/js_err': print(f"  [JS ERR] {body.get('msg', '')}", flush=True); self._json({'ok': True})
+            elif self.path == '/api/perf': print(f"  [TAB {body.get('tab', '?')}] {body.get('ms', 0)} мс", flush=True); self._json({'ok': True})
             elif self.path == '/api/marks': self._json({'ok': mrk3.save_marks(body)})
+            elif self.path == '/api/saves':
+                act = body.get('action')
+                if act == 'save': self._json(mrk3.save_named(body.get('name', ''), body.get('data', {})))
+                elif act == 'load': self._json(mrk3.load_named(name=body.get('name', '')))
+                elif act == 'import': self._json(mrk3.load_named(raw_data=body.get('raw', {})))
+                elif act == 'delete': self._json(mrk3.delete_save(body.get('name', '')))
+                else: self._json({'ok': False, 'error': 'Unknown action'}, 400)
             elif self.path == '/api/xml_run': self._json({'ok': xm3.start_build(body.get('mode', 'db'), body.get('targets', []))})
             elif self.path == '/api/xml_reset': self._json({'ok': xm3.reset_xml_data()})
             else: self._json({'ok': False, 'error': 'Not found'}, 404)

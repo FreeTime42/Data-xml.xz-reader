@@ -138,10 +138,35 @@ def parse_meta_and_spoilers(raw_txt):
     txt = re.sub(r'\[/?spoiler(?:=[^\]]*)?\]', '\n', _strip_img(re.sub(r'\[spoiler(?:=([^\]]*))?\](.*?)\[/spoiler\]', _sp, raw_txt, flags=re.I | re.S)), flags=re.I)
     txt = re.sub(r'\[b\]([^\[\r\n]{2,55}?)\[/b\]', r'\n\1', txt, flags=re.I)
     plain = re.sub(r'\[/?[a-z*]+(?:=[^\]]*)?\]', '', re.sub(r'\[url=[^\]]*\](.*?)\[/url\]', r'\1', txt, flags=re.I | re.S), flags=re.I)
-    meta = {k: m.group(1).strip()[:180] for k in ('Год выпуска', 'Жанр', 'Разработчик', 'Издатель', 'Версия', 'Тип издания', 'Язык интерфейса', 'Язык озвучки', 'Таблетка', 'Автор репака', 'Автор сборки') if (m := re.search(rf'(?m)^{k}\s*:\s*([^\r\n]+)', plain, re.I))}
-    return imgs[0] if imgs else '', imgs[1:31], meta, spoilers, '\n'.join(l.strip() for l in txt.split('\n') if len(l.strip()) > 1)[:20000]
+    meta, body = {}, []
+    for ln in plain.split('\n'):
+        ln = re.sub(r'\s+', ' ', ln).strip(' \t:-•*')
+        if not ln: continue
+        m = re.match(r'^([А-ЯЁA-Z][а-яёa-zA-Z0-9\s/()-]{1,28}):\s*(.+)$', ln)
+        if m and len(m.group(2)) < 90 and len(meta) < 12: meta[m.group(1).strip()] = m.group(2).strip()
+        else: body.append(ln)
+    return (imgs[0] if imgs else ''), imgs[1:13], meta, spoilers, '\n'.join(body)[:6000]
 
-def find_arc_info(h, forum):
+def _lookup_db_by_title(title, forum=''):
+    dbp = get_db_path()
+    core = norm_core(title)
+    if not dbp or len(core) < 3: return '', forum
+    ws = [w for w in core.split() if len(w) >= 3][:4]
+    if not ws: return '', forum
+    try:
+        c = sqlite3.connect(dbp, timeout=2.0); cur = c.cursor()
+        sql = "SELECT hash, forum, title FROM torrents WHERE " + " AND ".join(["LOWER(title) LIKE ?"] * len(ws)) + " LIMIT 25"
+        rows = cur.execute(sql, [f"%{w}%" for w in ws]).fetchall()
+        c.close()
+        best = next((r for r in rows if norm_core(r[2]) == core), rows[0] if rows else None)
+        if best: return best[0], best[1]
+    except Exception: pass
+    return '', forum
+
+def find_arc_info(h, forum, title=''):
+    if (not h or not os.path.exists(arc_path_for(forum))) and title:
+        fh, ff = _lookup_db_by_title(title, forum)
+        if fh: h, forum = fh, ff
     if not h or not forum or not os.path.exists(fp := arc_path_for(forum)): return None
     hb = h.strip().encode('ascii'); hu, hl = hb.upper(), hb.lower(); buf, found = bytearray(), False
     try:
@@ -158,7 +183,7 @@ def find_arc_info(h, forum):
     p, sh, mt, sp, ct = parse_meta_and_spoilers(html.unescape(html.unescape(mc.group(1))) if mc else '')
     tid = (re.search(r'<torrent\b[^>]*?\bid="(\d+)"', raw) or [None, '-'])[1]
     dt = (re.search(r'registred_at="([^"]+)"', raw) or [None, '-'])[1]
-    return {'id': tid, 'date': dt, 'poster': p, 'shots': sh, 'meta': mt, 'spoilers': sp, 'text': ct}
+    return {'id': tid, 'date': dt, 'poster': p, 'shots': sh, 'meta': mt, 'spoilers': sp, 'text': ct, 'hash': h}
 # === END BLOCK: slide_meta ===
 
 # === BLOCK: slide_css ===
@@ -183,30 +208,43 @@ body{font-family:Segoe UI,sans-serif;background:#121417;color:#e4e6eb;max-width:
 # === END BLOCK: slide_css ===
 
 # === BLOCK: slide_view ===
+def _peers_html(peers):
+    if not peers: return ''
+    rows = []
+    for x in peers:
+        pt = html.escape(x.get('full_title', ''))
+        sz = html.escape(x.get('size', ''))
+        sd = x.get('seeds', 0)
+        iu = f"/slide?hash={urllib.parse.quote(x.get('hash', ''))}&forum={urllib.parse.quote(x.get('db_forum') or x.get('folder_cat', ''))}&title={urllib.parse.quote(x.get('db_title') or x.get('full_title', ''))}"
+        rows.append(f'<div class="prow"><span style="flex:1;min-width:0;padding-right:8px">{pt}</span><span style="white-space:nowrap;color:#9aa0a6">{sz} • <b style="color:#68d391">{sd}</b> сид. <a href="{iu}" style="color:#63b3ed;margin-left:6px">Info</a></span></div>')
+    return f'<details class="det" style="margin-bottom:12px"><summary style="cursor:pointer;color:#90cdf4;font-weight:600">Другие раздачи этой ветки ({len(peers)} шт.)</summary><div style="display:flex;flex-direction:column;gap:4px;margin-top:8px">{"".join(rows)}</div></details>'
+
 def render_slide_page(h, forum, title):
     t, f = html.escape(title or 'Без названия'), html.escape(forum or '')
-    info = find_arc_info(h, forum); live, peers = get_live_and_peers(title, h)
+    info = find_arc_info(h, forum, title); live, peers = get_live_and_peers(title, h)
+    if info and info.get('hash') and not h: h = info['hash']
     au = (live or {}).get('author', '')
     au_h = f'<span class="bg ba">Автор: <b>{html.escape(au)}</b></span>' if au else ''
     st = '<div class="badges">' + (f'<span class="bg bs">Сиды: <b>{live["seeds"]}</b></span><span class="bg bl">Личи: <b>{live["leeches"]}</b></span><span class="bg bd">Отв./Ск.: <b>{live["downloads"]:,}</b></span><span class="bg">Размер: <b>{html.escape(live["size"])}</b></span>{au_h}' if live else au_h)
+    peers_h = _peers_html(peers)
     if info and info.get('text'):
         tid = info['id']
-        tl = f'<a href="https://rutracker.org{tid}" target="_blank" class="btn bt">Тема #{tid}</a>' if tid.isdigit() else ''
+        rt_u = "https://" + "rutracker.org" + f"/forum/viewtopic.php?t={tid}"
+        tl = f'<a href="{rt_u}" target="_blank" class="btn bt">Тема #{tid}</a>' if tid.isdigit() else ''
         ml = f'<a href="magnet:?xt=urn:btih:{html.escape(h)}&tr=http://retracker.local" class="btn bm">Magnet</a>' if h else ''
         dt_h = f'<span class="bg">Дата: <b>{html.escape(info["date"])}</b></span>' if info['date'] != '-' else ''
         st += f'{dt_h}{ml}{tl}</div>'
         mh = ''.join(f'<span class="mi"><span style="color:#9aa0a6">{html.escape(k)}:</span> <b>{html.escape(v)}</b></span>' for k, v in info['meta'].items())
         mb = f'<div class="meta">{mh}</div>' if mh else ''
-        ph = f'<details class="det" style="margin-bottom:12px"><summary style="cursor:pointer;color:#f6ad55;font-size:13px;font-weight:600">Другие варианты в этой ветке ({len(peers)})</summary><div style="display:grid;gap:5px;margin-top:8px">' + ''.join(f'<div class="prow"><a href="/slide?hash={html.escape(p.get("hash",""))}&forum={html.escape(p.get("db_forum",p["folder_cat"]))}&title={html.escape(p["full_title"])}" style="color:#8ab4f8;text-decoration:none">{html.escape(p["full_title"])}</a><span style="white-space:nowrap;margin-left:10px;font-variant-numeric:tabular-nums">{p["size"]} | <b style="color:#5cdb95">S:{p["seeds"]}</b> | <b style="color:#ff7675">L:{p["leeches"]}</b> | <b style="color:#74b9ff">A:{p["downloads"]:,}</b></span></div>' for p in peers) + '</div></details>' if peers else ''
-        sph = ''.join(f'<details class="det"><summary style="cursor:pointer;color:#8ab4f8;font-size:13px;font-weight:600">{html.escape(s)}</summary><div style="white-space:pre-wrap;font-size:13px;line-height:1.45;margin:8px 0 0;color:#cbd5e0">{linkify(b)}</div></details>' for s, b in info['spoilers'])
-        pu = html.escape(info['poster'])
-        p_img = f'<div id="pbox" style="width:260px;flex-shrink:0"><img src="{pu}" style="width:100%;border-radius:6px;border:1px solid #2d323b" onerror="document.getElementById(\'pbox\').style.display=\'none\'"></div>' if pu else ''
-        sh = f'<div id="shbox" style="margin-top:14px"><div style="color:#8ab4f8;font-size:13px;font-weight:600;margin-bottom:8px">Скриншоты:</div><div id="shgrid" class="sgrid">' + ''.join(f'<a href="{html.escape(u)}" target="_blank"><img src="{html.escape(u)}" onerror="rmShot(this)"></a>' for u in info['shots']) + '</div></div>' if info.get('shots') else ''
-        body = f'{st}{mb}{ph}<div style="display:flex;gap:16px;align-items:flex-start"><div class="desc">{linkify(info["text"])}</div>{p_img}</div>{sph}{sh}'
+        ph = f'<img src="{html.escape(info["poster"])}" style="width:230px;border-radius:6px;flex-shrink:0">' if info['poster'] else ''
+        sh = f'<h3 style="margin:14px 0 8px">Скриншоты ({len(info["shots"])})</h3><div class="sgrid">' + ''.join(f'<a href="{html.escape(u)}" target="_blank"><img src="{html.escape(u)}"></a>' for u in info['shots']) + '</div>' if info['shots'] else ''
+        sp = ''.join(f'<details class="det"><summary style="cursor:pointer;color:#90cdf4;font-weight:600">{html.escape(k)}</summary><div style="margin-top:6px;white-space:pre-wrap;font-size:13px">{linkify(v)}</div></details>' for k, v in info['spoilers'])
+        body = f'{mb}<div style="display:flex;gap:16px;align-items:flex-start"><div class="desc">{linkify(info["text"])}</div>{ph}</div>{sp}{sh}'
     else:
-        body = f'{st}</div><div style="color:#9aa0a6;padding:14px;background:#15181c;border-radius:6px;border:1px dashed #3a3f47;margin-top:12px">{"Совпадение в базе xml/*.db не найдено (нейтральный статус)." if not h else "Раздел ещё не выгружен кнопкой «2. Загрузить Info для выбранных»."}</div>'
-    js = '<script>function rmShot(im){im.parentElement.remove();const g=document.getElementById("shgrid");if(g&&!g.children.length)document.getElementById("shbox").remove();}</script>'
-    return f'<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>{t}</title><style>{SLIDE_CSS}</style></head><body><div class="card"><h3 style="margin:0 0 6px">{t}</h3><div style="color:#8ab4f8;font-size:13px">{f}</div>{body}</div>{js}</body></html>'
+        st += '</div>'
+        msg = 'Описание для этого раздела ещё не распаковано в архив.' if not os.path.exists(arc_path_for(forum)) else 'Раздача не найдена в распакованном архиве (возможно, она новее дампа).'
+        body = f'<p style="color:#9aa0a6">{msg}</p>'
+    return f'<!doctype html><html><head><meta charset="utf-8"><title>{t}</title><style>{SLIDE_CSS}</style></head><body><div class="card"><h2 style="margin:0 0 4px">{t}</h2><div style="color:#8b95a5;font-size:13px">{f}</div>{st}{peers_h}{body}</div></body></html>'
 # === END BLOCK: slide_view ===
 # === END BLOCK: slide ===
 
