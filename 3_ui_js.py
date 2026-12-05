@@ -25,10 +25,10 @@ const mkBtns=it=>{
   return `<div class="acts" onclick="event.stopPropagation()"><a class="btn bstub" href="${iu}" target="_blank" title="Нейтральный: только живой форум (нет в XML-базе)">Info</a><span class="btn bstub">Нет Magnet</span></div>`;
 };
 function sw(n){
-  document.getElementById('v1').style.display=n===1?'block':'none';
-  document.getElementById('v2').style.display=n===2?'block':'none';
-  document.getElementById('t1').className='tab'+(n===1?' act':'');
-  document.getElementById('t2').className='tab'+(n===2?' act':'');
+  [1,2,3].forEach(i=>{
+    document.getElementById('v'+i).style.display=n===i?'block':'none';
+    document.getElementById('t'+i).className='tab'+(n===i?' act':'');
+  });
   if(n===2){pollXml();if(!curCats.length)loadCats();}
 }
 // === END BLOCK: helpers ===
@@ -74,8 +74,9 @@ function loadMain(){
   fetch('/api/data').then(r=>r.json()).then(d=>{
     const seen=new Set();
     RAW=(d.items||[]).filter(x=>{const k=x.full_title+'|'+x.size;return seen.has(k)?false:(seen.add(k),true);});
-    const ts=d.updated_at?`База: ${d.updated_at} | `:'';
-    document.getElementById('dbBadge').textContent=ts+(d.has_db?`SQLite: совпадений ${RAW.filter(x=>x.hash).length}`:'База xml/*.db не собрана');
+    const ts=d.updated_at?`Форум обновлён: ${d.updated_at} • `:'';
+    const matched=RAW.filter(x=>x.hash).length.toLocaleString();
+    document.getElementById('dbBadge').textContent=ts+(d.has_db?`В архиве SQLite: ${matched} совп.`:'Архив SQLite не собран');
     render(true);
   }).catch(e=>{document.getElementById('st').textContent='Ошибка: '+e;fetch('/api/js_err',{method:'POST',body:JSON.stringify({msg:'fetch /api/data: '+e})});});
 }
@@ -158,9 +159,9 @@ function updSelCnt(){
 }
 async function pollXml(){
   const d=await(await fetch('/api/xml_st')).json();
-  const dbP=d.has_db?`<span class="pill pb">БД: ${esc(d.db)}</span>`:`<span class="pill pn">БД: Нет</span>`;
-  const infP=d.ac>0?`<span class="pill pg">Info-разделов: ${d.ac}</span>`:`<span class="pill pn">Info-разделов: 0</span>`;
-  document.getElementById('xst').innerHTML=`Архив: ${esc(d.arc)} ${dbP} ${infP}`;
+  const dbP=d.has_db?`<span class="pill pn" style="color:#90cdf4">SQLite БД: ${esc(d.db)}</span>`:`<span class="pill pn">SQLite БД: не собрана</span>`;
+  const infP=d.ac>0?`<span class="pill pg">Загружено Info: ${d.ac} разд.</span>`:`<span class="pill pn">Загружено Info: 0 разд.</span>`;
+  document.getElementById('xst').innerHTML=`<span>Архив: <b>${esc(d.arc)}</b></span>${dbP}${infP}`;
   document.getElementById('xpf').style.width=d.pct+'%';
   const xm=document.getElementById('xmsg');xm.textContent=d.msg;xm.style.color=d.err?'#fc8181':'';
   document.getElementById('xb1').disabled=d.busy||!d.has_arc;document.getElementById('xb2').disabled=d.busy||!d.has_arc;
@@ -179,7 +180,9 @@ function togCat(k,f,cnt){sel.has(k)?sel.delete(k):sel.set(k,{path:f,cnt:cnt||0})
 function selAllCats(){curCats.forEach(it=>{const f=[...spath,it.name];sel.set(JSON.stringify(f),{path:f,cnt:it.count});});updSelCnt();renderCats(true);}
 function renderCats(hasDb){
   document.getElementById('bk').style.display=spath.length?'inline-block':'none';
-  document.getElementById('crumb').innerHTML=(spath.length?esc(spath.join(' > ')):'Разделы в SQLite')+` <span class="pill pg">БД + Info</span><span class="pill pb">Частично Info</span><span class="pill pn">Только БД</span>`;
+  const title=spath.length?esc(spath.join(' > ')):'Разделы в SQLite';
+  const leg=`<span style="color:#4a5568">|</span><span style="font-size:11px;color:#68d391">● БД + Info</span><span style="font-size:11px;color:#63b3ed">● Частично Info</span><span style="font-size:11px;color:#a0aec0">● Только БД</span>`;
+  document.getElementById('crumb').innerHTML=`<b>${title}</b>${leg}`;
   const b=document.getElementById('cats');b.innerHTML=hasDb?'':'<div class="fldr">Нажмите «1. Обновить БД поиска (быстро)», чтобы загрузить разделы.</div>';
   curCats.forEach(it=>{
     const f=[...spath,it.name],k=JSON.stringify(f),e=document.createElement('div');
