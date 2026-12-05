@@ -58,9 +58,11 @@ def run_py(fn, new_win=False):
 # === END BLOCK: helpers ===
 
 # === BLOCK: menu ===
+import msvcrt, time
+
 MENU = """
 =================================================================================
-                   АНАЛИЗАТОР РАЗДАЧ — ГЛАВНАЯ КОНСОЛЬ (v3.3)
+                   АНАЛИЗАТОР РАЗДАЧ — ГЛАВНАЯ КОНСОЛЬ (v3.7)
 =================================================================================
   [1] Обновить код / блоки модулей из буфера обмена    (0_update.py)
   [2] Запустить веб-оболочку в отдельном окне          (3_viewer.py)
@@ -71,14 +73,52 @@ MENU = """
   [7] Очистить локальные куки, кэш и базу в папке      (4_clean.py)
   [8] Открыть инструкцию и заметки по обновлениям      (99_help.py)
   [9] Убрать личные файлы и подготовить к GitHub       (98_github_prep.py)
+ [96] Открыть служебный отчёт в отдельном окне         (96_sys_info.py)
   [0] Выход                                            (закрыть сервер и консоль)
 ---------------------------------------------------------------------------------"""
+
+def pause(msg="\nНажмите ПРОБЕЛ или ENTER, чтобы вернуться в меню..."):
+    while msvcrt.kbhit(): msvcrt.getch()
+    print(msg, flush=True)
+    while msvcrt.getch() not in (b' ', b'\r', b'\n'): pass
+
+def read_cmd(max_len=5):
+    while msvcrt.kbhit(): msvcrt.getwch()
+    print("Введите цифру команды и нажмите Enter: ", end='', flush=True)
+    buf = []
+    while True:
+        ch = msvcrt.getwch()
+        if ch in ('\r', '\n'):
+            if msvcrt.kbhit():
+                time.sleep(0.06)
+                while msvcrt.kbhit(): msvcrt.getwch()
+                print("\n\033[91m[!] Ввод ограничен 5 символами! Чтобы вставить код, сначала нажмите 1.\033[0m")
+                time.sleep(1.2)
+                return ''
+            print()
+            return ''.join(buf).strip()
+        if ch == '\x03':
+            return '0'
+        if ch == '\b':
+            if buf:
+                buf.pop()
+                print('\b \b', end='', flush=True)
+            continue
+        if ch == '\x16' or len(buf) >= max_len:
+            time.sleep(0.06)
+            while msvcrt.kbhit(): msvcrt.getwch()
+            print("\n\033[91m[!] Ввод ограничен 5 символами! Чтобы вставить код, сначала нажмите 1.\033[0m")
+            time.sleep(1.2)
+            return ''
+        if ch.isprintable():
+            buf.append(ch)
+            print(ch, end='', flush=True)
 
 while True:
     os.system('cls')
     print(MENU)
     print(db_status_line())
-    cmd = input("Введите цифру команды и нажмите Enter: ").strip()
+    cmd = read_cmd(5)
     if cmd == '1':
         stop_server()
         run_py('0_update.py')
@@ -88,10 +128,10 @@ while True:
         run_py('3_viewer.py', new_win=True)
     elif cmd == '3':
         run_py('2_grab.py')
-        input("\nНажмите Enter, чтобы вернуться в меню...")
+        pause()
     elif cmd == '4':
         run_py('2_test_parse.py')
-        input("\nНажмите Enter, чтобы вернуться в меню...")
+        pause()
     elif cmd == '5':
         run_py('5_stats.py')
     elif cmd == '6':
@@ -106,7 +146,9 @@ while True:
     elif cmd == '9':
         stop_server()
         run_py('98_github_prep.py')
-        input("\nНажмите Enter, чтобы вернуться в меню...")
+        pause()
+    elif cmd == '96':
+        run_py('96_sys_info.py', new_win=True)
     elif cmd == '0':
         stop_server()
         break

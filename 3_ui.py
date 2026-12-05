@@ -1,6 +1,6 @@
 # TARGET: 3_ui.py
-# BUILD: v2.9-tabs-bottom-divider | DATE: 2026-12-05 09:56 | ENCODING: UTF-8 (no BOM)
-# CODE: (ui_3_v29_adds_spacing_and_divider_under_tabs_u8) — Adds bottom margin, padding, and subtle divider line under tab bar so active blue tab does not merge with content panel
+# BUILD: v3.0-isolated-tab-scripts | DATE: 2026-12-05 10:20 | ENCODING: UTF-8 (no BOM)
+# CODE: (ui_3_v30_isolates_tab3_script_tag_from_core_js_u8) — Separates core JS and Tab 3 JS into independent script tags so Tab 3 edits never affect Tabs 1 & 2
 from importlib.util import spec_from_file_location, module_from_spec
 import os
 
@@ -30,7 +30,8 @@ HTML = f"""<!doctype html>
 {t1.HTML}
 {t2.HTML}
 {t3.HTML}
-<script>{js3.JS}\n{getattr(t3, 'JS', '')}</script>
+<script>{js3.JS}</script>
+<script>{getattr(t3, 'JS', '')}</script>
 </body>
 </html>
 """

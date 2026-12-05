@@ -1,83 +1,79 @@
-# -*- coding: utf-8 -*-
-# TARGET: 0_update.py
-# BUILD: v2.5-self-check-fix | DATE: 2026-12-04 23:25 | ENCODING: UTF-8 (no BOM)
-# CODE: (upd_0update_v25_avoids_self_trigger_on_mtime_check_u8) — Splits mtime check string to prevent self-warning and restores fpath check
-import msvcrt, os, re, subprocess, sys
+# BUILD: v3.2-modular-external-validators | DATE: 2026-12-05 11:08 | ENCODING: UTF-8 (no BOM)
+# CODE: (upd_0update_v32_delegates_checks_to_external_0_chk_modules_u8) — Lightweight updater delegating validation to external 0_chk_*.py modules and reporting which module caught an error
+import glob, hashlib, msvcrt, os, re, sys, tkinter as tk
+from importlib.util import spec_from_file_location, module_from_spec
 if hasattr(sys.stdout, 'reconfigure'): sys.stdout.reconfigure(encoding='utf-8')
 os.system('')
 
-G, Y, R, C, B, X = '\033[92m', '\033[93m', '\033[91m', '\033[96m', '\033[1m', '\033[0m'
 BASE = os.path.dirname(os.path.abspath(__file__))
-SAFE_NAME = re.compile(r'^(?:\.gitignore|[a-zA-Z0-9_.\- ]+\.(?:py|md|bat|txt))$')
-RE_TGT = re.compile(r'^#\s*TARGET:\s*([^|\r\n]+?)(?:\s*\|\s*BLOCK:\s*([a-zA-Z0-9_.-]+))?\s*$')
+G, R, Z = '\033[92m', '\033[91m', '\033[0m'
 
-SKULL = f"{R}{B}    .-----.\n   / x   x \\\n  |    ^    |\n   \\  ===  /\n    '-----'{X}"
-WARN_ICO = f"{Y}{B}   /!\\ ВНИМАНИЕ /!\\{X}"
+def load_mod(fn):
+    fp = os.path.join(BASE, fn)
+    sp = spec_from_file_location(fn[:-3], fp)
+    m = module_from_spec(sp); sp.loader.exec_module(m)
+    return m
+
+def run_probe(fn, msg):
+    pp = os.path.join(BASE, '97_err_probe.py')
+    if os.path.exists(pp):
+        try: print(f"\n{load_mod('97_err_probe.py').analyze_file(fn, msg)}")
+        except Exception: pass
 
 def get_clip():
-    r = subprocess.run(['powershell', '-NoProfile', '-Command', '[Console]::OutputEncoding=[System.Text.Encoding]::UTF8;Get-Clipboard -Raw'], capture_output=True, text=True, encoding='utf-8', errors='replace')
-    return r.stdout or ''
+    r = tk.Tk(); r.withdraw()
+    try: return r.clipboard_get()
+    except Exception: return ""
+    finally: r.destroy()
 
-def split_targets(text):
-    lines = text.replace('\r\n', '\n').split('\n')
-    starts = []
-    for idx, line in enumerate(lines):
-        if m := RE_TGT.match(line):
-            st = idx - 1 if (idx > 0 and lines[idx - 1].startswith('# -*- coding:')) else idx
-            starts.append((st, idx + 1, m.group(1).strip(), (m.group(2) or '').strip()))
-    blocks = []
-    for i, (st, body_st, fname, blk) in enumerate(starts):
-        end = starts[i + 1][0] if i + 1 < len(starts) else len(lines)
-        blocks.append((fname, blk, '\n'.join(lines[body_st if (blk or not fname.endswith('.py')) else st:end]).strip()))
-    return blocks
+def wait_key(msg):
+    while msvcrt.kbhit(): msvcrt.getch()
+    print(msg, flush=True)
+    while msvcrt.getch() not in (b' ', b'\r', b'\n'): pass
 
-def patch_block(fpath, blk, new_body):
-    if not os.path.exists(fpath): return False, "файл не найден"
-    with open(fpath, 'r', encoding='utf-8') as f:
-        src = f.read().replace('\r\n', '\n')
-    re_b = re.compile(rf'^(?:#|//|/\*)\s*===\s*BLOCK:\s*{re.escape(blk)}\s*===(?:\s*\*/)?\s*$', re.M)
-    re_e = re.compile(rf'^(?:#|//|/\*)\s*===\s*END BLOCK:\s*{re.escape(blk)}\s*===(?:\s*\*/)?\s*$', re.M)
-    mb, me = re_b.search(src), re_e.search(src)
-    if not mb or not me or me.start() < mb.end(): return False, f"блок '{blk}' не найден"
-    clean = [l for l in new_body.split('\n') if not re_b.match(l) and not re_e.match(l)]
-    patched = src[:mb.end()] + '\n' + '\n'.join(clean) + '\n' + src[me.start():]
-    with open(fpath, 'w', encoding='utf-8') as f:
-        f.write(patched)
-    return True, patched
+print("=== МОДУЛЬНЫЙ ОБНОВЛЯТОР (0_update.py v3.2) ===")
+wait_key("Нажмите ПРОБЕЛ или ENTER для считывания буфера...")
+has_err = False
+try:
+    meta = load_mod('0_chk_meta.py')
+    code_chks = [load_mod(os.path.basename(p)) for p in sorted(glob.glob(os.path.join(glob.escape(BASE), '0_chk_*.py'))) if os.path.basename(p) != '0_chk_meta.py']
+    raw = get_clip().replace('\r\n', '\n').strip()
+    if not raw:
+        print(f"{R}[ОШИБКА] Буфер обмена пуст!{Z}")
+        wait_key("\nНажмите ПРОБЕЛ или ENTER для выхода..."); sys.exit(1)
 
-def check_code(fpath, code_text, kb):
-    warns = [f"РАЗМЕР {kb:.2f} КБ > 5 КБ"] if kb > 5.0 else []
-    if fpath.endswith('.py'):
-        if ('os.path.' + 'mtime(') in code_text: warns.append("ОПЕЧАТКА: os.path.mtime")
-        if '3_ui_js.py' in fpath and 'loadMain();' not in code_text: warns.append("ОБРЕЗАН JS")
-        try: compile(code_text, fpath, 'exec')
-        except SyntaxError as e: return 'ERR', f"СИНТАКСИС (стр. {e.lineno}: {e.msg})"
-    return ('WARN', "; ".join(warns)) if warns else ('OK', 'Проверка пройдена')
+    sections = [p.strip() for p in re.split(r'(?m)^(?=#\s*TARGET:\s*)', raw) if re.match(r'^#\s*TARGET:\s*', p.strip())]
+    if not sections:
+        print(f"{R}[ОШИБКА] В буфере нет '# TARGET: ...'!{Z}")
+        wait_key("\nНажмите ПРОБЕЛ или ENTER для выхода..."); sys.exit(1)
 
-print(f"{C}{B}=== МОДУЛЬНЫЙ ОБНОВЛЯТОР (0_update.py v2.5) ==={X}\nНажмите ПРОБЕЛ для считывания буфера...\n")
-while True:
-    ch = msvcrt.getwch()
-    if ch in ('\x16', ' ', '\r', '\n') or ch.isprintable():
-        while msvcrt.kbhit(): msvcrt.getwch()
-        raw = get_clip()
-        if not raw.strip(): print(f"{SKULL}\n{R}{B}[ОШИБКА] Буфер пуст!{X}\a"); break
-        items = split_targets(raw)
-        if not items: print(f"{SKULL}\n{R}{B}[ОШИБКА] Нет '# TARGET: ...'!{X}\a"); break
-        for fname, blk, content in items:
-            if not SAFE_NAME.match(fname) or '..' in fname: print(f"{Y}[ПРОПУСК] {fname}{X}"); continue
-            fpath = os.path.join(BASE, fname); kb = len(content.encode('utf-8')) / 1024
-            tag = f"{fname} -> '{blk}'" if blk else fname
-            if blk:
-                ok, res = patch_block(fpath, blk, content)
-                if not ok: print(f"\n{SKULL}\n{R}{B}[ОШИБКА ПАТЧА] {tag}: {res}{X}\a\n"); continue
-                lvl, msg = check_code(fpath, res, kb)
-            else:
-                with open(fpath, 'w', encoding='utf-8') as f:
-                    f.write(content + '\n')
-                lvl, msg = check_code(fpath, content + '\n', kb)
-            if lvl == 'ERR': print(f"\n{SKULL}\n{R}{B}[СБОЙ] {tag} ({kb:.2f} КБ): {msg}{X}\a\n")
-            elif lvl == 'WARN': print(f"\n{WARN_ICO}\n{Y}{B}[ПРЕДУПРЕЖДЕНИЕ] {tag} ({kb:.2f} КБ): {msg}{X}\n")
-            else: print(f"{G}{B}[✔ OK] {tag} ({kb:.2f} КБ) | {msg}{X}")
-        break
-print(f"\n{C}Нажмите ПРОБЕЛ для выхода...{X}")
-while msvcrt.getwch() not in (' ', '\r', '\n', '\x1b'): pass
+    for sec in sections:
+        lines = sec.split('\n')
+        m_t = re.search(r'#\s*TARGET:\s*([^\s|]+)', lines[0])
+        m_b = re.search(r'\|\s*BLOCK:\s*([^\s|]+)', lines[0])
+        fn = os.path.basename(m_t.group(1))
+        bn = m_b.group(1) if m_b else ""
+        body, err = meta.check_hash(fn, '\n'.join(lines[1:]).strip())
+        if err:
+            print(f"{R}[ОШИБКА] Нашёл модуль {meta.MOD_NAME}: {err}{Z}"); has_err = True; continue
+        if err := meta.check_size(fn, body):
+            print(f"{R}[ОШИБКА] Нашёл модуль {meta.MOD_NAME}: {err}{Z}"); has_err = True; continue
+        fp, new_code, lbl, err = meta.apply_target(BASE, fn, bn, body)
+        if err:
+            print(f"{R}[ОШИБКА] Нашёл модуль {meta.MOD_NAME}: {err}{Z}")
+            run_probe(fn, err); has_err = True; continue
+        bad = False
+        for chk in code_chks:
+            if hasattr(chk, 'check_code') and (err := chk.check_code(fn, new_code)):
+                mname = getattr(chk, 'MOD_NAME', '0_chk_?')
+                print(f"{R}[ОШИБКА] Нашёл модуль {mname}: {lbl} -> {err} (запись отменена!){Z}")
+                run_probe(fn, f"[{mname}] {lbl}: {err}"); has_err = True; bad = True; break
+        if bad: continue
+        with open(fp, 'w', encoding='utf-8', newline='\n') as f: f.write(new_code)
+        crc = hashlib.sha256(new_code.encode('utf-8')).hexdigest()[:8]
+        kb = len(body.encode('utf-8')) / 1024
+        print(f"{G}[✔ OK] {lbl} ({kb:.2f} КБ) | Проверили: {len(code_chks)+1} мод. | CRC:{crc}{Z}")
+except Exception as e:
+    print(f"{R}[СБОЙ ОБНОВЛЯТОРА] {e}{Z}"); has_err = True
+
+wait_key("\nБыли ошибки! Нажмите ПРОБЕЛ или ENTER для выхода..." if has_err else "\nНажмите ПРОБЕЛ или ENTER для выхода...")

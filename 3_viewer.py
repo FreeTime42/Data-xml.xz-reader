@@ -14,6 +14,8 @@ os.makedirs(DATA_DIR, exist_ok=True)
 DB_PATH, STATE_PATH = os.path.join(DATA_DIR, 'database.json'), os.path.join(DATA_DIR, '_viewer.json')
 
 # === BLOCK: diag ===
+import hashlib
+
 def read_ver(fp):
     try:
         with open(fp, 'r', encoding='utf-8', errors='replace') as f:
@@ -22,19 +24,25 @@ def read_ver(fp):
     except Exception: pass
     return 'без версии'
 
+def file_crc(fp):
+    try:
+        with open(fp, 'rb') as f: return hashlib.sha256(f.read()).hexdigest()[:8]
+    except Exception: return '--------'
+
 print("=== ДИАГНОСТИКА МОДУЛЕЙ ===")
 rows = [
     (
         os.path.basename(p),
         read_ver(p),
         f"{os.path.getsize(p)/1024:4.1f} КБ",
-        time.strftime('%d.%m.%Y %H:%M', time.localtime(os.path.getmtime(p)))
+        time.strftime('%d.%m.%Y %H:%M', time.localtime(os.path.getmtime(p))),
+        file_crc(p)
     )
     for p in sorted(glob.glob(os.path.join(glob.escape(BASE), '*.py')))
 ]
 w1, w2 = max([18] + [len(r[0]) for r in rows]), max([34] + [len(r[1]) for r in rows])
-for fn, ver, sz, dt in rows:
-    print(f"  {fn.ljust(w1)} | {ver.ljust(w2)} | {sz} | {dt}")
+for fn, ver, sz, dt, crc in rows:
+    print(f"  {fn.ljust(w1)} | {ver.ljust(w2)} | {sz} | {dt} | {crc}")
 
 print("\n--- Проверка модулей ---")
 mods = {}
@@ -52,6 +60,9 @@ print(f"  [БАЗА] database.json: {j_ok} | SQLite: {'OK (' + os.path.basename(
 # === END BLOCK: diag ===
 
 # === BLOCK: routes ===
+sp_m = spec_from_file_location("mrk3", os.path.join(BASE, "3_marks.py"))
+mrk3 = module_from_spec(sp_m); sp_m.loader.exec_module(mrk3)
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def _send(self, ctype, data, code=200):
@@ -66,6 +77,7 @@ class Handler(BaseHTTPRequestHandler):
                 d = brg.get_enriched_payload(DB_PATH)
                 print(f"  [/api/data] {len(d.get('items', []))} зап. за {int((time.time()-t0)*1000)} мс", flush=True)
                 self._json(d)
+            elif u.path == '/api/marks': self._json(mrk3.load_marks())
             elif u.path == '/api/xml_st': self._json(xm3.get_status())
             elif u.path == '/api/cats': self._json(brg.api_cats(json.loads(qs.get('path', ['[]'])[0]), xm3.slice_state))
             elif u.path == '/api/search': self._json(brg.api_search(qs.get('q', [''])[0], json.loads(qs.get('path', ['[]'])[0])))
@@ -78,6 +90,7 @@ class Handler(BaseHTTPRequestHandler):
             ln = int(self.headers.get('Content-Length', 0))
             body = json.loads(self.rfile.read(ln).decode('utf-8')) if ln else {}
             if self.path == '/api/js_err': print(f"  [JS ERR] {body.get('msg', '')}", flush=True); self._json({'ok': True})
+            elif self.path == '/api/marks': self._json({'ok': mrk3.save_marks(body)})
             elif self.path == '/api/xml_run': self._json({'ok': xm3.start_build(body.get('mode', 'db'), body.get('targets', []))})
             elif self.path == '/api/xml_reset': self._json({'ok': xm3.reset_xml_data()})
             else: self._json({'ok': False, 'error': 'Not found'}, 404)

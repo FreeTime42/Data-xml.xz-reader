@@ -6,7 +6,7 @@
 JS = r"""
 window.onerror=(m,u,l)=>{document.getElementById('st').textContent='Ошибка JS: '+m;fetch('/api/js_err',{method:'POST',body:JSON.stringify({msg:m+' (стр.'+l+')'})});};
 // === BLOCK: helpers ===
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 let RAW=[],spath=[],sel=new Map(),curCats=[],wasBusy=false;
 const norm=s=>s.replace(/^(?:\[[^\]]+\]\s*)+/,'').toLowerCase().replace(/[^a-zа-яё0-9]+/gi,' ').trim();
 const fmtMb=m=>m>=1024?(m/1024).toFixed(2)+' GB':m.toFixed(1)+' MB';
@@ -26,10 +26,23 @@ const mkBtns=it=>{
 };
 function sw(n){
   [1,2,3].forEach(i=>{
-    document.getElementById('v'+i).style.display=n===i?'block':'none';
-    document.getElementById('t'+i).className='tab'+(n===i?' act':'');
+    const v=document.getElementById('v'+i),t=document.getElementById('t'+i);
+    if(v)v.style.display=n===i?'block':'none';
+    if(t)t.className='tab'+(n===i?' act':'');
   });
+  try{history.replaceState(null,'','#tab='+n);}catch(e){}
   if(n===2){pollXml();if(!curCats.length)loadCats();}
+  if(n===3&&typeof initTab3==='function')initTab3();
+}
+async function fetchJsonProg(url,onP){
+  const t0=Date.now(),tmr=setInterval(()=>onP(0,((Date.now()-t0)/1000).toFixed(1)),150);
+  try{
+    const r=await fetch(url);
+    if(!r.body){const j=await r.json();clearInterval(tmr);onP(JSON.stringify(j).length,((Date.now()-t0)/1000).toFixed(1));return j;}
+    const rd=r.body.getReader(),dec=new TextDecoder();let b=0,txt='';
+    while(true){const {done,value}=await rd.read();if(done)break;b+=value.byteLength;txt+=dec.decode(value,{stream:true});onP(b,((Date.now()-t0)/1000).toFixed(1));}
+    txt+=dec.decode();clearInterval(tmr);onP(b,((Date.now()-t0)/1000).toFixed(1));return JSON.parse(txt);
+  }catch(e){clearInterval(tmr);throw e;}
 }
 // === END BLOCK: helpers ===
 
@@ -70,6 +83,8 @@ function renderCMenu(){
   });
 }
 function loadMain(){
+  const hm=location.hash.match(/tab=([123])/);
+  if(hm&&+hm[1]!==1)sw(+hm[1]);
   document.getElementById('st').textContent='Загрузка базы...';
   fetch('/api/data').then(r=>r.json()).then(d=>{
     const seen=new Set();
@@ -78,6 +93,7 @@ function loadMain(){
     const matched=RAW.filter(x=>x.hash).length.toLocaleString();
     document.getElementById('dbBadge').textContent=ts+(d.has_db?`В архиве SQLite: ${matched} совп.`:'Архив SQLite не собран');
     render(true);
+    if(document.getElementById('v3')?.style.display!=='none'&&typeof initTab3==='function')initTab3();
   }).catch(e=>{document.getElementById('st').textContent='Ошибка: '+e;fetch('/api/js_err',{method:'POST',body:JSON.stringify({msg:'fetch /api/data: '+e})});});
 }
 // === END BLOCK: branches ===
@@ -153,64 +169,66 @@ window.addEventListener('scroll',()=>{
 // === END BLOCK: render_tbl ===
 
 // === BLOCK: xml_api ===
-function updSelCnt(){
-  let tot=0;sel.forEach(v=>{if(v.cnt)tot+=v.cnt;});
-  document.getElementById('sc').textContent=sel.size?`${sel.size} разд. / ${tot.toLocaleString()} шт.`:'0';
-}
+let xmlT0=0,xmlTmr=null;
+function updSelCnt(){let t=0;sel.forEach(v=>{if(v.cnt)t+=v.cnt;});document.getElementById('sc').textContent=sel.size?`${sel.size} разд. / ${t.toLocaleString()} шт.`:'0';}
 async function pollXml(){
-  const d=await(await fetch('/api/xml_st')).json();
-  const dbP=d.has_db?`<span class="pill pn" style="color:#90cdf4">SQLite БД: ${esc(d.db)}</span>`:`<span class="pill pn">SQLite БД: не собрана</span>`;
-  const infP=d.ac>0?`<span class="pill pg">Загружено Info: ${d.ac} разд.</span>`:`<span class="pill pn">Загружено Info: 0 разд.</span>`;
-  document.getElementById('xst').innerHTML=`<span>Архив: <b>${esc(d.arc)}</b></span>${dbP}${infP}`;
-  document.getElementById('xpf').style.width=d.pct+'%';
-  const xm=document.getElementById('xmsg');xm.textContent=d.msg;xm.style.color=d.err?'#fc8181':'';
-  document.getElementById('xb1').disabled=d.busy||!d.has_arc;document.getElementById('xb2').disabled=d.busy||!d.has_arc;
-  if(d.busy){wasBusy=true;setTimeout(pollXml,800);}else if(wasBusy){wasBusy=false;loadCats();loadMain();}
+const d=await(await fetch('/api/xml_st')).json();
+const dbP=d.has_db?`<span class="pill pn" style="color:#90cdf4">SQLite: ${esc(d.db)}</span>`:`<span class="pill pn">SQLite: нет</span>`;
+const infP=d.ac>0?`<span class="pill pg">Info: ${d.ac} разд.</span>`:`<span class="pill pn">Info: 0 разд.</span>`;
+document.getElementById('xst').innerHTML=`<span>Архив: <b>${esc(d.arc)}</b></span>${dbP}${infP}`;
+document.getElementById('xpf').style.width=(d.busy?Math.max(4,d.pct):d.pct)+'%';
+const xm=document.getElementById('xmsg');
+if(d.busy){
+if(!xmlT0)xmlT0=Date.now();
+xm.textContent=`[${d.pct}% | ${((Date.now()-xmlT0)/1000).toFixed(1)} с] ${d.msg}`;
+if(!xmlTmr)xmlTmr=setInterval(()=>{if(xmlT0)xm.textContent=`[${d.pct}% | ${((Date.now()-xmlT0)/1000).toFixed(1)} с] ${d.msg}`;},200);
+}else{if(xmlTmr){clearInterval(xmlTmr);xmlTmr=null;}xmlT0=0;xm.textContent=d.msg;}
+xm.style.color=d.err?'#fc8181':'';
+document.getElementById('xb1').disabled=d.busy||!d.has_arc;document.getElementById('xb2').disabled=d.busy||!d.has_arc;
+if(d.busy){wasBusy=true;setTimeout(pollXml,800);}else if(wasBusy){wasBusy=false;loadCats();loadMain();}
 }
 async function runXml(mode,onlySel){
-  const t=onlySel?[...sel.values()].map(v=>v.path||v):[];
-  if(onlySel&&!t.length)return alert('Сначала отметьте нужные разделы галочками!');
-  await fetch('/api/xml_run',{method:'POST',body:JSON.stringify({mode,targets:t})});pollXml();
+const t=onlySel?[...sel.values()].map(v=>v.path||v):[];
+if(onlySel&&!t.length)return alert('Отметьте нужные разделы!');
+await fetch('/api/xml_run',{method:'POST',body:JSON.stringify({mode,targets:t})});pollXml();
 }
-async function rstXml(){
-  if(!confirm('Остановить обработку и очистить .db + Info-архивы?'))return;
-  await fetch('/api/xml_reset',{method:'POST'});pollXml();loadCats();loadMain();
-}
+async function rstXml(){if(confirm('Остановить и очистить .db + Info?')){await fetch('/api/xml_reset',{method:'POST'});pollXml();loadCats();loadMain();}}
 function togCat(k,f,cnt){sel.has(k)?sel.delete(k):sel.set(k,{path:f,cnt:cnt||0});updSelCnt();renderCats(true);}
 function selAllCats(){curCats.forEach(it=>{const f=[...spath,it.name];sel.set(JSON.stringify(f),{path:f,cnt:it.count});});updSelCnt();renderCats(true);}
-function renderCats(hasDb){
-  document.getElementById('bk').style.display=spath.length?'inline-block':'none';
-  const title=spath.length?esc(spath.join(' > ')):'Разделы в SQLite';
-  const leg=`<span style="color:#4a5568">|</span><span style="font-size:11px;color:#68d391">● БД + Info</span><span style="font-size:11px;color:#63b3ed">● Частично Info</span><span style="font-size:11px;color:#a0aec0">● Только БД</span>`;
-  document.getElementById('crumb').innerHTML=`<b>${title}</b>${leg}`;
-  const b=document.getElementById('cats');b.innerHTML=hasDb?'':'<div class="fldr">Нажмите «1. Обновить БД поиска (быстро)», чтобы загрузить разделы.</div>';
-  curCats.forEach(it=>{
-    const f=[...spath,it.name],k=JSON.stringify(f),e=document.createElement('div');
-    const cls=(it.st==='full'?' ok':(it.st==='part'?' part':''))+(sel.has(k)?' sel':''),ico=it.st==='full'?'✓':(it.st==='part'?'◐':'+');
-    e.className='cat'+cls;
-    e.innerHTML=`<input type="checkbox" ${sel.has(k)?'checked':''}><div class="cl"><span>${ico} ${esc(it.name)}</span><span>${it.count.toLocaleString()}</span></div>`;
-    e.querySelector('input').onchange=()=>togCat(k,f,it.count);
-    e.querySelector('.cl').onclick=()=>{spath.push(it.name);loadCats();};
-    b.appendChild(e);
-  });
+function renderCats(hasDb,stTxt){
+document.getElementById('bk').style.display=spath.length?'inline-block':'none';
+const leg='<span style="color:#4a5568">|</span><span style="font-size:11px;color:#68d391">● БД+Info</span><span style="font-size:11px;color:#63b3ed">● Частично</span><span style="font-size:11px;color:#a0aec0">● Только БД</span>'+(stTxt?`<span class="pill pn" style="font-size:11px">${stTxt}</span>`:'');
+document.getElementById('crumb').innerHTML=`<b>${spath.length?esc(spath.join(' > ')):'Разделы в SQLite'}</b>${leg}`;
+const b=document.getElementById('cats');b.innerHTML=hasDb?'':'<div class="fldr">Нажмите «1. Обновить БД поиска (быстро)».</div>';
+curCats.forEach(it=>{
+const f=[...spath,it.name],k=JSON.stringify(f),e=document.createElement('div');
+e.className='cat'+(it.st==='full'?' ok':(it.st==='part'?' part':''))+(sel.has(k)?' sel':'');
+e.innerHTML=`<input type="checkbox" ${sel.has(k)?'checked':''}><div class="cl"><span>${it.st==='full'?'✓':(it.st==='part'?'◐':'+')} ${esc(it.name)}</span><span>${it.count.toLocaleString()}</span></div>`;
+e.querySelector('input').onchange=()=>togCat(k,f,it.count);
+e.querySelector('.cl').onclick=()=>{spath.push(it.name);loadCats();};
+b.appendChild(e);
+});
 }
 async function loadCats(){
-  document.getElementById('cats').innerHTML='<div class="fldr">⏳ Загрузка разделов из SQLite (первый раз занимает 2–4 сек)...</div>';
-  const d=await(await fetch('/api/cats?path='+encodeURIComponent(JSON.stringify(spath)))).json();
-  curCats=d.items||[];renderCats(d.has_db);
+const box=document.getElementById('cats');
+const d=await fetchJsonProg('/api/cats?path='+encodeURIComponent(JSON.stringify(spath)),(b,sec)=>{
+const kb=(b/1024).toFixed(1),pct=b>0?90:Math.min(85,Math.round(sec*18));
+box.innerHTML=`<div style="grid-column:1/-1;padding:8px"><div class="fldr" style="margin-bottom:6px">⏳ Загрузка SQLite: <b>${kb} КБ</b> • <b>${sec} с</b>...</div><div class="pbar"><div class="pf" style="width:${pct}%"></div></div></div>`;
+});
+curCats=d.items||[];renderCats(d.has_db,`${(JSON.stringify(d).length/1024).toFixed(1)} КБ`);
 }
 async function doSearch(){
-  const q=document.getElementById('sq').value.trim();if(!q)return;
-  document.getElementById('sst').textContent='Поиск в SQLite...';
-  const d=await(await fetch(`/api/search?q=${encodeURIComponent(q)}&path=${encodeURIComponent(JSON.stringify(spath))}`)).json();
-  document.getElementById('sst').textContent=`Найдено: ${d.rows.length} за ${d.ms} мс`;
-  const b=document.getElementById('sres');b.innerHTML='';
-  d.rows.forEach(x=>{
-    const div=document.createElement('div');div.className='sitem';
-    const iu=`/slide?hash=${encodeURIComponent(x.hash)}&forum=${encodeURIComponent(x.forum)}&title=${encodeURIComponent(x.title)}`,c=x.info_ready?'bg':'bb';
-    div.innerHTML=`<div><b>${esc(x.title)}</b><div class="fldr">${esc(x.size)} - ${esc(x.forum)}</div></div><div class="acts"><a class="btn ${c}" href="${iu}" target="_blank">Info</a><a class="btn bm" href="magnet:?xt=urn:btih:${x.hash}&tr=http://retracker.local">Magnet</a></div>`;
-    b.appendChild(div);
-  });
+const q=document.getElementById('sq').value.trim();if(!q)return;
+const st=document.getElementById('sst');
+const d=await fetchJsonProg(`/api/search?q=${encodeURIComponent(q)}&path=${encodeURIComponent(JSON.stringify(spath))}`,(b,sec)=>{st.textContent=`Поиск: ${(b/1024).toFixed(1)} КБ • ${sec} с...`;});
+st.textContent=`Найдено: ${d.rows.length} (${(JSON.stringify(d).length/1024).toFixed(1)} КБ за ${d.ms} мс)`;
+const b=document.getElementById('sres');b.innerHTML='';
+d.rows.forEach(x=>{
+const div=document.createElement('div');div.className='sitem';
+const iu=`/slide?hash=${encodeURIComponent(x.hash)}&forum=${encodeURIComponent(x.forum)}&title=${encodeURIComponent(x.title)}`,c=x.info_ready?'bg':'bb';
+div.innerHTML=`<div><b>${esc(x.title)}</b><div class="fldr">${esc(x.size)} - ${esc(x.forum)}</div></div><div class="acts"><a class="btn ${c}" href="${iu}" target="_blank">Info</a><a class="btn bm" href="magnet:?xt=urn:btih:${x.hash}&tr=http://retracker.local">Magnet</a></div>`;
+b.appendChild(div);
+});
 }
 // === END BLOCK: xml_api ===
 ['q','sort','dir'].forEach(id=>document.getElementById(id)?.addEventListener('input',()=>render(true)));
