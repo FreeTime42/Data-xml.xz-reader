@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # TARGET: 2_grab.py
-# BUILD: v3.1-compact-under-5kb | DATE: 2026-12-04 23:28 | ENCODING: UTF-8 (no BOM)
-# CODE: (grab_2_v31_compacts_code_below_5kb_limit_u8) — Fits under 5 KB while keeping UTF-8 byte check and with-open
+# BUILD: v3.6-tab-split-modular | DATE: 2026-12-05 08:35 | ENCODING: UTF-8 (no BOM)
+# CODE: (grab_2_v36_splits_tabs_and_uses_small_blocks_u8) — Modular skeleton + clip/worker blocks (<3.5KB each) with tab-splitting for breadcrumbs
 import ctypes, hashlib, msvcrt, os, re, subprocess, sys, time
 if hasattr(sys.stdout, 'reconfigure'): sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 os.system('')
@@ -11,6 +11,7 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 DATA_ROOT = os.path.join(BASE, 'local_data', 'textData')
 os.makedirs(DATA_ROOT, exist_ok=True)
 
+# === BLOCK: clip ===
 u32, k32 = ctypes.windll.user32, ctypes.windll.kernel32
 u32.OpenClipboard.argtypes = [ctypes.c_void_p]
 u32.GetClipboardData.argtypes = [ctypes.c_uint]; u32.GetClipboardData.restype = ctypes.c_void_p
@@ -26,15 +27,18 @@ def get_clip():
     finally: u32.CloseClipboard()
 
 def clean_fn(s):
-    s = re.sub(r'[\x00-\x1f\\/*?:"<>|]', ' ', re.sub(r'^Новая\s+тема\s*', '', s or '', flags=re.I))
+    s = re.sub(r'[\x00-\x1f\\/*?:"<>|]', ' ', re.sub(r'^[\s»•·]*Новая\s+тема\s*', '', s or '', flags=re.I))
     return re.sub(r'\s+', ' ', s).strip()[:60].rstrip(' .') or 'Без_названия'
+# === END BLOCK: clip ===
 
+# === BLOCK: worker ===
 def is_forum(t):
-    if any(k in t.lstrip()[:300] for k in ('# TARGET:', '# -*- coding:', 'import ', 'def ')): return False, 'Код Python'
-    if len(t) < 1800: return False, f'Короткий ({len(t)})'
-    if sum(1 for w in ('Главная', 'Трекер', 'Поиск', 'Правила', 'FAQ', 'Список форумов') if w in t) < 3 or '»' not in t: return False, 'Нет шапки'
-    if not (('Торрент' in t and ('Отв.' in t or 'Посл. сообщение' in t)) or all(w in t for w in ('Размер', 'Сиды', 'Личи'))): return False, 'Нет колонок'
-    if not re.search(r'Страницы:|Страница\s+\d+\s+из\s+\d+|След\.|Пред\.', t): return False, 'Нет низа'
+    if any(k in t.lstrip()[:300] for k in ('# TARGET:', '# -*- coding:', 'import ', 'def ', '<!doctype', '<html')): return False, 'Код в буфере'
+    if len(t) < 1200: return False, f'Коротко ({len(t)} симв.)'
+    tl = t.lower()
+    if '»' not in t or not any(w in tl for w in ('rutracker', 'торрент', 'трекер', 'список форумов')): return False, 'Не страница RuTracker'
+    if not any(w in tl for w in ('отв.', 'посл. сообщение', 'размер', 'сиды')): return False, 'Нет таблицы раздач'
+    if not re.search(r'страниц|след\.|пред\.', tl): return False, 'Нет низа страницы'
     return True, ''
 
 def folder_st(fd, tot=0):
@@ -46,13 +50,14 @@ def folder_st(fd, tot=0):
     return f"Собрано: {len(ns)}/{mx} | Осталось ({len(ms)}): {sh}"
 
 def save_pg(t):
-    if len(re.findall(r'\b\d+(?:\.\d+)?\s*(?:MB|GB|KB)\b', t)) < 3: return 'ERR', 'Мало раздач'
+    if not re.search(r'\b\d+(?:[.,]\d+)?\s*(?:TB|GB|MB|KB)\b', t, re.I): return 'ERR', 'Нет раздач'
     cr, pg, tot = [], 1, 0
-    for l in (x.strip() for x in t.replace('\r\n', '\n').split('\n') if x.strip()):
-        if not cr and '»' in l and len(l) < 220 and not any(c in l for c in '=()[]'):
-            pts = [clean_fn(p) for p in l.split('»') if p.strip() and not re.search(r'Список форумов|Трекер|Главная', p, re.I)]
-            if len(pts) >= 2: cr = pts
-        if m := re.search(r'Страница\s+(\d+)\s+из\s+(\d+)', l): pg, tot = int(m.group(1)), int(m.group(2))
+    for l in (x.strip() for x in re.split(r'[\r\n\t]+', t) if x.strip()):
+        if not cr and '»' in l and not l.startswith(('»', 'Страниц')) and len(l) < 220 and not any(c in l for c in '=[]{}'):
+            if not re.search(r'выберите форум|https?://', l, re.I):
+                pts = [p for p in (clean_fn(x) for x in l.split('»') if x.strip()) if p and not re.search(r'^(?:список форумов|трекер|главная)$', p, re.I)]
+                if len(pts) >= 2: cr = pts
+        if m := re.search(r'Страница\s+(\d+)\s+из\s+(\d+)', l, re.I): pg, tot = int(m.group(1)), int(m.group(2))
     if not cr: return 'ERR', 'Нет ветки'
     fd = os.path.join(DATA_ROOT, *cr); os.makedirs(fd, exist_ok=True)
     fp = os.path.join(fd, f"{pg:04d}.txt")
@@ -61,8 +66,9 @@ def save_pg(t):
     with open(fp, 'w', encoding='utf-8', errors='replace') as f: f.write(t)
     return 'OK', ('/'.join(cr), f"{pg:04d}.txt", folder_st(fd, tot), upd)
 
-print(f"{C}=== ПЕРЕХВАТ RUTRAKER (2_grab.py v3.1) ==={X}\n{G}Зелёный = новая{X} | {O}Оранжевый = обновлена{X} | {R}Красный = ошибка{X}\n", flush=True)
-lh, cnt = hashlib.md5(get_clip().encode('utf-8', 'ignore')).hexdigest(), 0
+print(f"{C}=== ПЕРЕХВАТ RUTRAKER (2_grab.py v3.6) ==={X}\n{G}Зелёный = новая{X} | {O}Оранжевый = обновлена{X} | {R}Красный = ошибка{X}\n", flush=True)
+init_c = get_clip()
+lh, cnt = (hashlib.md5(init_c.encode('utf-8', 'ignore')).hexdigest() if '# TARGET:' in init_c[:150] else ''), 0
 while True:
     try:
         if msvcrt.kbhit() and msvcrt.getwch() in (' ', '\x1b', '\r', '\n'): break
@@ -80,3 +86,4 @@ while True:
     time.sleep(0.25)
 print(f"\n{C}Сбор завершён. Обработано: {cnt}.{X}")
 if cnt > 0: subprocess.run([sys.executable, os.path.join(BASE, '2_test_parse.py')])
+# === END BLOCK: worker ===

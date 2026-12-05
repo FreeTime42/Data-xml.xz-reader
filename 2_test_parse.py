@@ -14,9 +14,9 @@ br2 = module_from_spec(sp); sp.loader.exec_module(br2)
 
 # === BLOCK: parser ===
 RE_SIZE = re.compile(r'^(\d+(?:[.,]\d+)?)\s*(TB|GB|MB|KB)$', re.I)
-RE_PIPE = re.compile(r'^(\d+)\s*\|\s*(\d+)$')
+RE_PIPE = re.compile(r'^([\d\s,\xa0]+)\s*\|\s*([\d\s,\xa0]+)$')
 RE_DATE = re.compile(r'^(?:\d{4}-\d{2}-\d{2}|\d{1,2}-[А-Яа-яЁёA-Za-z]{3}-\d{2,4})')
-RE_AUTHOR = re.compile(r'^[A-Za-zА-Яа-яЁё0-9_.\- ]{2,32}\s*\[\s*\d+\s*\.\..*\]$')
+RE_AUTHOR = re.compile(r'^.{1,45}?\s*\[\s*\d+(?:\s*(?:,|\.\.)\s*\d+)+\s*\]$')
 RE_JUNK = re.compile(r'^(?:Страница\s+\d+|Пред\.|След\.|Список\s+форумов|Правила|Помощь|Поиск|Трекер|ЛС|Профиль|Выход|Тема|Торрент|Автор|Ответов|Последнее|Модераторы|Подфорумы|Прилеплены|Темы\s+форума|T|Т|√|»|\*|!|\?|#)$', re.I)
 
 def p_int(s):
@@ -36,7 +36,9 @@ def guess_group(t):
     return ''
 
 def is_author(s):
-    return bool(RE_AUTHOR.match(s)) or (len(s) <= 32 and not re.search(r'\(\d{4}\)|\[RUS|\[ENG|\[P\]|\[L\]|\[GOG\]|\[Steam\]|:|/', s, re.I))
+    if RE_AUTHOR.match(s): return True
+    if any(ch in s for ch in '[]»:/') or re.search(r'\(\d{4}\)', s): return False
+    return 1 <= len(s) <= 32
 
 def parse_file(fp, fcat):
     with open(fp, 'r', encoding='utf-8', errors='replace') as f:
@@ -47,20 +49,20 @@ def parse_file(fp, fcat):
         if not m_sz or i < 1 or i + 2 >= len(lines): continue
         v1, v2 = p_int(lines[i+1]), p_int(lines[i+2])
         if v1 is None or v2 is None: continue
-        v3 = p_int(lines[i+3]) if i + 3 < len(lines) else None
-        seeds = v1
-        leeches, downloads = (v2, v3) if v3 is not None else (0, v2)
-        ft, author, pre_nums = '', '', []
+        seeds, leeches, downloads = None, None, v2
+        ft, author = '', ''
         for back in range(1, 10):
             if i - back < 0: break
             c = lines[i - back]
             if RE_DATE.match(c) or RE_JUNK.match(c) or RE_SIZE.match(c): continue
-            if mp := RE_PIPE.match(c): pre_nums.extend([int(mp.group(2)), int(mp.group(1))]); continue
-            if (nv := p_int(c)) is not None: pre_nums.append(nv if nv < 500000 else 0); continue
-            if not author and is_author(c): author = re.sub(r'\[\s*\d+\s*\.\..*?\]', '', c).strip(); continue
+            if mp := RE_PIPE.match(c):
+                seeds, leeches = p_int(mp.group(1)) or 0, p_int(mp.group(2)) or 0; continue
+            if p_int(c) is not None: continue
+            if not author and is_author(c):
+                author = re.sub(r'\s*\[\s*\d+(?:\s*(?:,|\.\.)\s*\d+)+\s*\]$', '', c).strip(); continue
             if len(c) >= 2: ft = c; break
         if not ft: continue
-        if v3 is None and pre_nums: leeches = pre_nums[0]
+        if seeds is None: seeds, leeches = v1, 0
         author = author or guess_group(ft)
         brs, is_pk = br2.extract_branches(ft)
         items.append({'full_title': ft, 'name': brs[0], 'branches': brs, 'is_pack': is_pk, 'folder_cat': fcat, 'author': author[:45], 'size': f"{m_sz.group(1).replace(',', '.')} {m_sz.group(2).upper()}", 'size_mb': round(to_mb(m_sz.group(1), m_sz.group(2)), 2), 'seeds': seeds, 'leeches': leeches, 'downloads': downloads})
@@ -68,13 +70,50 @@ def parse_file(fp, fcat):
 # === END BLOCK: parser ===
 
 # === BLOCK: builder ===
-all_items, files_cnt = [], 0
+import hashlib
+
+cleaned_cnt, renamed_cnt = 0, 0
+for root, _, fs in os.walk(TEXT_DIR):
+    for fn in sorted(fs):
+        if m := re.match(r'^page_(\d+)\.txt$', fn, re.I):
+            src = os.path.join(root, fn)
+            dst = os.path.join(root, f"{int(m.group(1)):04d}.txt")
+            if os.path.exists(dst):
+                if os.path.getmtime(src) > os.path.getmtime(dst):
+                    os.replace(src, dst)
+                else:
+                    os.remove(src)
+                cleaned_cnt += 1
+            else:
+                os.rename(src, dst)
+                renamed_cnt += 1
+    seen_hashes = {}
+    for fn in sorted(os.listdir(root)):
+        fp = os.path.join(root, fn)
+        if not fn.endswith('.txt') or not os.path.isfile(fp): continue
+        with open(fp, 'rb') as f: h = hashlib.md5(f.read()).hexdigest()
+        if h in seen_hashes:
+            os.remove(fp); cleaned_cnt += 1
+        else:
+            seen_hashes[h] = fp
+
+best_map, files_cnt, raw_cnt = {}, 0, 0
 for root, _, fs in os.walk(TEXT_DIR):
     rel = os.path.relpath(root, TEXT_DIR)
     fcat = 'Без раздела' if rel == '.' else ' > '.join(rel.split(os.sep))
     for fn in sorted(fs):
-        if fn.endswith('.txt'): files_cnt += 1; all_items.extend(parse_file(os.path.join(root, fn), fcat))
+        if fn.endswith('.txt'):
+            files_cnt += 1
+            fp = os.path.join(root, fn)
+            mt = os.path.getmtime(fp)
+            for it in parse_file(fp, fcat):
+                raw_cnt += 1
+                k = (it['full_title'], it['size'])
+                score = (it['downloads'], mt, it['seeds'])
+                if k not in best_map or score > best_map[k][0]:
+                    best_map[k] = (score, it)
 
+all_items = [v[1] for v in best_map.values()]
 if not all_items and files_cnt > 0:
     print("[ОШИБКА] Распознано 0 раздач — перезапись базы заблокирована!"); sys.exit(1)
 
@@ -86,5 +125,7 @@ with open(os.path.join(DATA_DIR, 'database.csv'), 'w', encoding='utf-8-sig', new
     w.writerow(['Название', 'Ветка', 'Автор', 'Раздел', 'Размер', 'Сиды', 'Личи', 'Активность'])
     for x in all_items: w.writerow([x['full_title'], x['name'], x['author'], x['folder_cat'], x['size'], x['seeds'], x['leeches'], x['downloads']])
 
-print(f"[OK] [{ts}] Файлов: {files_cnt} | Раздач в базе: {len(all_items)} (с автором: {sum(1 for x in all_items if x.get('author'))})")
+dups = raw_cnt - len(all_items)
+print(f"[OK] [{ts}] Файлов: {files_cnt} (удалено дублей файлов: {cleaned_cnt}, переименовано: {renamed_cnt})")
+print(f"     Раздач в базе: {len(all_items)} (повторов тем убрано: {dups}, с автором: {sum(1 for x in all_items if x.get('author'))})")
 # === END BLOCK: builder ===
