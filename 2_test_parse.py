@@ -72,50 +72,59 @@ def parse_file(fp, fcat):
 # === BLOCK: builder ===
 import hashlib
 
+old_exact, old_names = {}, set()
+jp_old = os.path.join(DATA_DIR, 'database.json')
+if os.path.exists(jp_old):
+    try:
+        for x in json.load(open(jp_old, encoding='utf-8')).get('items', []):
+            old_exact[(x.get('full_title', ''), x.get('size', ''))] = x.get('folder_cat', '')
+            if x.get('name'): old_names.add(x['name'].lower().strip())
+    except Exception: pass
+
 cleaned_cnt, renamed_cnt = 0, 0
 for root, _, fs in os.walk(TEXT_DIR):
     for fn in sorted(fs):
         if m := re.match(r'^page_(\d+)\.txt$', fn, re.I):
-            src = os.path.join(root, fn)
-            dst = os.path.join(root, f"{int(m.group(1)):04d}.txt")
+            src, dst = os.path.join(root, fn), os.path.join(root, f"{int(m.group(1)):04d}.txt")
             if os.path.exists(dst):
-                if os.path.getmtime(src) > os.path.getmtime(dst):
-                    os.replace(src, dst)
-                else:
-                    os.remove(src)
+                if os.path.getmtime(src) > os.path.getmtime(dst): os.replace(src, dst)
+                else: os.remove(src)
                 cleaned_cnt += 1
-            else:
-                os.rename(src, dst)
-                renamed_cnt += 1
+            else: os.rename(src, dst); renamed_cnt += 1
     seen_hashes = {}
     for fn in sorted(os.listdir(root)):
         fp = os.path.join(root, fn)
-        if not fn.endswith('.txt') or not os.path.isfile(fp): continue
+        if not fn.endswith('.txt') or not os.path.isfile(fp) or fn.startswith('_tmp'): continue
         with open(fp, 'rb') as f: h = hashlib.md5(f.read()).hexdigest()
-        if h in seen_hashes:
-            os.remove(fp); cleaned_cnt += 1
-        else:
-            seen_hashes[h] = fp
+        if h in seen_hashes: os.remove(fp); cleaned_cnt += 1
+        else: seen_hashes[h] = fp
 
 best_map, files_cnt, raw_cnt = {}, 0, 0
 for root, _, fs in os.walk(TEXT_DIR):
     rel = os.path.relpath(root, TEXT_DIR)
     fcat = 'Без раздела' if rel == '.' else ' > '.join(rel.split(os.sep))
+    if rel.endswith('_updates'): fcat = ' > '.join(rel.split(os.sep)[:-1])
+    is_perm = 0 if 'новинки' in fcat.lower() else 1
     for fn in sorted(fs):
-        if fn.endswith('.txt'):
-            files_cnt += 1
-            fp = os.path.join(root, fn)
-            mt = os.path.getmtime(fp)
+        if fn.endswith('.txt') and not fn.startswith('_tmp'):
+            files_cnt += 1; fp = os.path.join(root, fn); mt = int(os.path.getmtime(fp))
             for it in parse_file(fp, fcat):
-                raw_cnt += 1
-                k = (it['full_title'], it['size'])
-                score = (it['downloads'], mt, it['seeds'])
-                if k not in best_map or score > best_map[k][0]:
-                    best_map[k] = (score, it)
+                raw_cnt += 1; k = (it['full_title'], it['size'])
+                score = (is_perm, mt, it['downloads'], it['seeds'])
+                if k not in best_map or score > best_map[k][0]: best_map[k] = (score, it)
 
 all_items = [v[1] for v in best_map.values()]
 if not all_items and files_cnt > 0:
     print("[ОШИБКА] Распознано 0 раздач — перезапись базы заблокирована!"); sys.exit(1)
+
+added_new, updated_ver, moved_cat = 0, 0, 0
+for it in all_items:
+    k = (it['full_title'], it['size'])
+    if k not in old_exact:
+        if (it.get('name') or '').lower().strip() in old_names: updated_ver += 1
+        else: added_new += 1
+    elif old_exact[k] != it.get('folder_cat', ''):
+        moved_cat += 1
 
 ts = datetime.datetime.now().strftime('%d.%m.%Y %H:%M')
 with open(os.path.join(DATA_DIR, 'database.json'), 'w', encoding='utf-8') as f:
@@ -126,6 +135,6 @@ with open(os.path.join(DATA_DIR, 'database.csv'), 'w', encoding='utf-8-sig', new
     for x in all_items: w.writerow([x['full_title'], x['name'], x['author'], x['folder_cat'], x['size'], x['seeds'], x['leeches'], x['downloads']])
 
 dups = raw_cnt - len(all_items)
-print(f"[OK] [{ts}] Файлов: {files_cnt} (удалено дублей файлов: {cleaned_cnt}, переименовано: {renamed_cnt})")
-print(f"     Раздач в базе: {len(all_items)} (повторов тем убрано: {dups}, с автором: {sum(1 for x in all_items if x.get('author'))})")
+print(f"[OK] [{ts}] Файлов: {files_cnt} (дублей файлов: {cleaned_cnt}, переименовано: {renamed_cnt})")
+print(f"     В базе: {len(all_items)} | Новых: +{added_new} | Версий: +{updated_ver} | Перенесено разделов: +{moved_cat} | Дублей убрано: {dups}")
 # === END BLOCK: builder ===

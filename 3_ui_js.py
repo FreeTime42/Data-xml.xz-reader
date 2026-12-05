@@ -54,17 +54,19 @@ async function fetchJsonProg(url,onP){
 
 // === BLOCK: col_res ===
 function initColResize(){
-  const minW=h=>{const t=(h.textContent||'').trim();if(t.startsWith('Игра'))return 180;if(t.startsWith('Раздел')||t.startsWith('Статус')||t.startsWith('Действ'))return 125;return 64;};
+  const isFixed=h=>{const t=(h.textContent||'').trim();return /^(Размер|Сиды|Скачано|Действия)/.test(t);};
+  const minW=h=>{const t=(h.textContent||'').trim();if(t.startsWith('Игра'))return 200;if(t.startsWith('Раздел')||t.startsWith('Статус'))return 110;return 60;};
   document.querySelectorAll('table').forEach((tbl,ti)=>{
-    const ths=[...tbl.querySelectorAll('thead th')],sk='rt_cols_v3_'+ti;
-    try{const sv=JSON.parse(localStorage.getItem(sk)||'null');if(sv&&sv.length===ths.length)ths.forEach((h,i)=>{if(sv[i])h.style.width=sv[i];});}catch(e){}
+    const ths=[...tbl.querySelectorAll('thead th')],sk='rt_cols_v5_'+ti;
+    try{const sv=JSON.parse(localStorage.getItem(sk)||'null');if(sv&&sv.length===ths.length)ths.forEach((h,i)=>{if(sv[i]&&!isFixed(h))h.style.width=sv[i];});}catch(e){}
     ths.forEach((th,idx)=>{
-      if(idx===ths.length-1||th.querySelector('.col-res'))return;
+      const nxt=ths[idx+1];
+      if(!nxt||isFixed(th)||isFixed(nxt)||th.querySelector('.col-res'))return;
       const g=document.createElement('span');g.className='col-res';g.title='Тяните границу (двойной клик — сброс)';
       g.ondblclick=e=>{e.stopPropagation();localStorage.removeItem(sk);location.reload();};
       g.onmousedown=e=>{
         e.preventDefault();e.stopPropagation();g.classList.add('act');
-        const nxt=ths[idx+1],sx=e.clientX,tw=tbl.getBoundingClientRect().width,m1=minW(th),m2=minW(nxt);
+        const sx=e.clientX,tw=tbl.getBoundingClientRect().width,m1=minW(th),m2=minW(nxt);
         const w1=th.getBoundingClientRect().width,w2=nxt.getBoundingClientRect().width,sum=w1+w2;
         const gd=document.createElement('div');gd.className='col-guide';gd.style.left=sx+'px';document.body.appendChild(gd);
         const mv=ev=>{

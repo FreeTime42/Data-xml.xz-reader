@@ -32,22 +32,21 @@ r"""
 +
 # === BLOCK: table ===
 r"""
-.wrap{border:1px solid #2a303c;border-radius:8px;overflow:auto;max-height:calc(100vh - 135px);background:#181c22}
 table{width:100%;border-collapse:collapse;table-layout:fixed}
-th,td{padding:7px 8px;border-bottom:1px solid #242933;text-align:left;vertical-align:middle;overflow-wrap:anywhere}
-th{background:#1d222b;color:#a0aec0;position:sticky;top:0;z-index:2;font-weight:600;user-select:none;border-right:1px solid #353d4b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-th:last-child{border-right:none}
-.col-res{position:absolute;top:0;right:-4px;width:9px;height:100%;cursor:col-resize;z-index:5}
-.col-res::after{content:'';position:absolute;top:18%;bottom:18%;left:4px;width:2px;background:transparent;transition:.1s}
-th:hover .col-res::after,.col-res:hover::after,.col-res.act::after{background:#4299e1;top:0;bottom:0}
-.col-guide{position:fixed;top:0;bottom:0;width:2px;background:#4299e1;z-index:999;pointer-events:none;box-shadow:0 0 6px #4299e1}
-tr.grp{cursor:pointer}tr.grp:hover{background:#212733}
+th,td{padding:7px 9px;border-bottom:1px solid #2b3342;border-right:2px solid #2d3646;text-align:left;vertical-align:middle;overflow-wrap:anywhere}
+th:last-child,td:last-child{border-right:none}
+th{background:#1d222b;color:#a0aec0;position:sticky;top:0;z-index:2;font-weight:600;user-select:none;border-right:2px solid #414d63;border-bottom:2px solid #414d63;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.col-res{position:absolute;top:0;right:-5px;width:10px;height:100%;cursor:col-resize;z-index:5}
+.col-res::after{content:'';position:absolute;top:12%;bottom:12%;left:4px;width:2px;background:#4a5870;transition:.1s}
+th:hover .col-res::after,.col-res:hover::after,.col-res.act::after{background:#4299e1;top:0;bottom:0;width:3px}
+.col-guide{position:fixed;top:0;bottom:0;width:3px;background:#4299e1;z-index:999;pointer-events:none;box-shadow:0 0 8px #4299e1}
 tr.sub{display:none;background:#13161c}tr.sub.open{display:table-row}
-.ico{display:inline-block;width:14px;color:#63b3ed;font-weight:700}
+.gbox{position:relative;padding-left:16px;min-width:0;flex:1}
+.ico{position:absolute;left:0;top:1px;width:14px;color:#63b3ed;font-weight:700}
 .badge{display:inline-block;white-space:nowrap;vertical-align:middle;background:#2b6cb0;color:#fff;padding:1px 6px;border-radius:10px;font-size:11px;margin-left:6px}
 .pack{background:#975a16;color:#fefcbf;padding:1px 5px;border-radius:4px;font-size:10px;font-weight:700;margin-right:5px}
 .tag{background:#2c3340;color:#90cdf4;padding:1px 5px;border-radius:4px;font-size:11px;margin-left:5px}
-.num{text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.s{color:#68d391;font-weight:600}.dl{color:#63b3ed}
+.num{text-align:right;white-space:nowrap;padding-left:6px;padding-right:6px}.s{color:#68d391;font-weight:600}.dl{color:#63b3ed}
 .fldr{color:#8b95a5;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 """
 # === END BLOCK: table ===

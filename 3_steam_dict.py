@@ -1,5 +1,5 @@
-# BUILD: v1.3-steam-dict-and-review-tiers | DATE: 2026-12-05 18:28 | ENCODING: UTF-8 (no BOM)
-# CODE: (steam_dict_3_v13_adds_review_tier_helper_to_keep_steam_py_compact_u8) — Holds translation maps, main-game scoring, and review tier calculator to keep 3_steam.py under 4.5KB
+# BUILD: v1.6-global-reviews-only | DATE: 2026-12-05 21:55 | ENCODING: UTF-8 (no BOM)
+# CODE: (steam_dict_3_v16_fetches_only_global_reviews_for_all_views_u8) — Enforces global review summary (language=all) everywhere without regional review splits
 import re
 
 TAG_RU = dict(x.split(':') for x in "Action:Экшен,Adventure:Приключение,RPG:РПГ,Horror:Хоррор,Shooter:Шутер,FPS:От первого лица,Open World:Открытый мир,Story Rich:Глубокий сюжет,Atmospheric:Атмосферная,Sci-fi:Фантастика,Survival:Выживание,Strategy:Стратегия,Simulation:Симулятор,Indie:Инди,Multiplayer:Мультиплеер,Singleplayer:Одиночная,Co-op:Кооператив,Sandbox:Песочница,Cyberpunk:Киберпанк,Stealth:Стелс,Puzzle:Головоломка".split(','))
@@ -36,3 +36,26 @@ def tier_ru(tot, pct):
     if pct >= 70: return 'В основном положительные'
     if pct >= 40: return 'Смешанные'
     return 'В основном отрицательные' if pct >= 20 else 'Отрицательные'
+
+def fetch_spy(aid, get_json, genres=None):
+    gl = [g.get('description', '') for g in (genres or []) if g.get('description')][:6]
+    try:
+        obj = get_json("https://" + "steamspy" + ".com/api.php?request=appdetails&appid=" + str(aid), 7)
+        td, pos, neg = obj.get('tags', {}), int(obj.get('positive') or 0), int(obj.get('negative') or 0)
+        tags = [TAG_RU.get(k, k) for k in list(td.keys())[:8]] if isinstance(td, dict) and td else []
+        if tags or pos or neg: return (tags or gl), (pos, neg)
+    except Exception: pass
+    return gl, None
+
+def fetch_reviews(aid, dom, get_json, spy_pn=None, rec=0, only_all=True):
+    out = {}
+    try:
+        qs = get_json(f"https://{dom}/appreviews/{aid}?json=1&language=all&purchase_type=all&num_per_page=1", 8).get('query_summary', {})
+        d, tot, pos = qs.get('review_score_desc', ''), qs.get('total_reviews', 0), qs.get('total_positive', 0)
+        if tot: out['all'] = {'desc': REV_RU.get(d, d), 'total': tot, 'pct': round(pos * 100 / tot)}
+    except Exception: pass
+    if not out.get('all') and spy_pn and (spy_pn[0] + spy_pn[1]) > 0:
+        tot = spy_pn[0] + spy_pn[1]; pct = round(spy_pn[0] * 100 / tot)
+        out['all'] = {'desc': tier_ru(tot, pct), 'total': tot, 'pct': pct}
+    elif not out.get('all') and rec: out['all'] = {'desc': 'Рекомендуют', 'total': rec, 'pct': 0}
+    return out

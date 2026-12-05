@@ -11,10 +11,44 @@ DATA_DIR = os.path.join(BASE, 'local_data', 'data')
 STATE_F = os.path.join(DATA_DIR, '_viewer.json')
 
 # === BLOCK: helpers ===
-import datetime, glob
+import datetime, glob, time
+from urllib.request import Request, urlopen
 
 def _fdate(p):
     return datetime.datetime.fromtimestamp(os.path.getmtime(p)).strftime('%d.%m.%Y %H:%M')
+
+def get_upd_hist():
+    fp = os.path.join(BASE, 'local_data', 'last_update.json')
+    if not os.path.exists(fp): return []
+    try:
+        d = json.load(open(fp, encoding='utf-8'))
+        lst = d if isinstance(d, list) else ([d] if isinstance(d, dict) else [])
+        return [x for x in lst if not str(x.get('err', '')).startswith('=== ')]
+    except Exception:
+        return []
+
+def fmt_upd_and_task(hist):
+    G, R, C, X = '\033[92m', '\033[91m', '\033[96m', '\033[0m'
+    rows = []
+    rev_hist = list(reversed((hist or [])[:3]))
+    for i, e in enumerate(rev_hist):
+        pref = "  Последние обн.    : " if i == 0 else "                    : "
+        if e.get('ok'):
+            crc = f" (CRC:{e['crc']})" if e.get('crc') else ""
+            lbl = " ".join(str(e.get('lbl', '')).split())
+            rows.append(f"{pref}{G}[OK] {lbl}{crc}{X} | {e.get('ts', '')}")
+        else:
+            err = " ".join(str(e.get('err') or e.get('lbl', '')).split())[:52]
+            rows.append(f"{pref}{R}[ОШИБКА] {err}{X} | {e.get('ts', '')}")
+    if not rows:
+        rows.append("  Последние обн.    : нет")
+    cur = hist[0] if hist else {}
+    st, nx = cur.get('step', ''), cur.get('next', '')
+    if st or nx:
+        rows.append("-" * 81)
+        if st: rows.append(f"  {C}Текущая задача    : {st}{X}")
+        if nx: rows.append(f"  {C}Следующий шаг     : {nx}{X}")
+    return "\n".join(rows)
 
 def db_status_line():
     xd = os.path.join(BASE, 'local_data', 'xml')
@@ -24,21 +58,33 @@ def db_status_line():
     ax = max(xzs, key=os.path.getmtime) if xzs else ''
     ad = max(dbs, key=os.path.getmtime) if dbs else ''
     s_xz = f"{os.path.basename(ax):<28} | {_fdate(ax)}" if ax else "нет"
-    s_db = f"{os.path.basename(ad):<28} | {_fdate(ad)}" if ad else "нет"
+    s_db = f"{os.path.basename(ad):<28} | {_fdate(ad)}" if dbs else "нет"
     s_js = "нет"
     if os.path.exists(jp):
         try:
             d = json.load(open(jp, encoding='utf-8'))
             s_js = f"{'database.json (' + str(len(d.get('items', []))) + ' зап.)':<28} | {d.get('updated_at', _fdate(jp))}"
-        except Exception: s_js = f"{'database.json':<28} | {_fdate(jp)}"
+        except Exception:
+            s_js = f"{'database.json':<28} | {_fdate(jp)}"
     return f"  Архив (.xml.xz)   : {s_xz}\n  База SQLite (.db) : {s_db}\n  Сборка [4] (JSON) : {s_js}\n" + "-" * 81
 
 def stop_server():
     if not os.path.exists(STATE_F): return
+    pid, url = 0, ""
     try:
-        pid = int(json.load(open(STATE_F, encoding='utf-8')).get('pid', 0))
-        if pid > 0: subprocess.run(['taskkill', '/F', '/PID', str(pid)], capture_output=True)
+        st = json.load(open(STATE_F, encoding='utf-8'))
+        pid, url = int(st.get('pid', 0)), st.get('url', '').rstrip('/')
     except Exception: pass
+    if url:
+        try:
+            urlopen(Request(url + '/api/shutdown', data=b'{}', method='POST'), timeout=1.0).read()
+            for _ in range(15):
+                if not os.path.exists(STATE_F): return
+                time.sleep(0.08)
+        except Exception: pass
+    if pid > 0:
+        try: subprocess.run(['taskkill', '/F', '/PID', str(pid)], capture_output=True)
+        except Exception: pass
     try: os.remove(STATE_F)
     except OSError: pass
 
@@ -46,39 +92,13 @@ def run_py(fn, new_win=False):
     fp = os.path.join(BASE, fn)
     if new_win: subprocess.Popen([sys.executable, fp], creationflags=subprocess.CREATE_NEW_CONSOLE)
     else: subprocess.run([sys.executable, fp])
-
-def get_upd_hist():
-    fp = os.path.join(BASE, 'local_data', 'last_update.json')
-    if not os.path.exists(fp): return []
-    try:
-        raw = json.load(open(fp, encoding='utf-8'))
-        return (raw if isinstance(raw, list) else [raw])[:3]
-    except Exception: return None
-
-def fmt_upd_and_task(hist):
-    if hist is None: return "  Последние обн.    : ошибка статуса"
-    if not hist: return "  Последние обн.    : нет записей"
-    out = []
-    for i, d in enumerate(reversed(hist)):
-        p = "  Последние обн.    : " if i == 0 else "                    : "
-        if not d.get('ok'): out.append(f"{p}\033[91m[ОШИБКА] {(d.get('err') or '')[:46]}\033[0m")
-        else:
-            crc = f" (CRC:{d['crc']})" if d.get('crc') else ""
-            ts = f" | {d['ts']}" if d.get('ts') else ""
-            out.append(f"{p}\033[92m[OK] {d.get('lbl', '')}{crc}{ts}\033[0m")
-    st, nx = (hist[0].get('step') or '').strip(), (hist[0].get('next') or '').strip()
-    if st or nx:
-        out.append("-" * 81)
-        if st: out.append(f"  \033[96mТекущая задача    : {st}\033[0m")
-        if nx: out.append(f"  \033[96mСледующий шаг     : {nx}\033[0m")
-    return "\n".join(out)
 # === END BLOCK: helpers ===
 
 # === BLOCK: menu ===
 import msvcrt, time
 
 MENU_TPL = """=================================================================================
-                   АНАЛИЗАТОР РАЗДАЧ — ГЛАВНАЯ КОНСОЛЬ (v4.6)
+                   АНАЛИЗАТОР РАЗДАЧ — ГЛАВНАЯ КОНСОЛЬ (v4.7)
 =================================================================================
   [1] Обновить код из буфера (или просто нажмите Ctrl+V) (0_update.py)
 {line2}
@@ -123,19 +143,18 @@ while True:
     os.system('cls'); print(MENU_TPL.format(line2=line2)); print(db_status_line()); print(fmt_upd_and_task(hist)); print("-" * 81)
     cmd = read_cmd(5)
     if cmd in ('1', '1_auto'):
-        stop_server()
         if cmd == '1_auto': subprocess.run([sys.executable, os.path.join(BASE, '0_update.py'), '--auto'])
         else: run_py('0_update.py')
-        os.execv(sys.executable, [sys.executable] + sys.argv)
+        os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)])
     elif cmd == '2': stop_server(); run_py('3_viewer.py', new_win=True)
-    elif cmd == '3': run_py('2_grab.py'); pause()
+    elif cmd == '3': run_py('2_grab.py')
     elif cmd == '4': run_py('2_test_parse.py'); pause()
-    elif cmd == '5': run_py('5_stats.py')
-    elif cmd == '6': loc = os.path.join(BASE, 'local_data'); os.makedirs(loc, exist_ok=True); os.startfile(loc)
+    elif cmd == '5': run_py('5_stats.py'); pause()
+    elif cmd == '6': os.startfile(os.path.join(BASE, 'local_data'))
     elif cmd == '7': stop_server(); run_py('4_clean.py')
     elif cmd == '8': run_py('99_help.py')
     elif cmd == '9': stop_server(); run_py('98_github_prep.py'); pause()
-    elif cmd == '42': run_py('42_analyzer.py'); pause()
+    elif cmd == '42': run_py('42_analyzer.py', new_win=True)
     elif cmd == '96': run_py('96_sys_info.py', new_win=True)
     elif cmd == '0': stop_server(); break
 # === END BLOCK: menu ===

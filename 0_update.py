@@ -1,5 +1,6 @@
-# BUILD: v4.2-modular-updater-with-cyan-step | DATE: 2026-12-05 19:10 | ENCODING: UTF-8 (no BOM)
-# CODE: (upd_0update_v42_delegates_io_to_0upd_io_and_prints_cyan_step_u8) — Slimmed modular updater (<3.6KB) printing # STEP and # NEXT in cyan below exit prompt
+# BUILD: v4.4-pass-block-name-to-check-hash | DATE: 2026-12-05 22:25
+# ENCODING: UTF-8 (no BOM)
+# CODE: (upd_0update_v44_passes_block_name_to_meta_check_hash_u8) — Passes block name bn to meta.check_hash so partial block updates bypass full-file header validation
 import glob, hashlib, os, re, subprocess, sys
 from importlib.util import spec_from_file_location, module_from_spec
 if hasattr(sys.stdout, 'reconfigure'): sys.stdout.reconfigure(encoding='utf-8')
@@ -13,7 +14,7 @@ def load_mod(fn):
     m = module_from_spec(sp); sp.loader.exec_module(m); return m
 
 io = load_mod('0_upd_io.py')
-print("=== МОДУЛЬНЫЙ ОБНОВЛЯТОР (0_update.py v4.2) ===")
+print("=== МОДУЛЬНЫЙ ОБНОВЛЯТОР (0_update.py v4.4) ===")
 if '--auto' not in sys.argv: io.wait_any_exit("Нажмите ПРОБЕЛ, ENTER или Ctrl+V...")
 
 err_log, ok_lbls, last_crc, step_s, next_s = [], [], "", "", ""
@@ -29,7 +30,7 @@ try:
         ls = sec.split('\n')
         m_t, m_b = re.search(r'#\s*TARGET:\s*([^\s|]+)', ls[0]), re.search(r'\|\s*BLOCK:\s*([^\s|]+)', ls[0])
         fn, bn = os.path.basename(m_t.group(1)), (m_b.group(1) if m_b else "")
-        body, err = meta.check_hash(fn, '\n'.join(ls[1:]).strip())
+        body, err = meta.check_hash(fn, '\n'.join(ls[1:]).strip(), bn)
         if not err: err = meta.check_size(fn, body)
         if err: err_log.append(f"[{meta.MOD_NAME}] {err}"); print(f"{R}[ОШИБКА] {err_log[-1]}{Z}"); continue
         fp, new_code, lbl, err = meta.apply_target(BASE, fn, bn, body)
@@ -50,7 +51,8 @@ except Exception as e: err_log.append(f"[СБОЙ] {e}"); print(f"{R}[СБОЙ] 
 
 summary = ", ".join(ok_lbls) if len(ok_lbls) <= 2 else f"{ok_lbls[0]} (+{len(ok_lbls)-1})"
 if err_log:
-    io.to_clip("\n\n".join(err_log)[:4500]); io.save_st(False, summary, last_crc, step_s, "Отдать отчёт (Ctrl+V в чат)", err_log[0][:56])
+    full_e = "\n\n".join(err_log)[:4500]
+    io.to_clip(full_e); io.save_st(False, summary, last_crc, step_s, "Отдать отчёт (Ctrl+V в чат)", err_log[0][:56], full_e)
     print(f"\n{R}[!] Отчёт в буфере (жмите Ctrl+V в чате).{Z}")
 elif ok_lbls: io.save_st(True, summary, last_crc, step_s, next_s)
 hint = f"\n{B}[ЗАДАЧА] {step_s}" + (f" -> Далее: {next_s}" if next_s else "") + Z if (step_s or next_s) else ""

@@ -1,5 +1,6 @@
-# BUILD: v3.7-tab-render-telemetry | DATE: 2026-12-05 19:30 | ENCODING: UTF-8 (no BOM)
-# CODE: (ui_3_v37_logs_tab_switch_render_time_to_server_console_u8) — Wraps sw(n) to measure tab render duration in ms and report to /api/perf
+# BUILD: v3.11-steam-heart-bar-initial-pill | DATE: 2026-12-05 22:28
+# ENCODING: UTF-8 (no BOM)
+# CODE: (ui_3_v311_sets_initial_heart_steam_pill_in_header_u8) — Sets initial ❤ Steam: 185/185 pill in top navigation bar
 import os
 from importlib.util import spec_from_file_location, module_from_spec
 
@@ -8,7 +9,7 @@ def _ld(fn):
     sp = spec_from_file_location(fn[:-3], os.path.join(BASE, fn))
     m = module_from_spec(sp); sp.loader.exec_module(m); return m
 
-css3, js3, spop = _ld("3_ui_css.py"), _ld("3_ui_js.py"), _ld("3_steam_pop.py")
+css3, js3, spop, sidle = _ld("3_ui_css.py"), _ld("3_ui_js.py"), _ld("3_steam_pop.py"), _ld("3_steam_idle.py")
 t1, t2, t3, t4 = _ld("3_ui_tab1.py"), _ld("3_ui_tab2.py"), _ld("3_ui_tab3.py"), _ld("3_ui_tab4.py")
 
 HTML = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Анализатор раздач</title>
@@ -18,11 +19,15 @@ HTML = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>А�
   <button id="t2" class="tab" onclick="sw(2)">База XML / Поиск архива</button>
   <button id="t1" class="tab" onclick="sw(1)">Ветки (живая база)</button>
   <button id="t4" class="tab" onclick="sw(4)">Steam</button>
-  <span id="dbBadge" class="pill pn" style="margin-left:auto">Загрузка...</span>
+  <div style="margin-left:auto;display:flex;gap:6px;align-items:center">
+    <span id="stmLoad" class="pill pn" style="background:#141920;color:#fff;border:1px solid #2d3748;min-width:220px;text-align:center">❤ Steam: 185/185</span>
+    <span id="dbBadge" class="pill pn">Загрузка...</span>
+  </div>
 </div>
 {t3.HTML}{t2.HTML}{t1.HTML}{t4.HTML}
 <script>{js3.JS}</script>
 <script>{spop.JS}</script>
+<script>{sidle.JS}</script>
 <script>{t3.JS}</script>
 <script>{t4.JS}</script>
 <script>

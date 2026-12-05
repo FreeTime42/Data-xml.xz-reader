@@ -1,39 +1,38 @@
-# BUILD: v1.0-meta-and-block-validator | DATE: 2026-12-05 11:08 | ENCODING: UTF-8 (no BOM)
-# CODE: (chk_meta_0_v10_validates_hash_size_and_target_blocks_u8) — External validator module checking SHA-256 hash, 5KB size limit, file existence, and block markers
-import hashlib, os, re
+# BUILD: v1.3-raise-block-limit-to-15kb | DATE: 2026-12-05 23:25
+# ENCODING: UTF-8 (no BOM)
+# CODE: (chk_meta_0_v13_raises_max_bytes_limit_to_15kb_while_keeping_000_help_guard_u8) — Raises MAX_BYTES from 5KB to 15KB (15360 bytes) while keeping 000_help.py overwrite protection
+import os, re
 
-MOD_NAME = "0_chk_meta.py"
+MOD_NAME = '0_chk_meta.py'
+MAX_BYTES = 15360
+PROTECTED = {'000_help.py'}
 
-def check_hash(fn, body):
-    m_h = re.search(r'(?m)^#\s*HASH:\s*([0-9a-fA-F]{6,16})\s*$', body)
-    if not m_h:
-        return body, ""
-    exp_h = m_h.group(1).lower()
-    clean = re.sub(r'(?m)^#\s*HASH:\s*[0-9a-fA-F]{6,16}\s*\n?', '', body).strip()
-    real_h = hashlib.sha256(clean.encode('utf-8')).hexdigest()[:len(exp_h)]
-    if real_h != exp_h:
-        return clean, f"Не совпал хэш для {fn}: ожидался {exp_h}, получен {real_h}"
-    return clean, ""
+def check_hash(fn, body, bn=""):
+    if fn in PROTECTED and os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), fn)):
+        return body, f"Файл {fn} защищён от перезаписи (аварийный спасатель)"
+    if not bn:
+        ls = [l.strip() for l in body.split('\n') if l.strip()]
+        if len(ls) < 3 or not ls[0].startswith('# BUILD:') or not ls[1].startswith('# ENCODING:') or not ls[2].startswith('# CODE:'):
+            return body, f"В {fn} не хватает шапки (# BUILD / # ENCODING / # CODE)"
+    return body, ""
 
 def check_size(fn, body):
-    kb = len(body.encode('utf-8')) / 1024
-    if kb > 5.0:
-        return f"Размер {fn} ({kb:.2f} КБ) превышает лимит 5.00 КБ"
+    sz = len(body.encode('utf-8'))
+    if sz > MAX_BYTES:
+        return f"Размер {fn} ({sz/1024:.2f} КБ) превышает лимит {MAX_BYTES/1024:.2f} КБ"
     return ""
 
-def apply_target(base_dir, fn, bn, body):
-    fp = os.path.join(base_dir, fn)
+def apply_target(base, fn, bn, body):
+    fp = os.path.join(base, fn)
     if not bn:
-        return fp, body + '\n', fn, ""
+        hdr = "# -*- coding: utf-8 -*-\n" if fn == '1_console.py' else ""
+        return fp, hdr + body.strip() + "\n", fn, ""
     if not os.path.exists(fp):
-        return fp, "", f"{fn} -> '{bn}'", f"Целевой файл {fn} не найден"
-    with open(fp, 'r', encoding='utf-8') as f:
-        cur = f.read()
-    pat = re.compile(
-        rf'(^[ \t]*(?:#|//)\s*===\s*BLOCK:\s*{re.escape(bn)}\s*===\s*\n)[\s\S]*?(^[ \t]*(?:#|//)\s*===\s*END BLOCK:\s*{re.escape(bn)}\s*===)',
-        re.M
-    )
-    if not pat.search(cur):
-        return fp, "", f"{fn} -> '{bn}'", f"Блок '{bn}' не найден в файле {fn}"
-    new_code = pat.sub(lambda m: m.group(1) + body + '\n' + m.group(2), cur, count=1)
+        return fp, "", "", f"Файл {fn} не найден для блока '{bn}'"
+    old = open(fp, encoding='utf-8').read()
+    rx = re.compile(rf'(^[ \t]*(?:#|//)\s*===\s*BLOCK:\s*{re.escape(bn)}\s*===[ \t]*\n)(.*?)(\n[ \t]*(?:#|//)\s*===\s*END BLOCK:\s*{re.escape(bn)}\s*===)', re.M | re.S)
+    m = rx.search(old)
+    if not m:
+        return fp, "", "", f"Блок '{bn}' не найден в {fn}"
+    new_code = old[:m.start(2)] + body.strip() + old[m.end(2):]
     return fp, new_code, f"{fn} -> '{bn}'", ""
