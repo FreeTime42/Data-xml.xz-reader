@@ -110,11 +110,19 @@ _regs = lambda c: [c] if c in ('US', 'KZ') else ['RU', 'US', 'KZ']
 def get_all_cached_revs():
     with _LOCK:
         _c_get('_init')
-        now, out = time.time(), {}
+        now, out, m_pr = time.time(), {}, {}
+        for k, v in (_MEM or {}).items():
+            if k.startswith('m10:') and isinstance(v, dict):
+                d = ((v.get('val') or {}).get('data') or {})
+                nk = k.split(':', 2)[-1]
+                if d.get('price_overview'): m_pr[nk] = {'currency': d['price_overview']['currency'], 'final': d['price_overview']['final']}
+                elif d.get('is_free'): m_pr[nk] = {'currency': 'RUB', 'final': 0}
         for k, v in (_MEM or {}).items():
             if k.startswith('rv:') and isinstance(v, dict) and now - v.get('ts', 0) < 1209600:
-                out[k[3:]] = v.get('val')
-        return out
+                nk, item = k[3:], dict(v.get('val') or {})
+                if not item.get('pr') and nk in m_pr: item['pr'] = m_pr[nk]
+                out[nk] = item
+        return {'revs': out, 'fx': _get_fx()}
 
 def search_raw(q, cc='RU', force=False):
     qn, cc = q.strip(), _cc(cc); ck = f"s:{cc}:{qn.lower()}"
@@ -154,20 +162,28 @@ def quick_rev(q, cc='RU', mode='vis'):
     qn, sd = q.strip(), _sd(); nk = sd.norm_q(qn)
     if not nk: return {'ok': False, 'cached': True}
     with _LOCK:
-        if (hit := _c_get(f"rv:{nk}", 1209600)) is not None: return {**hit, 'cached': True}
+        hit = _c_get(f"rv:{nk}", 1209600)
+        if hit is not None and (not hit.get('ok') or hit.get('pr')):
+            return {**hit, 'cached': True}
     cap = 30 if mode == 'idle' else 120
     if rate_stat()['used'] >= cap: return {'ok': False, 'cached': True, 'cap': True}
-    sr = search_raw(qn, 'US')
-    if not sr.get('ok'): return {'ok': False, 'cached': False}
-    cand = sd.pick_main(json.loads(sr.get('raw', '{}')).get('items', []), qn)
-    if not cand or not sd.is_good_match(cand.get('name', ''), qn):
+    cand = None
+    for reg in ('RU', 'US', 'KZ'):
+        sr = search_raw(qn, reg)
+        if sr.get('ok'):
+            c = sd.pick_main(json.loads(sr.get('raw', '{}')).get('items', []), qn)
+            if c and sd.is_good_match(c.get('name', ''), qn):
+                cand = c
+                if c.get('price') is not None: break
+    if not cand:
         with _LOCK: _c_set(f"rv:{nk}", {'ok': False})
         return {'ok': False, 'cached': False}
-    revs = sd.fetch_reviews(cand['id'], DOM, _get_json, only_all=True)
-    if not revs.get('all'):
+    revs = (hit.get('all') if isinstance(hit, dict) else None) or sd.fetch_reviews(cand['id'], DOM, _get_json, only_all=True).get('all')
+    if not revs:
         _, spy_pn = sd.fetch_spy(cand['id'], _get_json)
-        revs = sd.fetch_reviews(cand['id'], DOM, _get_json, spy_pn, only_all=True)
-    res = {'ok': bool(revs.get('all')), 'id': cand['id'], 'all': revs.get('all')}
+        revs = sd.fetch_reviews(cand['id'], DOM, _get_json, spy_pn, only_all=True).get('all')
+    pr = cand.get('price') or {'currency': 'RUB', 'final': 0}
+    res = {'ok': bool(revs), 'id': cand['id'], 'all': revs, 'pr': pr}
     with _LOCK: _c_set(f"rv:{nk}", res)
     return {**res, 'cached': False}
 
@@ -181,19 +197,22 @@ def main_game_card(q, cc='RU', force=False):
     for reg in _regs(cc):
         if not (sr := search_raw(qn, reg, force)).get('ok'): continue
         cand = sd.pick_main(json.loads(sr.get('raw', '{}')).get('items', []), qn)
-        if cand and (sd.is_good_match(cand.get('name', ''), qn) or not pick):
-            pick, used_cc, is_fb = cand, sr.get('cc', reg), (sr.get('cc', reg) != cc)
-            if sd.is_exact_base(cand.get('name', ''), qn): break
-    if not pick: return {'ok': False, 'error': 'Не найдено'}
-    if not (det := app_details(pick['id'], used_cc, force)).get('ok'): return {'ok': False, 'error': det.get('error', '')}
+        if cand and sd.is_good_match(cand.get('name', ''), qn):
+            pick, used_cc, is_fb = cand, sr.get('cc', reg), bool(sr.get('fallback'))
+            break
+    if not pick:
+        with _LOCK: _c_set(f"rv:{sd.norm_q(qn)}", {'ok': False})
+        return {'ok': False, 'error': f"Игра «{qn}» не найдена в Steam"}
+    det = app_details(pick['id'], used_cc, force)
+    if not det.get('ok'): return {'ok': False, 'error': det.get('error', 'Нет карточки')}
+    revs = sd.fetch_reviews(pick['id'], DOM, _get_json)
+    tags, spy_pn = sd.fetch_spy(pick['id'], _get_json)
+    if not revs.get('all') and spy_pn: revs = sd.fetch_reviews(pick['id'], DOM, _get_json, spy_pn)
     d = det['data']
-    if d.get('type') in ('demo', 'dlc') and isinstance(d.get('fullgame'), dict) and d['fullgame'].get('appid'):
-        if (det2 := app_details(d['fullgame']['appid'], used_cc, force)).get('ok'): det, d = det2, det2['data']
-    aid = d.get('steam_appid', pick['id']); rec = (d.get('recommendations') or {}).get('total', 0)
-    tags, spy_pn = sd.fetch_spy(aid, _get_json, d.get('genres'))
-    revs = sd.fetch_reviews(aid, DOM, _get_json, spy_pn, rec)
-    res = {'ok': True, 'cc': det.get('cc', cc), 'fallback': bool(is_fb or det.get('fallback')), 'ms': int((time.time()-t0)*1000), 'data': d, 'reviews': revs, 'tags': tags}
+    pr_obj = {'currency': d['price_overview']['currency'], 'final': d['price_overview']['final']} if d.get('price_overview') else ({'currency': 'RUB', 'final': 0} if d.get('is_free') else pick.get('price'))
+    res = {'ok': True, 'cc': det['cc'], 'fallback': is_fb or det.get('fallback', False), 'data': d, 'reviews': revs, 'tags': tags}
     with _LOCK:
-        _c_set(ck, res); _c_set(f"rv:{sd.norm_q(qn)}", {'ok': bool(revs.get('all')), 'id': aid, 'all': revs.get('all')})
-    return {**res, 'fx': _get_fx()}
+        _c_set(ck, res)
+        _c_set(f"rv:{sd.norm_q(qn)}", {'ok': True, 'id': pick['id'], 'all': revs.get('all'), 'pr': pr_obj})
+    return {**res, 'fx': _get_fx(), 'ms': int((time.time()-t0)*1000), 'cached': False}
 # === END BLOCK: api ===

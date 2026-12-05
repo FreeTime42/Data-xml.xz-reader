@@ -1,8 +1,9 @@
-# BUILD: v2.4-clean-idle-and-gauge-only | DATE: 2026-12-05 23:28
+# BUILD: v2.6-rerender-after-cache-boot | DATE: 2026-12-05 23:48
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_idle_3_v24_clean_gauge_batch_cache_beacon_and_idle_collector_u8) — Clean module containing only RPG ❤ Steam bar, batch cache loader, tab unload beacon, and idle review collector
+# CODE: (steam_idle_3_v26_rerenders_tab3_when_steam_sort_active_after_cache_boot_u8) — Re-renders tab 3 sort order immediately after /api/steam_revs_all finishes loading when Steam sort mode is selected
 
 JS = r"""
+let STM_FX={RUB:1,USD:92,KZT:0.19,EUR:100};
 function updStmGauge(){
   const el=document.getElementById('stmLoad');if(!el)return;
   const hp=Math.max(0,185-STM_USED),pct=Math.round((hp/185)*100);
@@ -29,14 +30,21 @@ function sendBye(){
 window.addEventListener('pagehide',sendBye);window.addEventListener('beforeunload',sendBye);
 function bootCachedRevs(){
   const sl=String.fromCharCode(47);
-  fetch(['','api','steam_revs_all'].join(sl)).then(r=>r.json()).then(mp=>{
+  fetch(['','api','steam_revs_all'].join(sl)).then(r=>r.json()).then(d=>{
+    const mp=(d&&d.revs)?d.revs:(d||{});
+    if(d&&d.fx)STM_FX=Object.assign(STM_FX,d.fx);
     if(mp&&typeof mp==='object'){
       Object.keys(mp).forEach(k=>{if(mp[k])REV_M.set(k,mp[k]);});
       STM_CACHE=REV_M.size;
+    }
+    REV_BOOT=true;updStmGauge();
+    const s3=document.getElementById('s3');
+    if(s3&&s3.value.startsWith('stm_')&&typeof render3==='function')render3(true);
+    else{
       document.querySelectorAll('span[data-rq]').forEach(el=>{const nk=normStmK(el.dataset.rq);if(REV_M.has(nk)){REV_M.set(el.dataset.rq,REV_M.get(nk));el.innerHTML=fmtRevInline(REV_M.get(nk));}});
       document.querySelectorAll('button[data-sq]').forEach(b=>{const nk=normStmK(b.dataset.sq);if(REV_M.has(nk))paintStmBtn(b,REV_M.get(nk).ok===false);});
+      schedRevVis();
     }
-    REV_BOOT=true;updStmGauge();schedRevVis();
   }).catch(()=>{REV_BOOT=true;schedRevVis();});
 }
 setTimeout(bootCachedRevs,220);

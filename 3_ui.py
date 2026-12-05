@@ -1,6 +1,6 @@
-# BUILD: v3.11-steam-heart-bar-initial-pill | DATE: 2026-12-05 22:28
+# BUILD: v3.12-rename-tab4-to-test | DATE: 2026-12-05 23:45
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_3_v311_sets_initial_heart_steam_pill_in_header_u8) — Sets initial ❤ Steam: 185/185 pill in top navigation bar
+# CODE: (ui_3_v312_renames_tab4_button_and_telemetry_label_to_test_u8) — Renames tab 4 button and perf telemetry label from Steam to Тест
 import os
 from importlib.util import spec_from_file_location, module_from_spec
 
@@ -18,7 +18,7 @@ HTML = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>А�
   <button id="t3" class="tab act" onclick="sw(3)">Сортировка</button>
   <button id="t2" class="tab" onclick="sw(2)">База XML / Поиск архива</button>
   <button id="t1" class="tab" onclick="sw(1)">Ветки (живая база)</button>
-  <button id="t4" class="tab" onclick="sw(4)">Steam</button>
+  <button id="t4" class="tab" onclick="sw(4)">Тест</button>
   <div style="margin-left:auto;display:flex;gap:6px;align-items:center">
     <span id="stmLoad" class="pill pn" style="background:#141920;color:#fff;border:1px solid #2d3748;min-width:220px;text-align:center">❤ Steam: 185/185</span>
     <span id="dbBadge" class="pill pn">Загрузка...</span>
@@ -31,7 +31,7 @@ HTML = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>А�
 <script>{t3.JS}</script>
 <script>{t4.JS}</script>
 <script>
-const _sw0=sw,TN={{1:'1: Ветки',2:'2: База XML',3:'3: Сортировка',4:'4: Steam'}};
+const _sw0=sw,TN={{1:'1: Ветки',2:'2: База XML',3:'3: Сортировка',4:'4: Тест'}};
 sw=function(n){{const t0=performance.now();_sw0(n);requestAnimationFrame(()=>fetch('/api/perf',{{method:'POST',body:JSON.stringify({{tab:TN[n]||n,ms:Math.round(performance.now()-t0)}})}}));}};
 initColResize();sw(3);loadMain();
 </script>

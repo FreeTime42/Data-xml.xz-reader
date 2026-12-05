@@ -41,13 +41,13 @@ r"""
     <table>
       <thead>
         <tr>
-          <th style="width:41%">Игра / Ветка</th>
+          <th style="width:39%">Игра / Ветка</th>
           <th style="width:16%">Раздел</th>
           <th style="width:14%">Статус</th>
           <th class="num" style="width:7%">Размер</th>
           <th class="num" style="width:6%">Сиды</th>
           <th class="num" style="width:7%">Скачано</th>
-          <th style="text-align:right;width:9%">Действия</th>
+          <th style="text-align:right;width:11%">Действия</th>
         </tr>
       </thead>
       <tbody id="tb3"></tbody>
@@ -69,17 +69,31 @@ function getStmStat3(t,c){
   const sq=cleanStm(t),nk=normStmK(sq),v=REV_M.get(sq)||REV_M.get(nk);
   return (v&&v.ok&&v.all&&v.all.total)?[Number(v.all.pct)||0,Number(v.all.total)||0]:[-1,-1];
 }
-function togSumAll3(){
-  SUM_ALL3=!SUM_ALL3;const b=document.getElementById('sum_btn3');
+function paintSumBtn3(){
+  const b=document.getElementById('sum_btn3');
   if(b){b.style.background=SUM_ALL3?'#1e3a5f':'#181c22';b.style.color=SUM_ALL3?'#fff':'#8b95a5';b.style.borderColor=SUM_ALL3?'#4299e1':'#303744';b.style.boxShadow=SUM_ALL3?'0 0 8px rgba(66,153,225,.55)':'none';}
-  render3(true);
+}
+function togSumAll3(){
+  SUM_ALL3=!SUM_ALL3;
+  try{localStorage.setItem('rt_sum3',SUM_ALL3?'1':'0');}catch(e){}
+  paintSumBtn3();render3(true);
 }
 function togStmOnly3(){
   STM_ONLY3=!STM_ONLY3;const e=document.getElementById('stm_tag3');
   if(e){e.style.border=STM_ONLY3?'2px solid #fff':'1px solid #2a475e';e.style.opacity=STM_ONLY3?'1':'0.78';e.style.color=STM_ONLY3?'#fff':'#66c0f4';}
   render3(true);
 }
-async function initTab3(){if(!MRK.tags.length)MRK=await(await fetch(['','api','marks'].join(sl3()))).json();MRK.tags=MRK.tags.slice(0,MAX_TAGS3);renderTagBar3();render3(true);}
+async function initTab3(){
+  const sel=document.getElementById('s3');
+  if(sel){
+    try{const sv=localStorage.getItem('rt_sort3');if(sv&&[...sel.options].some(o=>o.value===sv))sel.value=sv;}catch(e){}
+    if(!sel.dataset.mem){sel.dataset.mem='1';sel.addEventListener('change',()=>{try{localStorage.setItem('rt_sort3',sel.value);}catch(e){}});}
+  }
+  try{SUM_ALL3=localStorage.getItem('rt_sum3')==='1';}catch(e){}
+  paintSumBtn3();
+  if(!MRK.tags.length)MRK=await(await fetch(['','api','marks'].join(sl3()))).json();
+  MRK.tags=MRK.tags.slice(0,MAX_TAGS3);renderTagBar3();render3(true);
+}
 const saveMarks3=()=>fetch(['','api','marks'].join(sl3()),{method:'POST',body:JSON.stringify(MRK)});
 function setM3(m){M3=m;['show','hid','tag'].forEach(x=>document.getElementById('m3_'+x).className='btn '+(x===m?'bb':'pn'));render3(true);}
 function renderTagBar3(){
@@ -206,16 +220,19 @@ async function openLoadDlg3(){
 
 // === BLOCK: helpers_tbl ===
 function cpBtn3(txt,tip){
-  return '<button class="btn pn" style="padding:1px 5px;font-size:11px;flex-shrink:0" data-cp="'+esc(txt)+'" onclick="event.stopPropagation();copyTxt3(this)" title="'+tip+'">⧉</button>';
+  return '<button class="btn pn" style="padding:1px 6px;font-size:11px;line-height:1.3;flex-shrink:0" data-cp="'+esc(txt)+'" onclick="event.stopPropagation();doCopy3(this)" title="'+esc(tip||'Скопировать')+'">⧉</button>';
 }
-function stmBtn3(rawT){
-  return '<button class="btn" style="padding:1px 6px;font-size:10.5px;background:#1b2838;color:#66c0f4;border:1px solid #2a475e;flex-shrink:0" data-sq="'+esc(rawT)+'" onclick="event.stopPropagation();openStmPop(this.dataset.sq)" title="Карточка Steam со скриншотами">Steam</button>';
+function actPair3(cpTxt,stmQ,tip,cat){
+  const sq=cleanStm(stmQ);
+  const nk=typeof normStmK==='function'?normStmK(sq):sq;
+  const cached=typeof REV_M!=='undefined'&&(REV_M.get(sq)||REV_M.get(nk));
+  const noStm=cached&&cached.ok===false;
+  const st=noStm?'background:#4a1c24;color:#feb2b2;border:1px solid #9b2c2c':'background:#1b2838;color:#66c0f4;border:1px solid #2a475e';
+  const ttl=noStm?'Не найдено в Steam (нажмите, чтобы поискать вручную)':'Открыть карточку игры в Steam';
+  const sb=isGameCat(cat)?'<button class="btn" style="padding:1px 6px;font-size:10.5px;line-height:1.3;flex-shrink:0;'+st+'" data-sq="'+esc(sq)+'" onclick="event.stopPropagation();openStmPop(this.dataset.sq)" title="'+ttl+'">Steam</button>':'';
+  return sb+cpBtn3(cpTxt,tip);
 }
-function actPair3(cpTxt,stmTxt,tip,cat){
-  const sb=(cat!==undefined&&!isGameCat(cat))?'':stmBtn3(stmTxt);
-  return '<div style="display:flex;gap:4px;align-items:center;flex-shrink:0">'+sb+cpBtn3(cpTxt,tip)+'</div>';
-}
-function copyTxt3(btn){
+function doCopy3(btn){
   const t=btn.dataset.cp||'';
   if(navigator.clipboard&&navigator.clipboard.writeText){
     navigator.clipboard.writeText(t);
@@ -239,11 +256,20 @@ function stCell3(tids,rawK,multi,st,allKs){
   const right='<div style="flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:4px">'+act+(toRight?pls:'')+'</div>';
   return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%">'+left+right+'</div>';
 }
+function addonKind3(it){
+  const f=(it.folder_cat||'')+' '+(it.full_title||'');
+  if(/русификатор/i.test(f))return 1;
+  if(/модификац|моды|сборка\s+модов/i.test(f))return 2;
+  if(/руководств|патч|дополнен/i.test(f))return 3;
+  return 0;
+}
 function mkSub3(it){
   const sr=document.createElement('tr'),rk=key3(it),au=it.author?'<div style="color:#b794f4;font-size:11px">Автор: '+esc(it.author)+'</div>':'';
   sr.className='sub open';sr.style.display='table-row';sr.style.background='#12161d';
+  const kd=addonKind3(it);
+  const kdBdg=kd===1?'<span class="pack" style="background:#2b6cb0;color:#ebf8ff">РУС</span>':(kd===2?'<span class="pack" style="background:#553c9a;color:#e9d8fd">МОД</span>':(kd===3?'<span class="pack" style="background:#2c7a7b;color:#e6fffa">ГАЙД</span>':''));
   const pk=it.is_pack?'<span class="pack">СБОРНИК</span>':'';
-  const tit='<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px"><div>'+pk+moveJunkEnd(it.full_title)+'</div>'+cpBtn3(it.full_title,'Скопировать название')+'</div>';
+  const tit='<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px"><div>'+kdBdg+pk+moveJunkEnd(it.full_title)+'</div>'+cpBtn3(it.full_title,'Скопировать название')+'</div>';
   sr.innerHTML='<td style="padding-left:22px;box-shadow:inset 3px 0 0 #3182ce;color:#e2e8f0">'+tit+'</td><td class="fldr" title="'+esc(it.folder_cat)+'">'+esc(it.folder_cat)+au+'</td><td>'+stCell3(MRK.item_tags[rk]||[],rk,false,false)+'</td><td class="num">'+it.size+'</td><td class="num s">'+it.seeds+'</td><td class="num dl">'+it.downloads.toLocaleString()+'</td><td>'+mkBtns(it)+'</td>';
   return sr;
 }
@@ -254,62 +280,83 @@ function setGrpStyle3(tr,open){
 // === END BLOCK: helpers_tbl ===
 
 // === BLOCK: render ===
-let LIM3=300,ORD3=new Map();
+let LIM3=300,ORD3=new Map(),OPEN_UI3=new Map();
+const _RM3={x:'10',ix:'9',viii:'8',vii:'7',vi:'6',v:'5',iv:'4',iii:'3',ii:'2'};
+function normNumStr3(s){return String(s||'').toLowerCase().replace(/\b(viii|vii|vi|iv|iii|ii|ix|x|v)\b/g,m=>_RM3[m]||m);}
+function normKey3(s){return norm(normNumStr3(s));}
 function render3(rst){
-  if(rst){LIM3=300;ORD3.clear();}
+  if(rst){LIM3=300;ORD3.clear();OPEN3.clear();}
+  OPEN_UI3.clear();
   const $3=id=>document.getElementById(id),sy=rst?0:window.scrollY,hSet=new Set(MRK.hidden);
-  const qw=$3('q3').value.toLowerCase().split(' ').filter(Boolean);
+  const qw=normNumStr3($3('q3').value).split(' ').filter(Boolean);
   let cS=0,cH=0,cT=0;const tM=new Map();
-  RAW.forEach(x=>{const bs=(x.branches&&x.branches.length)?x.branches:[x.name];bs.forEach(b=>{const k=norm(b);if(k)tM.set(k,(tM.get(k)||0)+1);});});
+  RAW.forEach(x=>{const bs=(x.branches&&x.branches.length)?x.branches:[x.name];bs.forEach(b=>{const k=normKey3(b);if(k)tM.set(k,(tM.get(k)||0)+1);});});
   const flt=RAW.filter(x=>{
     const k=key3(x),isH=hSet.has(k),hasT=(MRK.item_tags[k]||[]).length>0;
     if(isH)cH++;else cS++;
     if(hasT)cT++;
     if((M3==='show'&&isH)||(M3==='hid'&&!isH)||(M3==='tag'&&!hasT)||(TF3&&!(MRK.item_tags[k]||[]).includes(TF3)))return false;
     if(STM_ONLY3&&getStmStat3(x.name||x.title,x.folder_cat)[0]<0)return false;
-    const hay=(x.full_title+' '+x.folder_cat+' '+(x.author||'')).toLowerCase();
+    const hay=normNumStr3(x.full_title+' '+(x.branches||[]).join(' ')+' '+x.folder_cat+' '+(x.author||''));
     return !qw.length||qw.every(w=>hay.includes(w));
   });
   $3('c3_show').textContent=cS;$3('c3_hid').textContent=cH;$3('c3_tag').textContent=cT;
-  const sk=$3('s3').value,isStm=(sk==='stm_pct'||sk==='stm_cnt');
-  const iCmp=(a,b)=>sk==='name'?(a.title||a.full_title).localeCompare(b.title||b.full_title):(isStm?(b.seeds-a.seeds):(b[sk]-a[sk]));
+  const sk=$3('s3').value,isStm=sk.startsWith('stm_');
+  const iCmp=(a,b)=>(addonKind3(a)-addonKind3(b))||(sk==='name'?(a.title||a.full_title).localeCompare(b.title||b.full_title):(isStm?(b.seeds-a.seeds):(b[sk]-a[sk])));
   const map=new Map();
-  flt.forEach(x=>{const bs=(x.branches&&x.branches.length)?x.branches:[x.name];bs.forEach(b=>{const k=norm(b);if(k){if(!map.has(k))map.set(k,{key:k,title:b,items:[]});map.get(k).items.push(x);}});});
+  flt.forEach(x=>{const bs=(x.branches&&x.branches.length)?x.branches:[x.name];bs.forEach(b=>{const k=normKey3(b);if(k){if(!map.has(k))map.set(k,{key:k,title:b,items:[]});const g=map.get(k);if(!addonKind3(x)&&/[IVX]{2,}/.test(b))g.title=b;g.items.push(x);}});});
   const gps=[...map.values()].map(g=>{
     g.items.sort(iCmp);
-    g.seeds=SUM_ALL3?g.items.reduce((s,i)=>s+i.seeds,0):Math.max(...g.items.map(i=>i.seeds));
-    g.downloads=g.items.reduce((s,i)=>s+i.downloads,0);
-    g.size_mb=SUM_ALL3?g.items.reduce((s,i)=>s+i.size_mb,0):Math.max(...g.items.map(i=>i.size_mb));
-    g.folders=[...new Set(g.items.map(i=>i.folder_cat))].join(', ');
+    const mainIts=g.items.filter(i=>!addonKind3(i)),baseIts=mainIts.length?mainIts:g.items;
+    g.seeds=SUM_ALL3?baseIts.reduce((s,i)=>s+i.seeds,0):Math.max(...baseIts.map(i=>i.seeds));
+    g.downloads=baseIts.reduce((s,i)=>s+i.downloads,0);
+    g.size_mb=SUM_ALL3?baseIts.reduce((s,i)=>s+i.size_mb,0):Math.max(...baseIts.map(i=>i.size_mb));
+    g.folders=[...new Set(baseIts.map(i=>i.folder_cat))].join(', ');
+    g.addCnt=g.items.length-mainIts.length;
     const st=getStmStat3(g.title,g.folders);g.stm_pct=st[0];g.stm_cnt=st[1];return g;
   });
-  const gCmp=(a,b)=>sk==='stm_pct'?((b.stm_pct-a.stm_pct)||(b.stm_cnt-a.stm_cnt)||(b.seeds-a.seeds)):(sk==='stm_cnt'?((b.stm_cnt-a.stm_cnt)||(b.stm_pct-a.stm_pct)||(b.seeds-a.seeds)):iCmp(a,b));
+  const gCmp=(a,b)=>{
+    if(sk==='stm_pct')return (b.stm_pct-a.stm_pct)||(b.stm_cnt-a.stm_cnt)||(b.seeds-a.seeds);
+    if(sk==='stm_cnt')return (b.stm_cnt-a.stm_cnt)||(b.stm_pct-a.stm_pct)||(b.seeds-a.seeds);
+    return iCmp(a,b);
+  };
   if(!ORD3.size){gps.sort(gCmp);gps.forEach((g,i)=>ORD3.set(g.key,i));}
   else{gps.sort((a,b)=>(ORD3.has(a.key)?ORD3.get(a.key):999999)-(ORD3.has(b.key)?ORD3.get(b.key):999999));}
   $3('st3').textContent='Веток: '+gps.length+' (сборок: '+flt.length+')';
   const tb=$3('tb3');tb.innerHTML='';
   const shw=gps.slice(0,LIM3);
   shw.forEach(g=>{
-    const tr=document.createElement('tr');tr.className='grp';
-    const tot=tM.get(g.key)||g.items.length,ok=M3+':'+g.key,mlt=tot>1||OPEN3.has(ok),opn=mlt&&OPEN3.has(ok);
+    const tr=document.createElement('tr');tr.className='grp';tr.style.cursor='pointer';
+    const tot=tM.get(g.key)||g.items.length,ok=M3+':'+g.key,mlt=tot>1,opn=OPEN3.has(ok);
     const inh=[...new Set(g.items.flatMap(i=>MRK.item_tags[key3(i)]||[]))],it0=g.items[0],rk0=key3(it0);
-    const bdg=g.items.length<tot?(g.items.length+' из '+tot+' вар.'):(g.items.length+' вар.');
-    const au0=!mlt&&it0.author?'<div style="color:#b794f4;font-size:11px">Автор: '+esc(it0.author)+'</div>':'';
-    const pk0=it0.is_pack?'<span class="pack">СБОРНИК</span>':'';
-    const tMain=mlt?'<div class="gbox"><span class="ico">'+(opn?'▾':'▸')+'</span><b style="color:#fff">'+esc(g.title)+'</b><span class="badge">'+bdg+'</span></div>':'<div class="gbox"><b style="color:#e2e8f0">'+esc(g.title)+'</b><div style="font-size:11.5px;color:#94a3b8">'+pk0+moveJunkEnd(it0.full_title)+'</div></div>';
+    const mainCnt=g.items.length-g.addCnt,addTxt=g.addCnt>0?' + '+g.addCnt+' доп.':'';
+    const bdg=g.items.length<tot?(mainCnt+' из '+tot+' вар.'+addTxt):(mainCnt+' вар.'+addTxt);
+    const pk0=!mlt&&it0.is_pack?'<span class="pack">СБОРНИК</span>':'';
+    const tMain=mlt?'<div class="gbox"><span class="ico">'+(opn?'▾':'▸')+'</span><b style="color:#fff">'+esc(g.title)+'</b><span class="badge">'+bdg+'</span></div>':'<div class="gbox"><span class="ico">'+(opn?'▾':'▸')+'</span>'+pk0+'<b style="color:#e2e8f0">'+esc(g.title)+'</b></div>';
     const sq=cleanStm(g.title),rvObj=REV_M.get(sq)||REV_M.get(normStmK(sq));
     const rvSlot=isGameCat(g.folders)?'<span data-rq="'+esc(sq)+'" onclick="event.stopPropagation();openStmPop(this.dataset.rq)">'+(rvObj?fmtRevInline(rvObj):'')+'</span>':'';
-    const acts='<div style="display:flex;align-items:center;gap:4px;flex-shrink:0">'+rvSlot+actPair3(mlt?g.title:it0.full_title,g.title,'Копировать',g.folders)+'</div>';
-    const szTxt=(SUM_ALL3&&g.items.length>1)?fmtSz3(g.size_mb):it0.size;
-    tr.innerHTML='<td><div style="display:flex;justify-content:space-between;align-items:center;gap:8px">'+tMain+acts+'</div></td><td class="fldr" title="'+esc(g.folders)+'">'+esc(g.folders)+au0+'</td><td>'+stCell3(inh,rk0,mlt,true,g.items.map(key3))+'</td><td class="num">'+szTxt+'</td><td class="num s">'+g.seeds+'</td><td class="num dl">'+g.downloads.toLocaleString()+'</td><td>'+(mlt?'':mkBtns(it0))+'</td>';
-    if(mlt)setGrpStyle3(tr,opn);else tr.firstChild.style.boxShadow='inset 3px 0 0 #2d3748';
+    const acts='<div style="display:flex;align-items:flex-start;gap:4px;flex-shrink:0">'+rvSlot+actPair3(mlt?g.title:it0.full_title,g.title,'Копировать',g.folders)+'</div>';
+    const szTxt=(SUM_ALL3&&mainCnt>1)?fmtSz3(g.size_mb):it0.size;
+    tr.innerHTML='<td><div style="display:flex;justify-content:space-between;align-items:center;gap:8px">'+tMain+acts+'</div></td><td class="fldr" title="'+esc(g.folders)+'">'+esc(g.folders)+'</td><td>'+stCell3(inh,rk0,mlt,true,g.items.map(key3))+'</td><td class="num">'+szTxt+'</td><td class="num s">'+g.seeds+'</td><td class="num dl">'+g.downloads.toLocaleString()+'</td><td>'+(mlt?'':mkBtns(it0))+'</td>';
+    setGrpStyle3(tr,opn);
     tb.appendChild(tr);
     let sb=opn?g.items.map(mkSub3):null;
     if(sb)sb.forEach(sr=>tb.appendChild(sr));
+    if(opn)OPEN_UI3.set(ok,{tr:tr,sb:sb});
     tr.onclick=()=>{
-      if(!mlt)return;
-      if(OPEN3.has(ok)){OPEN3.delete(ok);setGrpStyle3(tr,false);if(sb)sb.forEach(s=>{s.className='sub';s.style.display='none';});}
-      else{OPEN3.add(ok);setGrpStyle3(tr,true);if(!sb){sb=g.items.map(mkSub3);sb.slice().reverse().forEach(sr=>tr.after(sr));}else sb.forEach(s=>{s.className='sub open';s.style.display='table-row';});}
+      if(OPEN3.has(ok)){
+        OPEN3.delete(ok);OPEN_UI3.delete(ok);setGrpStyle3(tr,false);
+        if(sb)sb.forEach(s=>{s.className='sub';s.style.display='none';});
+      }else{
+        while(OPEN3.size>=3){
+          const fk=[...OPEN3][0];OPEN3.delete(fk);const ou=OPEN_UI3.get(fk);
+          if(ou){setGrpStyle3(ou.tr,false);if(ou.sb)ou.sb.forEach(s=>{s.className='sub';s.style.display='none';});OPEN_UI3.delete(fk);}
+        }
+        OPEN3.add(ok);setGrpStyle3(tr,true);
+        if(!sb){sb=g.items.map(mkSub3);sb.slice().reverse().forEach(sr=>tr.after(sr));}
+        else sb.forEach(s=>{s.className='sub open';s.style.display='table-row';});
+        OPEN_UI3.set(ok,{tr:tr,sb:sb});
+      }
     };
   });
   if(gps.length>shw.length){

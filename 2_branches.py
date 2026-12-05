@@ -1,13 +1,13 @@
-# -*- coding: utf-8 -*-
-# TARGET: 2_branches.py
-# BUILD: v1.6-safe-thousands-comma | DATE: 2026-12-04 23:26 | ENCODING: UTF-8 (no BOM)
-# CODE: (br_2_v16_ignore_thousands_separator_comma_u8) — Prevents splitting numbers like 40,000 while keeping list splitting intact
+# BUILD: v1.7-bind-rus-mods-guides-to-games | DATE: 2026-12-06 00:05
+# ENCODING: UTF-8 (no BOM)
+# CODE: (br_2_v17_binds_rus_mods_and_guides_to_parent_game_branch_u8) — Extracts target game title from Русификатор / Мод / Руководство releases without splitting version numbers as packs
 import re
 
 RE_PREFIX = re.compile(r'^(?:[»√*!?#TТ]\s*·\s*|[^A-Za-zА-Яа-яЁё0-9\[(]+)+')
 RE_ED = re.compile(r'\b(?:definitive|enhanced|remastered|redux|goty|complete|gold|deluxe|anniversary|classic|collection|edition|director\'?s\s*cut)\b', re.I)
 RE_LEAD_TAGS = re.compile(r'^(?:\[[^\]]+\]\s*)+')
 RE_SEP = re.compile(r'\s*(?:\+|,(?!\d{3}\b))\s*')
+RE_ADDON_HEAD = re.compile(r'^(?:Русификатор(?:\s+(?:текста|звука|озвучки|текста\s+и\s+звука))?|Модификация|Мод(?:ы|пак)?|Сборка\s+модов|Руководство|Патч|Дополнение)\b', re.I)
 
 def clean_b(s):
     s = RE_ED.sub('', s.split(' / ')[0])
@@ -21,8 +21,23 @@ def get_franchise(p0):
     if m_num and m_num != c0: return m_num
     return re.sub(r'^(?:The\s+)?Ultimate\s+', '', c0, flags=re.I).strip() or c0
 
+def _extract_addon_game(clean):
+    no_lead = RE_LEAD_TAGS.sub('', clean).strip()
+    if not RE_ADDON_HEAD.match(no_lead):
+        return None
+    m_br = re.search(r'\[([A-Za-z0-9][^\]]{2,70})\]', no_lead)
+    if m_br and not re.match(r'^(?:RUS|ENG|P|L|DL|P2P|GOG|Steam|Portable|Repack|Demo|Alpha|Beta|Звук|Текст|Нейросеть|Озвучка)\b', m_br.group(1), re.I):
+        g = m_br.group(1).split('/')[0].strip()
+        return clean_b(g) or g
+    rest = RE_ADDON_HEAD.sub('', no_lead).strip(' -—:–')
+    rest = re.sub(r'^(?:текста|звука|озвучки|и\s+звука|для|на|к|по)\b\s*', '', rest, flags=re.I).strip()
+    rest = re.split(r'\s*(?:\(|\[|\s-\s|\s–\s)', rest, maxsplit=1)[0].strip()
+    return (clean_b(rest) or rest) if len(rest) >= 2 else None
+
 def extract_branches(raw):
     clean = RE_PREFIX.sub('', raw).strip()
+    if addon_g := _extract_addon_game(clean):
+        return [addon_g], False
     is_pack = bool(re.search(r'\[(?:Антология|Сборник|Trilogy|Collection)\]', clean, re.I))
     head = RE_LEAD_TAGS.sub('', clean).strip()
     head = re.split(r'\s*(?:\[P\]|\[L\]|\[RUS|\[ENG|\(\d{4})', head, maxsplit=1)[0].strip()
