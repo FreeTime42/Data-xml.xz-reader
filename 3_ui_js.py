@@ -192,11 +192,13 @@ function renderCats(hasDb){
   });
 }
 async function loadCats(){
+  document.getElementById('cats').innerHTML='<div class="fldr">⏳ Загрузка разделов из SQLite (первый раз занимает 2–4 сек)...</div>';
   const d=await(await fetch('/api/cats?path='+encodeURIComponent(JSON.stringify(spath)))).json();
   curCats=d.items||[];renderCats(d.has_db);
 }
 async function doSearch(){
   const q=document.getElementById('sq').value.trim();if(!q)return;
+  document.getElementById('sst').textContent='Поиск в SQLite...';
   const d=await(await fetch(`/api/search?q=${encodeURIComponent(q)}&path=${encodeURIComponent(JSON.stringify(spath))}`)).json();
   document.getElementById('sst').textContent=`Найдено: ${d.rows.length} за ${d.ms} мс`;
   const b=document.getElementById('sres');b.innerHTML='';

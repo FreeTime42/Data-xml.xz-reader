@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # TARGET: 3_viewer.py
-# BUILD: v2.8-http-err-and-safe-io | DATE: 2026-12-04 23:33 | ENCODING: UTF-8 (no BOM)
-# CODE: (viewer_3_v28_http_500_favicon_with_open_u8) — Returns HTTP 500 JSON on errors, 204 for favicon, uses glob.escape and with-open
+# BUILD: v2.9-auto-aligned-diag-table | DATE: 2026-12-05 09:40 | ENCODING: UTF-8 (no BOM)
+# CODE: (viewer_3_v29_auto_aligns_diagnostic_columns_u8) — Modular diag/routes blocks (<5KB) with dynamic column alignment
 import glob, json, os, re, sys, threading, time, traceback, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.util import spec_from_file_location, module_from_spec
@@ -13,6 +13,7 @@ DATA_DIR = os.path.join(BASE, 'local_data', 'data')
 os.makedirs(DATA_DIR, exist_ok=True)
 DB_PATH, STATE_PATH = os.path.join(DATA_DIR, 'database.json'), os.path.join(DATA_DIR, '_viewer.json')
 
+# === BLOCK: diag ===
 def read_ver(fp):
     try:
         with open(fp, 'r', encoding='utf-8', errors='replace') as f:
@@ -22,8 +23,18 @@ def read_ver(fp):
     return 'без версии'
 
 print("=== ДИАГНОСТИКА МОДУЛЕЙ ===")
-for p in sorted(glob.glob(os.path.join(glob.escape(BASE), '*.py'))):
-    print(f"  {os.path.basename(p).ljust(18)} | {read_ver(p).ljust(28)} | {os.path.getsize(p)/1024:4.1f} КБ")
+rows = [
+    (
+        os.path.basename(p),
+        read_ver(p),
+        f"{os.path.getsize(p)/1024:4.1f} КБ",
+        time.strftime('%d.%m.%Y %H:%M', time.localtime(os.path.getmtime(p)))
+    )
+    for p in sorted(glob.glob(os.path.join(glob.escape(BASE), '*.py')))
+]
+w1, w2 = max([18] + [len(r[0]) for r in rows]), max([34] + [len(r[1]) for r in rows])
+for fn, ver, sz, dt in rows:
+    print(f"  {fn.ljust(w1)} | {ver.ljust(w2)} | {sz} | {dt}")
 
 print("\n--- Проверка модулей ---")
 mods = {}
@@ -38,6 +49,7 @@ xm3.get_status()
 j_ok = f"OK ({os.path.getsize(DB_PATH)//1024} КБ)" if os.path.exists(DB_PATH) else "НЕТ ([4])"
 x_db = brg.get_db_path()
 print(f"  [БАЗА] database.json: {j_ok} | SQLite: {'OK (' + os.path.basename(x_db) + ')' if x_db else 'НЕТ'}")
+# === END BLOCK: diag ===
 
 # === BLOCK: routes ===
 class Handler(BaseHTTPRequestHandler):
