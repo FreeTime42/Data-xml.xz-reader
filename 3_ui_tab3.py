@@ -113,16 +113,21 @@ const addTag3=()=>openTagDlg3(null);
 // === END BLOCK: tag_dlg ===
 
 // === BLOCK: helpers_tbl ===
-function stCell3(tids,k,multi,st,allKs){
-  const isH=!multi&&MRK.hidden.includes(k);
-  let act=multi?(M3==='hid'?'<button class="btn bg" style="padding:2px 7px;font-size:11px" data-ks="'+esc(JSON.stringify(allKs||[]))+'" onclick="event.stopPropagation();unhideGrp3(this.dataset.ks)">Вернуть все</button>':''):'<button class="btn '+(isH?'bg':'bd')+'" style="padding:2px 7px;font-size:11px" data-k="'+k+'" onclick="'+(st?'event.stopPropagation();':'')+'togHide3(this.dataset.k)">'+(isH?'Вернуть':'Скрыть')+'</button>';
-  let pls=multi?'':'<span style="color:#63b3ed;cursor:pointer;font-weight:700;font-size:14px" data-k="'+k+'" onclick="openTagPop3(event,this.dataset.k)">+</span>';
-  return '<div style="display:flex;align-items:flex-start;width:100%"><div style="width:65%;min-width:0;padding-right:6px">'+badgesHtml3(tids,multi?'':k)+pls+'</div><div style="width:35%;text-align:right">'+act+'</div></div>';
+function stCell3(tids,rawK,multi,st,allKs){
+  let act='';
+  if(!multi){
+    const isH=MRK.hidden.includes(rawK);
+    act='<button class="btn '+(isH?'bg':'bd')+'" style="padding:2px 7px;font-size:11px" data-k="'+esc(rawK)+'" onclick="'+(st?'event.stopPropagation();':'')+'togHide3(this.dataset.k)">'+(isH?'Вернуть':'Скрыть')+'</button>';
+  }else if(M3==='hid'||((allKs||[]).length&&allKs.every(x=>MRK.hidden.includes(x)))){
+    act='<button class="btn bg" style="padding:2px 7px;font-size:11px" data-ks="'+esc(JSON.stringify(allKs||[]))+'" onclick="event.stopPropagation();unhideGrp3(this.dataset.ks)">Вернуть все</button>';
+  }
+  let pls=multi?'':'<span style="color:#63b3ed;cursor:pointer;font-weight:700;font-size:14px" data-k="'+esc(rawK)+'" onclick="openTagPop3(event,this.dataset.k)">+</span>';
+  return '<div style="display:flex;align-items:flex-start;width:100%"><div style="width:65%;min-width:0;padding-right:6px">'+badgesHtml3(tids,multi?'':esc(rawK))+pls+'</div><div style="width:35%;text-align:right">'+act+'</div></div>';
 }
 function mkSub3(it){
-  const sr=document.createElement('tr'),ks=esc(key3(it)),au=it.author?'<div style="color:#b794f4;font-size:11px">Автор: '+esc(it.author)+'</div>':'';
+  const sr=document.createElement('tr'),rk=key3(it),au=it.author?'<div style="color:#b794f4;font-size:11px">Автор: '+esc(it.author)+'</div>':'';
   sr.className='sub open';sr.style.display='table-row';sr.style.background='#12161d';
-  sr.innerHTML='<td style="padding-left:22px;box-shadow:inset 3px 0 0 #3182ce;color:#e2e8f0">'+(it.is_pack?'<span class="pack">СБОРНИК</span>':'')+moveJunkEnd(it.full_title)+'</td><td class="fldr">'+esc(it.folder_cat)+au+'</td><td>'+stCell3(MRK.item_tags[key3(it)]||[],ks,false,false)+'</td><td class="num">'+it.size+'</td><td class="num s">'+it.seeds+'</td><td class="num dl">'+it.downloads.toLocaleString()+'</td><td>'+mkBtns(it)+'</td>';
+  sr.innerHTML='<td style="padding-left:22px;box-shadow:inset 3px 0 0 #3182ce;color:#e2e8f0">'+(it.is_pack?'<span class="pack">СБОРНИК</span>':'')+moveJunkEnd(it.full_title)+'</td><td class="fldr">'+esc(it.folder_cat)+au+'</td><td>'+stCell3(MRK.item_tags[rk]||[],rk,false,false)+'</td><td class="num">'+it.size+'</td><td class="num s">'+it.seeds+'</td><td class="num dl">'+it.downloads.toLocaleString()+'</td><td>'+mkBtns(it)+'</td>';
   return sr;
 }
 function setGrpStyle3(tr,open){
@@ -168,11 +173,11 @@ function render3(rst){
   shown.forEach(function(g){
     const tr=document.createElement('tr');tr.className='grp';
     const tot=totMap.get(g.key)||g.items.length,ok=M3+':'+g.key,multi=tot>1||OPEN3.has(ok),isOpen=multi&&OPEN3.has(ok);
-    const inh=[...new Set(g.items.flatMap(function(i){return MRK.item_tags[key3(i)]||[];}))],it0=g.items[0],k0=esc(key3(it0));
+    const inh=[...new Set(g.items.flatMap(function(i){return MRK.item_tags[key3(i)]||[];}))],it0=g.items[0],rk0=key3(it0);
     const bdg=g.items.length<tot?(g.items.length+' / '+tot+' вар.'):(g.items.length+' вар.');
     const au0=!multi&&it0.author?'<div style="color:#b794f4;font-size:11px">Автор: '+esc(it0.author)+'</div>':'';
     const tCell=multi?'<span class="ico">'+(isOpen?'▾':'▸')+'</span><b style="color:#fff">'+esc(g.title)+'</b><span class="badge">'+bdg+'</span>':'<b style="color:#e2e8f0">'+esc(g.title)+'</b><div style="font-size:11.5px;color:#94a3b8">'+(it0.is_pack?'<span class="pack">СБОРНИК</span>':'')+moveJunkEnd(it0.full_title)+'</div>';
-    tr.innerHTML='<td>'+tCell+'</td><td class="fldr">'+esc(g.folders)+au0+'</td><td>'+stCell3(inh,k0,multi,true,g.items.map(key3))+'</td><td class="num">'+it0.size+'</td><td class="num s">'+g.seeds+'</td><td class="num dl">'+g.downloads.toLocaleString()+'</td><td>'+(multi?'':mkBtns(it0))+'</td>';
+    tr.innerHTML='<td>'+tCell+'</td><td class="fldr">'+esc(g.folders)+au0+'</td><td>'+stCell3(inh,rk0,multi,true,g.items.map(key3))+'</td><td class="num">'+it0.size+'</td><td class="num s">'+g.seeds+'</td><td class="num dl">'+g.downloads.toLocaleString()+'</td><td>'+(multi?'':mkBtns(it0))+'</td>';
     if(multi)setGrpStyle3(tr,isOpen);else tr.firstChild.style.boxShadow='inset 3px 0 0 #2d3748';
     tb.appendChild(tr);
     let subs=isOpen?g.items.map(mkSub3):null;
