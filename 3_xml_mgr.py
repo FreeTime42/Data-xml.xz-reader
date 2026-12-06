@@ -1,7 +1,6 @@
-# -*- coding: utf-8 -*-
-# TARGET: 3_xml_mgr.py
-# BUILD: v1.6-safe-glob-err-and-atomic-io | DATE: 2026-12-04 23:32 | ENCODING: UTF-8 (no BOM)
-# CODE: (xml_3xmlmgr_v16_escapes_globs_propagates_err_atomic_io_u8) — Uses glob.escape, atomic status writes, and propagates worker err flag
+# BUILD: v1.8-retry-safe-write-stat-winerror5 | DATE: 2026-12-06 11:41
+# ENCODING: UTF-8 (no BOM)
+# CODE: (xml_3xmlmgr_v18_adds_retry_safe_write_stat_against_winerror5_u8) — Adds PermissionError retry loop to write_stat so concurrent browser polling never raises WinError 5
 import ctypes, glob, json, os, re, shutil, subprocess, sys, time
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -36,7 +35,7 @@ def auto_hide_xml():
         try:
             if os.path.exists(dst): os.remove(dst)
             shutil.move(src, dst)
-        except Exception: pass
+        except Exception as e: print(f"[ERR] auto_hide_xml: {e}")
 
 def get_paths():
     auto_hide_xml()
@@ -57,9 +56,20 @@ def read_stat():
 def write_stat(busy, pct, msg, pid=0, err=False):
     os.makedirs(XML_DIR, exist_ok=True)
     tmp = f"{STAT_F}.{os.getpid()}.tmp"
-    with open(tmp, 'w', encoding='utf-8') as f:
-        json.dump({'busy': busy, 'pct': pct, 'msg': msg, 'pid': pid, 'err': err}, f, ensure_ascii=False)
-    os.replace(tmp, STAT_F)
+    payload = json.dumps({'busy': busy, 'pct': pct, 'msg': msg, 'pid': pid, 'err': err}, ensure_ascii=False)
+    for _ in range(12):
+        try:
+            with open(tmp, 'w', encoding='utf-8') as f: f.write(payload)
+            os.replace(tmp, STAT_F)
+            return
+        except PermissionError:
+            time.sleep(0.03)
+    try:
+        with open(STAT_F, 'w', encoding='utf-8') as f: f.write(payload)
+    except Exception as e: print(f"[ERR] write_stat: {e}")
+    try:
+        if os.path.exists(tmp): os.remove(tmp)
+    except Exception as e: print(f"[ERR] write_stat: {e}")
 
 def get_status():
     arc, db = get_paths(); st = read_stat()
@@ -97,7 +107,7 @@ def reset_xml_data():
     clean_tmp()
     for db in glob.glob(os.path.join(ESC_XML, '*.db*')):
         try: os.remove(db)
-        except Exception: pass
+        except Exception as e: print(f"[ERR] reset_xml_data: {e}")
     if os.path.exists(ARC_DIR): shutil.rmtree(ARC_DIR, ignore_errors=True)
     write_stat(False, 0, 'Остановлено и сброшено: .db и archives/ очищены', 0, False)
     return True
@@ -110,6 +120,7 @@ def start_build(mode, targets):
     cfg_f = os.path.join(XML_DIR, '_cfg.json')
     with open(cfg_f, 'w', encoding='utf-8') as f:
         json.dump({'arc': arc, 'db': db, 'arc_dir': ARC_DIR, 'stat_f': STAT_F, 'mode': mode, 'targets': targets}, f)
+    write_stat(True, 0, 'Запуск распаковки...', 0, False)
     p = subprocess.Popen([sys.executable, os.path.join(BASE, '3_xml_work.py'), cfg_f])
-    write_stat(True, 0, 'Запуск...', p.pid, False)
+    write_stat(True, 0, 'Запуск распаковки...', p.pid, False)
     return True

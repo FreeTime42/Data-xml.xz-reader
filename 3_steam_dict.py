@@ -61,7 +61,7 @@ def _get_tag_map():
             obj = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=6).read().decode('utf-8'))
             tags = obj.get('response', {}).get('tags') or []
             if tags: _TAG_MAP = {int(t['tagid']): t['name'] for t in tags if t.get('tagid') and t.get('name')}
-        except Exception: pass
+        except Exception as e: print(f"[DEBUG] _get_tag_map: {e}")
     return _TAG_MAP or {}
 
 def fetch_store_page(aid, dom):

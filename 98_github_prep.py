@@ -1,6 +1,7 @@
-# BUILD: v1.4-github-release-prep | DATE: 2026-12-05 11:25 | ENCODING: UTF-8 (no BOM)
-# CODE: (github_prep_98_v14_updates_gitignore_and_audits_root_u8) — Updates .gitignore, moves stray non-project files to local_data/private, and prints git push checklist
-import msvcrt, os, re, shutil, sys
+# BUILD: v1.6-keep-block-versions-json | DATE: 2026-12-06 18:14
+# ENCODING: UTF-8 (no BOM)
+# CODE: (github_prep_98_v16_keeps_block_versions_json_in_root_u8) — Adds 00_block_versions.json to ALLOWED_FIXED alongside 00_manifest.json
+import importlib.util, msvcrt, os, re, shutil, sys
 if hasattr(sys.stdout, 'reconfigure'): sys.stdout.reconfigure(encoding='utf-8')
 os.system('')
 
@@ -24,10 +25,17 @@ __pycache__/
 Thumbs.db
 """
 
-ALLOWED_EXT = {'.py', '.md', '.bat', '.gitignore', '.txt'}
-ALLOWED_FIXED = {'README.md', 'START.bat', '.gitignore', 'LICENSE'}
+ALLOWED_FIXED = {'README.md', 'START.bat', '.gitignore', 'LICENSE', '00_manifest.json', '00_block_versions.json'}
 
-print("=== ПОДГОТОВКА ПРОЕКТА К ВЫКЛАДКЕ НА GITHUB (v1.4) ===\n")
+print("=== ПОДГОТОВКА ПРОЕКТА К ВЫКЛАДКЕ НА GITHUB (v1.6) ===\n")
+
+try:
+    sp = importlib.util.spec_from_file_location("map0", os.path.join(BASE, "0_map.py"))
+    m0 = importlib.util.module_from_spec(sp); sp.loader.exec_module(m0)
+    m0.build_manifest()
+    print(f"{G}[✔] Живой манифест 00_manifest.json обновлён.{Z}")
+except Exception as e:
+    print(f"{Y}[!] Не удалось обновить 00_manifest.json: {e}{Z}")
 
 gi_path = os.path.join(BASE, '.gitignore')
 with open(gi_path, 'w', encoding='utf-8', newline='\n') as f:
@@ -43,7 +51,7 @@ for nm in sorted(os.listdir(BASE)):
         shutil.move(fp, os.path.join(PRIV_DIR, nm))
         moved.append(nm + '/')
         continue
-    is_mod = bool(re.match(r'^\d+_[a-z0-9_]+\.py$', nm))
+    is_mod = bool(re.match(r'^\d+_[A-Za-z0-9_]+\.py$', nm))
     if not is_mod and nm not in ALLOWED_FIXED:
         os.makedirs(PRIV_DIR, exist_ok=True)
         shutil.move(fp, os.path.join(PRIV_DIR, nm))
@@ -61,7 +69,7 @@ print("  " + ", ".join(pub_files))
 print(f"\n{G}--- Команды для загрузки на GitHub ---{Z}")
 print("  git status")
 print("  git add .")
-print('  git commit -m "Release v3.7: modular web UI, XML SQLite search, sorting & tags"')
+print('  git commit -m "Release v4.0: XML SQLite, Steam Store, 3x2 tag grid & manifest"')
 print("  git push")
 
 while msvcrt.kbhit(): msvcrt.getch()

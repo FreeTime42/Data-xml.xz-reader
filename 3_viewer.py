@@ -34,7 +34,7 @@ def read_ver(fp):
         with open(fp, 'r', encoding='utf-8', errors='replace') as f:
             for _ in range(6):
                 if m := re.search(r'#\s*BUILD:\s*([^\s|]+)', f.readline()): return m.group(1)
-    except Exception: pass
+    except Exception as e: print(f"[DEBUG] read_ver: {e}")
     return 'без версии'
 
 def print_diag():
@@ -61,7 +61,7 @@ class Handler(BaseHTTPRequestHandler):
         u = urlparse(self.path); qs = parse_qs(u.query); t0 = time.time(); q = lambda k, d='': qs.get(k, [d])[0]
         try:
             if u.path == '/favicon.ico': self.send_response(204); self.end_headers()
-            elif u.path == '/api/ping': ex3.touch_ping(); self._json({'ok': True})
+            elif u.path == '/api/ping': self._json({'ok': True})
             elif u.path == '/api/data':
                 d = _ld_sub("brg3", "3_bridge.py").get_enriched_payload(DB_PATH)
                 print(f"  [/api/data] {len(d.get('items', []))} ({int((time.time()-t0)*1000)}ms)", flush=True); self._json(d)
@@ -95,7 +95,7 @@ class Handler(BaseHTTPRequestHandler):
             elif u.path == '/api/xml_reset': _ld_sub("xm3", "3_xml_mgr.py").reset_xml_data(); self._json({'ok': True})
             elif u.path == '/api/perf': print(f"  [TAB {d.get('tab')}] {d.get('ms')}ms", flush=True); self._json({'ok': True})
             elif u.path == '/api/js_err': print(f"\033[91m  [JS ERR] {d.get('msg')}\033[0m", flush=True); self._json({'ok': True})
-            elif u.path == '/api/bye': ex3.mark_bye(); self._json({'ok': True})
+            elif u.path == '/api/bye': self._json({'ok': True})
             elif u.path == '/api/shutdown': self._json({'ok': True}); threading.Thread(target=lambda: ex3.graceful_stop(_MOD_CACHE, STATE_PATH, srv), daemon=True).start()
             else: self._json({'error': '404'}, 404)
         except Exception as e: self._json({'error': str(e)}, 500)

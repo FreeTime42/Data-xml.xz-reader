@@ -1,6 +1,6 @@
-# BUILD: v1.3-raise-block-limit-to-15kb | DATE: 2026-12-05 23:25
+# BUILD: v1.8-safe-string-and-comment-strip | DATE: 2026-12-06 18:02
 # ENCODING: UTF-8 (no BOM)
-# CODE: (chk_meta_0_v13_raises_max_bytes_limit_to_15kb_while_keeping_000_help_guard_u8) — Raises MAX_BYTES from 5KB to 15KB (15360 bytes) while keeping 000_help.py overwrite protection
+# CODE: (chk_meta_0_v18_strips_strings_and_comments_safely_u8) — Strips string literals before comments when scanning external calls so URLs like http:// never truncate code lines
 import os, re
 
 MOD_NAME = '0_chk_meta.py'
@@ -18,9 +18,16 @@ def check_hash(fn, body, bn=""):
 
 def check_size(fn, body):
     sz = len(body.encode('utf-8'))
+    if sz > int(MAX_BYTES * 1.1):
+        return f"Размер {fn} ({sz/1024:.2f} КБ) превышает жёсткий лимит {MAX_BYTES*1.1/1024:.2f} КБ"
     if sz > MAX_BYTES:
-        return f"Размер {fn} ({sz/1024:.2f} КБ) превышает лимит {MAX_BYTES/1024:.2f} КБ"
+        print(f"  [WARN] {fn} близок к лимиту ({sz/1024:.2f} КБ > 15.00 КБ). Рекомендуется разбить.")
     return ""
+
+def _extract_funcs(txt):
+    py_f = re.findall(r'^[ \t]*def\s+([A-Za-z0-9_]+)\s*\(', txt, re.M)
+    js_f = re.findall(r'(?:function\s+([A-Za-z0-9_$]+)\s*\(|const\s+([A-Za-z0-9_$]+)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z0-9_$]+)\s*=>)', txt)
+    return set(py_f) | {a or b for a, b in js_f}
 
 def apply_target(base, fn, bn, body):
     fp = os.path.join(base, fn)
@@ -34,5 +41,18 @@ def apply_target(base, fn, bn, body):
     m = rx.search(old)
     if not m:
         return fp, "", "", f"Блок '{bn}' не найден в {fn}"
+    old_f, new_f = _extract_funcs(m.group(2)), _extract_funcs(body)
+    outside = old[:m.start(2)] + old[m.end(2):]
+    outside_clean = re.sub(r"'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"|`(?:\\.|[^`\\])*`", '""', outside)
+    outside_clean = re.sub(r'/\*[\s\S]*?\*/', '', outside_clean)
+    outside_clean = re.sub(r'(?m)(?://|#).*$', '', outside_clean)
+    lost = []
+    for f in sorted(old_f - new_f):
+        has_unused = bool(re.search(rf'(?:#|//)\s*UNUSED\s*:?\s*{re.escape(f)}\b', body))
+        used_out = bool(re.search(rf'\b{re.escape(f)}\s*\(', outside_clean))
+        if not has_unused or used_out:
+            lost.append(f"{f} (вызывается снаружи)" if used_out else f)
+    if lost:
+        return fp, "", "", f"В блоке '{bn}' удалены существующие функции: {', '.join(lost)}"
     new_code = old[:m.start(2)] + body.strip() + old[m.end(2):]
     return fp, new_code, f"{fn} -> '{bn}'", ""

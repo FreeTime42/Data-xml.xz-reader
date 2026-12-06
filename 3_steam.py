@@ -30,13 +30,13 @@ def flush_all(force=False):
             os.makedirs(os.path.dirname(CACHE_FP), exist_ok=True)
             with open(CACHE_FP, 'w', encoding='utf-8') as f: json.dump(_MEM, f, ensure_ascii=False)
             _DIRTY, _LAST_FLUSH = False, now
-        except Exception: pass
+        except Exception as e: print(f"[ERR] flush_all: {e}")
     if _RATE_DIRTY and _RATE_TS is not None:
         try:
             os.makedirs(os.path.dirname(RATE_FP), exist_ok=True)
             with open(RATE_FP, 'w', encoding='utf-8') as f: json.dump(_RATE_TS, f)
             _RATE_DIRTY = False
-        except Exception: pass
+        except Exception as e: print(f"[ERR] flush_all: {e}")
 
 atexit.register(lambda: flush_all(True))
 try:
@@ -54,7 +54,7 @@ def _c_get(k, ttl=604800):
         try:
             if os.path.exists(CACHE_FP):
                 with open(CACHE_FP, encoding='utf-8') as f: _MEM = json.load(f)
-        except Exception: pass
+        except Exception as e: print(f"[ERR] _c_get: {e}")
         if not isinstance(_MEM, dict): _MEM = {}
     v = _MEM.get(k)
     return v['val'] if v and time.time() - v.get('ts', 0) < ttl else None
@@ -73,7 +73,7 @@ def rate_stat(add_hit=False):
             try:
                 if os.path.exists(RATE_FP):
                     with open(RATE_FP, encoding='utf-8') as f: _RATE_TS = json.load(f)
-            except Exception: pass
+            except Exception as e: print(f"[ERR] rate_stat: {e}")
             if not isinstance(_RATE_TS, list): _RATE_TS = []
         _RATE_TS = [t for t in _RATE_TS if now - t <= 300]
         if add_hit:
@@ -127,8 +127,7 @@ def _tr_ru(txt):
             out = parse(json.loads(raw)).strip()
             if out and _has_cyr(out) and 'MYMEMORY WARNING' not in out.upper():
                 return out
-        except Exception:
-            pass
+        except Exception as e: print(f"[DEBUG] _tr_ru: {e}")
     return s
 
 def _find_app_cand(qn, cc, sd, force=False):
@@ -222,7 +221,7 @@ def app_details(appid, cc='RU', force=False):
                         if dt.get(fld): best['data'][fld] = dt[fld]
                 if _good_ru_desc(best['data']):
                     break
-        except Exception: pass
+        except Exception as e: print(f"[DEBUG] app_details: {e}")
     if best:
         if not _has_cyr(best['data'].get('short_description', '')):
             best['data']['short_description'] = _tr_ru(best['data'].get('short_description', ''))

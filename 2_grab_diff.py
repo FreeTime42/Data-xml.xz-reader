@@ -13,7 +13,7 @@ def load_state():
             for x in json.load(open(jp, encoding='utf-8')).get('items', []):
                 exact[(x.get('full_title', ''), x.get('size', ''))] = x.get('folder_cat', '')
                 if x.get('name'): names.add(x['name'].lower().strip())
-        except Exception: pass
+        except Exception as e: print(f"[DEBUG] load_state: {e}")
     sp = spec_from_file_location("prs2_live", os.path.join(BASE, "2_test_parse.py"))
     m = module_from_spec(sp); sp.loader.exec_module(m)
     return exact, names, m
@@ -37,7 +37,7 @@ def check_page(fd, raw_txt, fcat, state):
             else:
                 new_c += 1; exact[k] = fcat
                 if nm: names.add(nm)
-    except Exception: pass
+    except Exception as e: print(f"[DEBUG] check_page: {e}")
     finally:
         if os.path.exists(tmp): os.remove(tmp)
     return new_c, ver_c, dup_c

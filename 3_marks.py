@@ -54,7 +54,7 @@ def load_marks():
     if os.path.exists(MARKS_PATH):
         try:
             with open(MARKS_PATH, 'r', encoding='utf-8') as f: return _normalize(json.load(f))
-        except Exception: pass
+        except Exception as e: print(f"[ERR] load_marks: {e}")
     return _normalize({})
 
 def save_marks(data):
@@ -76,7 +76,7 @@ def list_saves():
             dt = datetime.datetime.fromtimestamp(os.path.getmtime(fp)).strftime('%d.%m.%Y %H:%M')
             res.append({'name': fn[:-5], 'file': fn, 'mtime': dt, 'kb': round(os.path.getsize(fp)/1024, 1),
                         'hidden_cnt': len(d.get('hidden') or []), 'tagged_cnt': len(d.get('item_tags') or {}), 'tags_cnt': len(d.get('tags') or [])})
-        except Exception: pass
+        except Exception as e: print(f"[ERR] list_saves: {e}")
     return res
 
 def save_named(name, data):

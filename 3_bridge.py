@@ -71,7 +71,7 @@ def get_enriched_payload(json_path):
                     fm = best[2]
                     if fm not in arc_ok: arc_ok[fm] = os.path.exists(arc_path_for(fm))
                     it['hash'], it['db_forum'], it['db_title'], it['info_ready'] = best[1], fm, best[3], arc_ok[fm]
-        except Exception: pass
+        except Exception as e: print(f"[DEBUG] get_enriched_payload: {e}")
     _DATA_CACHE['key'], _DATA_CACHE['payload'] = key, d
     return d
 # === END BLOCK: enrich ===
@@ -160,7 +160,7 @@ def _lookup_db_by_title(title, forum=''):
         c.close()
         best = next((r for r in rows if norm_core(r[2]) == core), rows[0] if rows else None)
         if best: return best[0], best[1]
-    except Exception: pass
+    except Exception as e: print(f"[DEBUG] _lookup_db_by_title: {e}")
     return '', forum
 
 def find_arc_info(h, forum, title=''):

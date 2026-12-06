@@ -232,7 +232,7 @@ function renderTbl(grps,tot){
 // === END BLOCK: render_tbl ===
 
 // === BLOCK: xml_api ===
-let xmlT0=0,xmlTmr=null;
+let xmlT0=0,xmlPollT=null;
 async function fetchJsonProg(url,onProg){
   const t0=Date.now(),r=await fetch(url);
   if(!r.body)return await r.json();
@@ -250,21 +250,25 @@ async function fetchJsonProg(url,onProg){
 }
 function updSelCnt(){let t=0;sel.forEach(v=>{if(v.cnt)t+=v.cnt;});document.getElementById('sc').textContent=sel.size?(sel.size+' разд. / '+t.toLocaleString()+' шт.'):'0';}
 async function pollXml(){
+  if(xmlPollT){clearTimeout(xmlPollT);xmlPollT=null;}
   try{
     const d=await(await fetch('/api/xml_st')).json();
     const dbP=d.has_db?('<span class="pill pn" style="color:#90cdf4">SQLite: '+esc(d.db)+'</span>'):'<span class="pill pn">SQLite: нет</span>';
     const infP=d.ac>0?('<span class="pill pg">Info: '+d.ac+' разд.</span>'):'<span class="pill pn">Info: 0 разд.</span>';
     document.getElementById('xst').innerHTML='<span>Архив: <b>'+esc(d.arc)+'</b></span>'+dbP+infP;
-    document.getElementById('xpf').style.width=(d.busy?Math.max(4,d.pct):d.pct)+'%';
+    document.getElementById('xpf').style.width=(d.busy?Math.max(2,d.pct):d.pct)+'%';
     const xm=document.getElementById('xmsg');
     if(d.busy){
       if(!xmlT0)xmlT0=Date.now();
       xm.textContent='['+d.pct+'% | '+((Date.now()-xmlT0)/1000).toFixed(1)+' с] '+d.msg;
-      if(!xmlTmr)xmlTmr=setInterval(function(){if(xmlT0)xm.textContent='['+d.pct+'% | '+((Date.now()-xmlT0)/1000).toFixed(1)+' с] '+d.msg;},200);
-    }else{if(xmlTmr){clearInterval(xmlTmr);xmlTmr=null;}xmlT0=0;xm.textContent=d.msg;}
+      wasBusy=true;
+      xmlPollT=setTimeout(pollXml,700);
+    }else{
+      xmlT0=0;xm.textContent=d.msg;
+      if(wasBusy){wasBusy=false;loadCats();loadMain();}
+    }
     xm.style.color=d.err?'#fc8181':'';
     document.getElementById('xb1').disabled=d.busy||!d.has_arc;document.getElementById('xb2').disabled=d.busy||!d.has_arc;
-    if(d.busy){wasBusy=true;setTimeout(pollXml,800);}else if(wasBusy){wasBusy=false;loadCats();loadMain();}
   }catch(e){
     const xm=document.getElementById('xmsg');if(xm)xm.textContent='Ошибка статуса XML: '+e;
   }
@@ -272,7 +276,9 @@ async function pollXml(){
 async function runXml(mode,onlySel){
   const t=onlySel?[...sel.values()].map(v=>v.path||v):[];
   if(onlySel&&!t.length)return alert('Отметьте нужные разделы!');
-  await fetch('/api/xml_run',{method:'POST',body:JSON.stringify({mode,targets:t})});pollXml();
+  xmlT0=Date.now();
+  await fetch('/api/xml_run',{method:'POST',body:JSON.stringify({mode,targets:t})});
+  pollXml();
 }
 async function rstXml(){if(confirm('Остановить и очистить .db + Info?')){await fetch('/api/xml_reset',{method:'POST'});pollXml();loadCats();loadMain();}}
 function togCat(k,f,cnt){sel.has(k)?sel.delete(k):sel.set(k,{path:f,cnt:cnt||0});updSelCnt();renderCats(true);}

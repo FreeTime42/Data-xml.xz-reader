@@ -20,11 +20,11 @@ def save_st(ok, lbl, crc="", step="", nxt="", err="", err_full=""):
         if nxt: line += f" | ДАЛЕЕ: {nxt}"
         if err_full: line += f"\n    ДЕТАЛИ ОШИБКИ: {err_full.replace(chr(10), ' | ')}"
         with open(LOG_FILE, 'a', encoding='utf-8') as lf: lf.write(line + "\n")
-    except Exception: pass
+    except Exception as e: print(f"[ERR] save_st: {e}")
 
 def to_clip(txt):
     try: subprocess.run(['clip'], input=txt.encode('utf-16le'), check=True)
-    except Exception: pass
+    except Exception as e: print(f"[DEBUG] to_clip: {e}")
 
 def get_clip():
     r = tk.Tk(); r.withdraw()

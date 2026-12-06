@@ -1,12 +1,13 @@
-# BUILD: v1.0-js-balance-validator | DATE: 2026-12-05 11:08 | ENCODING: UTF-8 (no BOM)
-# CODE: (chk_js_0_v10_validates_embedded_js_brackets_and_quotes_u8) — External validator module checking embedded JS blocks for unclosed quotes, regexes, and brackets with line numbers
+# BUILD: v1.2-js-func-length-and-nesting-check | DATE: 2026-12-06 17:20
+# ENCODING: UTF-8 (no BOM)
+# CODE: (chk_js_0_v12_enforces_max_js_function_length_and_nesting_u8) — Blocks JS functions >150 lines, warns on >75 lines or >5 curly nesting levels, and checks bracket/quote balance
 import re
 
 MOD_NAME = "0_chk_js.py"
 
 def _scan_js(js, start_line):
-    st, pairs = [], {')': '(', '}': '{', ']': '['}
-    i, n, state, esc, prev, ln = 0, len(js), 'code', False, '', start_line
+    st, pairs, fns, cur_fn = [], {')': '(', '}': '{', ']': '['}, [], None
+    i, n, state, esc, prev, ln, max_d, max_ln = 0, len(js), 'code', False, '', start_line, 0, start_line
     while i < n:
         ch = js[i]
         if ch == '\n':
@@ -32,11 +33,20 @@ def _scan_js(js, start_line):
             elif ch == '"': state = 's2'
             elif ch == '`': state = 'tpl'
             elif ch == '/' and prev in ('', 'op'): state = 'rx'
-            elif ch in '({[': st.append((ch, ln)); prev = 'op'
+            elif ch in '({[':
+                if ch == '{' and not st:
+                    m_fn = re.search(r'function\s+([A-Za-z0-9_$]+)\s*\([^)]*\)\s*$', js[max(0, i - 120):i])
+                    if m_fn: cur_fn = (m_fn.group(1), ln)
+                st.append((ch, ln)); prev = 'op'
+                if ch == '{':
+                    d = sum(1 for x, _ in st if x == '{')
+                    if d > max_d: max_d, max_ln = d, ln
             elif ch in ')}]':
                 if not st or st[-1][0] != pairs[ch]:
                     return f"Лишняя или непарная скобка '{ch}' (стр. {ln})"
                 st.pop(); prev = 'val'
+                if ch == '}' and not st and cur_fn:
+                    fns.append((cur_fn[0], cur_fn[1], ln - cur_fn[1] + 1)); cur_fn = None
             elif ch in '=(,:[!&|?;+-*%^~<>': prev = 'op'
             elif not ch.isspace(): prev = 'val'
         i += 1
@@ -44,6 +54,13 @@ def _scan_js(js, start_line):
         return f"Незакрытая кавычка в JS (до стр. {ln})"
     if st:
         return f"Незакрытая скобка '{st[-1][0]}' (открыта в стр. {st[-1][1]})"
+    for fn_name, fn_ln, fn_len in fns:
+        if fn_len > 150:
+            return f"JS-функция '{fn_name}' (стр. {fn_ln}) слишком длинная ({fn_len} стр. > 150) — разбейте на подфункции"
+        if fn_len > 75:
+            print(f"  [WARN] JS-функция '{fn_name}' ({fn_len} стр.) — рекомендуется разбить на подфункции.")
+    if max_d > 5:
+        print(f"  [WARN] Глубокая вложенность JS ({max_d} уровней на стр. {max_ln}) — рекомендуется разбить на подфункции.")
     return ""
 
 def check_code(fn, code):
