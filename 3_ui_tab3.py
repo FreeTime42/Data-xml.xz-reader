@@ -20,7 +20,7 @@ r"""
     </div>
     <div style="display:flex;gap:8px;align-items:center;width:100%;margin-top:6px">
       <input id="q3" placeholder="Поиск во вкладке Сортировка..." oninput="render3(true)" style="flex:1">
-      <select id="s3" onchange="render3(true)">
+      <select id="s3" onchange="onSelSort3(this.value)">
         <option value="seeds">По сидам</option>
         <option value="downloads">По скачиваниям</option>
         <option value="stm_pct">По оценке Steam (%)</option>
@@ -35,12 +35,12 @@ r"""
     <table>
       <thead>
         <tr>
-          <th style="width:49%"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span>Игра / Ветка</span><span id="stm_tbl_hp"></span></div></th>
+          <th style="width:auto"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span>Игра / Ветка</span><span id="stm_tbl_hp"></span></div></th>
           <th style="width:15%">Раздел</th>
-          <th style="width:14%">Статус</th>
-          <th class="num" style="width:7.5%"><div style="display:flex;align-items:center;justify-content:flex-end;gap:5px"><button id="sum_sz3" class="btn" onclick="togSumCol3('sz')" title="Суммировать Размер всех основных сборок ветки" style="width:19px;height:19px;padding:0;font-size:11px;font-weight:700;line-height:1">Σ</button><span>Размер</span></div></th>
-          <th class="num" style="width:6.5%"><div style="display:flex;align-items:center;justify-content:flex-end;gap:5px"><button id="sum_sd3" class="btn" onclick="togSumCol3('sd')" title="Суммировать Сиды всех основных сборок ветки" style="width:19px;height:19px;padding:0;font-size:11px;font-weight:700;line-height:1">Σ</button><span>Сиды</span></div></th>
-          <th class="num" style="width:8%"><div style="display:flex;align-items:center;justify-content:flex-end;gap:5px"><button id="sum_dl3" class="btn" onclick="togSumCol3('dl')" title="Суммировать Скачано всех основных сборок ветки" style="width:19px;height:19px;padding:0;font-size:11px;font-weight:700;line-height:1">Σ</button><span>Скачано</span></div></th>
+          <th style="width:12%">Статус</th>
+          <th onclick="togColSort3('size_mb')" title="Сортировать по размеру (повторный клик — развернуть)" style="width:102px;white-space:nowrap;position:relative;text-align:right;cursor:pointer;user-select:none;padding:8px 8px 8px 25px"><button id="sum_sz3" class="btn" onclick="event.stopPropagation();togSumCol3('sz')" title="Суммировать Размер всех основных сборок ветки" style="position:absolute;left:4px;top:50%;transform:translateY(-50%);z-index:2;width:17px;height:17px;padding:0;font-size:10.5px;font-weight:700;line-height:1">Σ</button><span id="lbl_sz3">Размер</span></th>
+          <th onclick="togColSort3('seeds')" title="Сортировать по сидам (повторный клик — развернуть)" style="width:86px;white-space:nowrap;position:relative;text-align:right;cursor:pointer;user-select:none;padding:8px 8px 8px 25px"><button id="sum_sd3" class="btn" onclick="event.stopPropagation();togSumCol3('sd')" title="Суммировать Сиды всех основных сборок ветки" style="position:absolute;left:4px;top:50%;transform:translateY(-50%);z-index:2;width:17px;height:17px;padding:0;font-size:10.5px;font-weight:700;line-height:1">Σ</button><span id="lbl_sd3">Сиды</span></th>
+          <th onclick="togColSort3('downloads')" title="Сортировать по скачиваниям (повторный клик — развернуть)" style="width:106px;white-space:nowrap;position:relative;text-align:right;cursor:pointer;user-select:none;padding:8px 10px 8px 25px"><button id="sum_dl3" class="btn" onclick="event.stopPropagation();togSumCol3('dl')" title="Суммировать Скачано всех основных сборок ветки" style="position:absolute;left:4px;top:50%;transform:translateY(-50%);z-index:2;width:17px;height:17px;padding:0;font-size:10.5px;font-weight:700;line-height:1">Σ</button><span id="lbl_dl3">Скачано</span></th>
         </tr>
       </thead>
       <tbody id="tb3"></tbody>
@@ -265,12 +265,35 @@ function setGrpStyle3(tr,open){
 // === END BLOCK: helpers_tbl ===
 
 // === BLOCK: render ===
-let ORD3=new Map(),OPEN_UI3=new Map(),GPS3=[],TM3=new Map(),WS3=0,WE3=0,SCR_T3=null;
+let ORD3=new Map(),OPEN_UI3=new Map(),GPS3=[],TM3=new Map(),WS3=0,WE3=0,SCR_T3=null,SDIR3=-1;
 const _RM3={x:'10',ix:'9',viii:'8',vii:'7',vi:'6',v:'5',iv:'4',iii:'3',ii:'2'};
 const RX_RM3=new RegExp('\\b(viii|vii|vi|iv|iii|ii|ix|x|v)\\b','g'),RX_IVX3=new RegExp('[IVX]{2,}');
 const normNumStr3=s=>String(s||'').toLowerCase().replace(RX_RM3,m=>_RM3[m]||m);
 const baseBr3=b=>String(b||'').split(' | ')[0].split(' / ')[0].trim();
 const normKey3=s=>norm(normNumStr3(baseBr3(s)));
+function paintColHdr3(){
+  const sk=(document.getElementById('s3')||{}).value||'seeds';
+  [['lbl_sz3','size_mb','Размер'],['lbl_sd3','seeds','Сиды'],['lbl_dl3','downloads','Скачано']].forEach(([id,col,txt])=>{
+    const el=document.getElementById(id);
+    if(!el)return;
+    const act=sk===col;
+    el.style.color=act?'#63b3ed':'';
+    el.textContent=act?(txt+(SDIR3>0?' ▲':' ▼')):txt;
+  });
+}
+function onSelSort3(v){
+  SDIR3=-1;
+  try{localStorage.setItem('rt_sort3',v);localStorage.setItem('rt_sdir3','-1');}catch(e){}
+  render3(true);
+}
+function togColSort3(col){
+  const sel=document.getElementById('s3');
+  if(!sel)return;
+  if(sel.value===col)SDIR3=SDIR3<0?1:-1;
+  else{sel.value=col;SDIR3=-1;}
+  try{localStorage.setItem('rt_sort3',sel.value);localStorage.setItem('rt_sdir3',String(SDIR3));}catch(e){}
+  render3(true);
+}
 function ak3(it){
   const f=((it.folder_cat||'')+' '+(it.full_title||'')).toLowerCase();
   if(f.includes('русификатор'))return 1;
@@ -368,6 +391,8 @@ function checkScroll3(now){
 function render3(rst){
   if(rst){ORD3.clear();OPEN3.clear();WS3=0;WE3=300;}
   const $3=id=>document.getElementById(id),sy=rst?0:window.scrollY,hSet=new Set(MRK.hidden);
+  if(!ORD3.size){try{const sd=Number(localStorage.getItem('rt_sdir3'));if(sd===1||sd===-1)SDIR3=sd;}catch(e){}}
+  paintColHdr3();
   const qw=normNumStr3($3('q3').value).split(' ').filter(Boolean);
   let cS=0,cH=0,cT=0;TM3=new Map();
   RAW.forEach(x=>{
@@ -386,7 +411,7 @@ function render3(rst){
   });
   $3('c3_show').textContent=cS;$3('c3_hid').textContent=cH;$3('c3_tag').textContent=cT;
   const sk=$3('s3').value,isStm=sk.startsWith('stm_');
-  const iCmp=(a,b)=>(ak3(a)-ak3(b))||(sk==='name'?(a.title||a.full_title).localeCompare(b.title||b.full_title):(isStm?(b.seeds-a.seeds):(b[sk]-a[sk])));
+  const iCmp=(a,b)=>(ak3(a)-ak3(b))||(sk==='name'?(a.title||a.full_title).localeCompare(b.title||b.full_title):(isStm?(b.seeds-a.seeds):((a[sk]-b[sk])*SDIR3)));
   const map=new Map();
   flt.forEach(x=>{
     const bs=(x.branches&&x.branches.length)?x.branches:[x.name];
@@ -405,9 +430,9 @@ function render3(rst){
   GPS3=[...map.values()].map(g=>{
     g.items.sort(iCmp);
     const mi=g.items.filter(i=>!ak3(i)),bi=mi.length?mi:g.items;
-    g.seeds=SUM_SD3?bi.reduce((s,i)=>s+i.seeds,0):Math.max(...bi.map(i=>i.seeds));
+    g.seeds=SUM_SD3?bi.reduce((s,i)=>s+i.seeds,0):(sk==='seeds'&&SDIR3>0?Math.min(...bi.map(i=>i.seeds)):Math.max(...bi.map(i=>i.seeds)));
     g.downloads=SUM_DL3?bi.reduce((s,i)=>s+i.downloads,0):(bi[0]?.downloads||0);
-    g.size_mb=SUM_SZ3?bi.reduce((s,i)=>s+i.size_mb,0):Math.max(...bi.map(i=>i.size_mb));
+    g.size_mb=SUM_SZ3?bi.reduce((s,i)=>s+i.size_mb,0):(sk==='size_mb'&&SDIR3>0?Math.min(...bi.map(i=>i.size_mb)):Math.max(...bi.map(i=>i.size_mb)));
     g.folders=[...new Set(bi.map(i=>i.folder_cat))].join(', ');
     g.addCnt=g.items.length-mi.length;
     const st=getStmStat3(g.title,g.folders);g.stm_pct=st[0];g.stm_cnt=st[1];

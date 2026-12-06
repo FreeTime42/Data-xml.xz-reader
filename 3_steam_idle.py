@@ -1,6 +1,6 @@
-# BUILD: v3.2-green-manual-pin-reset-button-and-tip | DATE: 2026-12-06 10:22
+# BUILD: v3.3-compact-top-update-buttons | DATE: 2026-12-06 11:10
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_idle_3_v32_adds_green_manual_pin_reset_button_with_full_tooltip_u8) — Adds 'Зелёные' button with full tooltip in top bar to reset manual Steam search pins and paints pinned rows green on load
+# CODE: (steam_idle_3_v33_compacts_top_update_buttons_u8) — Compacts top bar gauge and Синие/Красные/Зелёные buttons so they never clip on narrow screens
 
 JS = r"""
 let STM_FX={RUB:1,USD:92,KZT:0.19,EUR:100};
@@ -34,8 +34,8 @@ function mountStmTools(){
   if(!el||document.getElementById('stm_upd_box'))return;
   const box=document.createElement('div');
   box.id='stm_upd_box';
-  box.style.cssText='display:inline-flex;align-items:center;gap:4px;background:#141920;border:1px solid #2d3748;border-radius:6px;padding:2px 6px;flex-shrink:0';
-  box.innerHTML='<span style="font-size:10.5px;color:#8f98a0;font-weight:700">Обновить:</span><button id="stm_rf_blue" class="btn" style="padding:2px 7px;font-size:10.5px;background:#1b2838;color:#66c0f4;border:1px solid #2a475e">Синие</button><button id="stm_rf_red" class="btn" style="padding:2px 7px;font-size:10.5px;background:#4a1c24;color:#feb2b2;border:1px solid #9b2c2c">Красные</button><button id="stm_rf_green" class="btn" style="padding:2px 7px;font-size:10.5px;background:#1c4532;color:#9ae6b4;border:1px solid #38a169">Зелёные</button>';
+  box.style.cssText='display:inline-flex;align-items:center;gap:3px;background:#141920;border:1px solid #2d3748;border-radius:6px;padding:2px 5px;flex-shrink:0';
+  box.innerHTML='<span style="font-size:10px;color:#8f98a0;font-weight:700">Обн.:</span><button id="stm_rf_blue" class="btn" style="padding:2px 5px;font-size:10px;background:#1b2838;color:#66c0f4;border:1px solid #2a475e">Синие</button><button id="stm_rf_red" class="btn" style="padding:2px 5px;font-size:10px;background:#4a1c24;color:#feb2b2;border:1px solid #9b2c2c">Красные</button><button id="stm_rf_green" class="btn" style="padding:2px 5px;font-size:10px;background:#1c4532;color:#9ae6b4;border:1px solid #38a169">Зелёные</button>';
   el.after(box);
   const bB=document.getElementById('stm_rf_blue'),bR=document.getElementById('stm_rf_red'),bG=document.getElementById('stm_rf_green');
   if(bB){
@@ -60,11 +60,11 @@ function updStmGauge(){
   if(STM_POP_ACT>0)bc='#2b6cb0';
   else if(hp<=20)bc='#9b2c2c';
   else if(hp<=65)bc='#c05621';
-  const reg=hp<185?' <span style="color:#9ae6b4;font-size:10.5px">(+0.6/с)</span>':'';
+  const reg=hp<185?' <span style="color:#9ae6b4;font-size:10px">(+0.6/с)</span>':'';
   const barHtml='<span style="position:absolute;left:0;top:0;bottom:0;width:'+pct+'%;background:'+bc+';opacity:.78;transition:width .35s"></span><span style="position:relative;z-index:1;text-shadow:0 1px 2px #000">❤ Steam: '+hp+'/185'+reg+'</span>';
   const baseCss='position:relative;overflow:hidden;background:#141920;color:#fff;border:1px solid #2d3748;border-radius:6px;text-align:center;font-variant-numeric:tabular-nums;user-select:none;flex-shrink:0;display:inline-block;text-transform:none;letter-spacing:0;font-weight:600;';
   if(el){
-    el.style.cssText=baseCss+'font-size:12px;min-width:195px;padding:4px 9px;cursor:help';
+    el.style.cssText=baseCss+'font-size:11.5px;min-width:170px;padding:3px 7px;cursor:help';
     if(!el.dataset.tip){
       el.dataset.tip='1';
       el.onmouseenter=()=>{const cur=Math.max(0,185-STM_USED);showStmTip(el,'<b style="color:#68d391">Запас запросов к Steam ('+cur+' из 185)</b><br>Магазин Steam ограничивает число частых обращений, чтобы не блокировать доступ.<br>• <b>Полоска полная:</b> оценки и карточки грузятся свободно.<br>• <b>Полоска снизилась:</b> фон притормаживает и бережёт резерв для ваших кликов, а запас сам восстанавливается (+0.6/с).<br>• <b>Сохранено на диске:</b> '+STM_CACHE+' найденных игр открываются мгновенно и без расхода запаса.');};

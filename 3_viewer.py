@@ -15,6 +15,20 @@ DB_PATH, STATE_PATH = os.path.join(DATA_DIR, 'database.json'), os.path.join(DATA
 # === BLOCK: diag ===
 import hashlib
 
+_MOD_CACHE = {}
+def _ld_sub(name, fn):
+    fp = os.path.join(BASE, fn)
+    mt = os.path.getmtime(fp)
+    hit = _MOD_CACHE.get(name)
+    if hit and hit[0] == mt: return hit[1]
+    sp = spec_from_file_location(name, fp)
+    m = module_from_spec(sp); sp.loader.exec_module(m)
+    _MOD_CACHE[name] = (mt, m)
+    return m
+
+mrk3 = _ld_sub("mrk3", "3_marks.py")
+ex3 = _ld_sub("ex3", "3_srv_exit.py")
+
 def read_ver(fp):
     try:
         with open(fp, 'r', encoding='utf-8', errors='replace') as f:
@@ -34,19 +48,13 @@ def print_diag():
 # === END BLOCK: diag ===
 
 # === BLOCK: routes ===
-_MOD_CACHE = {}
-def _ld_sub(name, fn):
-    fp = os.path.join(BASE, fn); mt = os.path.getmtime(fp); hit = _MOD_CACHE.get(fn)
-    if hit and hit[0] == mt: return hit[1]
-    sp = spec_from_file_location(name, fp); m = module_from_spec(sp); sp.loader.exec_module(m)
-    _MOD_CACHE[fn] = (mt, m); return m
-
-mrk3, ex3 = _ld_sub("mrk3", "3_marks.py"), _ld_sub("ex3", "3_srv_exit.py")
-
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def _send(self, ctype, data, code=200):
-        self.send_response(code); self.send_header('Content-Type', ctype); self.send_header('Content-Length', str(len(data))); self.end_headers(); self.wfile.write(data)
+        try:
+            self.send_response(code); self.send_header('Content-Type', ctype); self.send_header('Content-Length', str(len(data)))
+            self.end_headers(); self.wfile.write(data)
+        except Exception: pass
     def _json(self, obj, code=200):
         self._send('application/json; charset=utf-8', json.dumps(obj, ensure_ascii=False).encode('utf-8'), code)
     def do_GET(self):
@@ -68,9 +76,11 @@ class Handler(BaseHTTPRequestHandler):
                 elif u.path == '/api/steam_app': self._json(stm.app_details(q('id'), q('cc', 'RU')))
                 elif u.path == '/api/steam_rev': self._json({**stm.quick_rev(q('q'), q('cc', 'RU'), q('mode', 'vis')), 'lim': stm.rate_stat()})
                 elif u.path == '/api/steam_main': self._json({**stm.main_game_card(q('q'), q('cc', 'RU'), q('force') == '1', q('pin_id')), 'lim': stm.rate_stat()})
-            elif u.path == '/api/xml_st': self._json(_ld_sub("xm3", "3_xml_api.py").get_status())
-            elif u.path == '/api/cats': self._json(_ld_sub("xm3", "3_xml_api.py").get_cats(json.loads(q('path', '[]'))))
-            elif u.path == '/api/search': self._json(_ld_sub("xm3", "3_xml_api.py").search_db(q('q'), json.loads(q('path', '[]'))))
+            elif u.path == '/api/xml_st': self._json(_ld_sub("xm3", "3_xml_mgr.py").get_status())
+            elif u.path == '/api/cats':
+                xm = _ld_sub("xm3", "3_xml_mgr.py")
+                self._json(_ld_sub("brg3", "3_bridge.py").api_cats(json.loads(q('path', '[]')), xm.slice_state))
+            elif u.path == '/api/search': self._json(_ld_sub("brg3", "3_bridge.py").api_search(q('q'), json.loads(q('path', '[]'))))
             elif u.path == '/slide': self._send('text/html; charset=utf-8', _ld_sub("brg3", "3_bridge.py").render_slide_page(DB_PATH, q('hash'), q('forum'), q('title')).encode('utf-8'))
             else: self._send('text/html; charset=utf-8', _ld_sub("ui3", "3_ui.py").HTML.encode('utf-8'))
         except Exception as e: self._json({'error': str(e)}, 500)
@@ -81,8 +91,8 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == '/api/marks': mrk3.save_marks(d); self._json({'ok': True})
             elif u.path == '/api/save_as': mrk3.save_named(d.get('name', ''), d.get('data', {})); self._json({'ok': True})
             elif u.path == '/api/load_save': self._json({'ok': True, 'data': mrk3.load_named(d.get('name', ''))})
-            elif u.path == '/api/xml_run': _ld_sub("xm3", "3_xml_api.py").start_task(d.get('mode', ''), d.get('targets', [])); self._json({'ok': True})
-            elif u.path == '/api/xml_reset': _ld_sub("xm3", "3_xml_api.py").reset_all(); self._json({'ok': True})
+            elif u.path == '/api/xml_run': _ld_sub("xm3", "3_xml_mgr.py").start_build(d.get('mode', ''), d.get('targets', [])); self._json({'ok': True})
+            elif u.path == '/api/xml_reset': _ld_sub("xm3", "3_xml_mgr.py").reset_xml_data(); self._json({'ok': True})
             elif u.path == '/api/perf': print(f"  [TAB {d.get('tab')}] {d.get('ms')}ms", flush=True); self._json({'ok': True})
             elif u.path == '/api/js_err': print(f"\033[91m  [JS ERR] {d.get('msg')}\033[0m", flush=True); self._json({'ok': True})
             elif u.path == '/api/bye': ex3.mark_bye(); self._json({'ok': True})

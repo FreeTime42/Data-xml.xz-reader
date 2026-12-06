@@ -110,6 +110,26 @@ def _get_json(url, timeout=10):
 _cc = lambda c: c if c in ('RU', 'US', 'KZ') else 'RU'
 _regs = lambda c: [c] if c in ('US', 'KZ') else ['RU', 'US', 'KZ']
 _has_cyr = lambda s: any('а' <= c <= 'я' or 'А' <= c <= 'Я' or c in 'ёЁ' for c in (s or ''))
+_good_ru_desc = lambda d: _has_cyr(d.get('short_description', '')) and len((d.get('short_description') or '').strip()) >= 25
+
+def _tr_ru(txt):
+    s = " ".join((txt or '').split())
+    if not s or _has_cyr(s): return s
+    hdr = {'User-Agent': 'Mozilla/5.0'}
+    for u, parse in [
+        ("https://" + "https://googleapis.com" + quote(s[:900]),
+         lambda d: "".join(p[0] for p in (d[0] or []) if p and p[0])),
+        ("https://" + "api.mymemory.translated.net/get?langpair=en|ru&q=" + quote(s[:480]),
+         lambda d: (d.get('responseData') or {}).get('translatedText', '')),
+    ]:
+        try:
+            raw = urlopen(Request(u, headers=hdr), timeout=4).read().decode('utf-8', 'replace')
+            out = parse(json.loads(raw)).strip()
+            if out and _has_cyr(out) and 'MYMEMORY WARNING' not in out.upper():
+                return out
+        except Exception:
+            pass
+    return s
 
 def _find_app_cand(qn, cc, sd, force=False):
     qs = [qn]
@@ -189,14 +209,25 @@ def app_details(appid, cc='RU', force=False):
     if not force:
         with _LOCK:
             if hit := _c_get(ck): return {**hit, 'fx': _get_fx(), 'cached': True}
+    best = None
     for reg in _regs(cc):
         try:
             obj = _get_json(f"https://{DOM}/api/appdetails?appids={aid}&l=russian&cc={reg}", 8).get(aid, {})
             if obj.get('success') and obj.get('data'):
-                res = {'ok': True, 'cc': reg, 'fallback': reg != cc, 'data': obj['data']}
-                with _LOCK: _c_set(ck, res)
-                return {**res, 'fx': _get_fx()}
+                dt = obj['data']
+                if not best:
+                    best = {'ok': True, 'cc': reg, 'fallback': reg != cc, 'data': dt}
+                elif not _good_ru_desc(best['data']) and _good_ru_desc(dt):
+                    for fld in ('short_description', 'about_the_game', 'detailed_description', 'genres'):
+                        if dt.get(fld): best['data'][fld] = dt[fld]
+                if _good_ru_desc(best['data']):
+                    break
         except Exception: pass
+    if best:
+        if not _has_cyr(best['data'].get('short_description', '')):
+            best['data']['short_description'] = _tr_ru(best['data'].get('short_description', ''))
+        with _LOCK: _c_set(ck, best)
+        return {**best, 'fx': _get_fx()}
     return {'ok': False, 'error': 'Нет данных'}
 
 def quick_rev(q, cc='RU', mode='vis'):

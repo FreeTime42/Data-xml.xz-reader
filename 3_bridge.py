@@ -219,7 +219,8 @@ def _peers_html(peers):
         rows.append(f'<div class="prow"><span style="flex:1;min-width:0;padding-right:8px">{pt}</span><span style="white-space:nowrap;color:#9aa0a6">{sz} • <b style="color:#68d391">{sd}</b> сид. <a href="{iu}" style="color:#63b3ed;margin-left:6px">Info</a></span></div>')
     return f'<details class="det" style="margin-bottom:12px"><summary style="cursor:pointer;color:#90cdf4;font-weight:600">Другие раздачи этой ветки ({len(peers)} шт.)</summary><div style="display:flex;flex-direction:column;gap:4px;margin-top:8px">{"".join(rows)}</div></details>'
 
-def render_slide_page(h, forum, title):
+def render_slide_page(*args):
+    h, forum, title = args[-3:] if len(args) >= 3 else ('', '', '')
     t, f = html.escape(title or 'Без названия'), html.escape(forum or '')
     info = find_arc_info(h, forum, title); live, peers = get_live_and_peers(title, h)
     if info and info.get('hash') and not h: h = info['hash']

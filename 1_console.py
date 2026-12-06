@@ -11,11 +11,15 @@ DATA_DIR = os.path.join(BASE, 'local_data', 'data')
 STATE_F = os.path.join(DATA_DIR, '_viewer.json')
 
 # === BLOCK: helpers ===
-import datetime, glob, time
+import datetime, glob, re, time
 from urllib.request import Request, urlopen
 
 def _fdate(p):
     return datetime.datetime.fromtimestamp(os.path.getmtime(p)).strftime('%d.%m.%Y %H:%M')
+
+def _cut80(s, lim=79):
+    s = " ".join(str(s or '').split())
+    return s if len(s) <= lim else s[:lim - 1].rstrip() + "…"
 
 def get_upd_hist():
     fp = os.path.join(BASE, 'local_data', 'last_update.json')
@@ -28,25 +32,47 @@ def get_upd_hist():
         return []
 
 def fmt_upd_and_task(hist):
-    G, R, C, Y, X = '\033[92m', '\033[91m', '\033[96m', '\033[93m', '\033[0m'
+    G, R, C, Y, M, X = '\033[92m', '\033[91m', '\033[96m', '\033[93m', '\033[95m', '\033[0m'
     rows = []
     rev_hist = list(reversed((hist or [])[:3]))
     for i, e in enumerate(rev_hist):
         pref = "  Последние обн.    : " if i == 0 else "                    : "
+        ts = str(e.get('ts', ''))
+        max_body = 79 - len(pref) - len(ts) - 3
         if e.get('ok'):
-            lbl = " ".join(str(e.get('lbl', '')).split())
-            rows.append(f"{pref}{G}[OK] {lbl}{X} | {e.get('ts', '')}")
+            body = _cut80("[OK] " + str(e.get('lbl', '')), max_body)
+            rows.append(f"{pref}{G}{body}{X} | {ts}")
         else:
-            err = " ".join(str(e.get('err') or e.get('lbl', '')).split())[:52]
-            rows.append(f"{pref}{R}[ОШИБКА] {err}{X} | {e.get('ts', '')}")
+            body = _cut80("[ОШИБКА] " + str(e.get('err') or e.get('lbl', '')), max_body)
+            rows.append(f"{pref}{R}{body}{X} | {ts}")
     if not rows:
         rows.append("  Последние обн.    : нет")
     cur = hist[0] if hist else {}
-    st, nx = cur.get('step', ''), cur.get('next', '')
-    if st or nx:
-        rows.append("-" * 81)
-        if st: rows.append(f"  {C}Установлено       : {st}{X}")
-        if nx: rows.append(f"  {Y}Что делать дальше : {nx}{X}")
+    lbl0 = str(cur.get('lbl', ''))
+    if cur and not cur.get('ok'):
+        mode = f"{R}ОШИБКА В КОДЕ — ждём исправляющий кусок{X}"
+    elif '42_analyzer' in lbl0:
+        mode = f"{M}ДЕБАГ 42 — вставьте результат из буфера в чат (Ctrl+V){X}"
+    else:
+        mode = f"{G}ТЕСТИРУЕМ В БРАУЗЕРЕ — обновите вкладку (F5){X}"
+    rows.append("-" * 81)
+    rows.append(f"  Статус сейчас     : {mode}")
+    goals = []
+    for e in (hist or []):
+        st = " ".join(str(e.get('step', '')).split())
+        if not st: continue
+        st = re.sub(r'^\[КУСОК[^\]]*\]\s*', '', st)
+        st = re.sub(r'^\(\d+/\d+\)\s*', '', st)
+        if st and st not in goals:
+            goals.append(st)
+        if len(goals) >= 5:
+            break
+    if goals:
+        rows.append(f"  {C}Текущие цели (5)  :{X}")
+        for idx, g in enumerate(goals, 1):
+            rows.append(f"    {C}{_cut80(f'{idx}. {g}', 75)}{X}")
+    nx = _cut80(cur.get('next') or "Нажмите F5 в браузере и проверьте работу", 57)
+    rows.append(f"  {Y}Что делать дальше : {nx}{X}")
     return "\n".join(rows)
 
 def db_status_line():
