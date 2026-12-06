@@ -5,26 +5,21 @@ HTML = (
 # === BLOCK: html ===
 r"""
 <div id="v3" style="display:none">
-  <div class="panel" style="margin-bottom:10px">
-    <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px">
-      <div style="display:flex;gap:8px;align-items:center;min-width:0;flex-wrap:wrap">
-        <div style="display:flex;gap:5px;align-items:center;flex-shrink:0">
-          <button id="m3_show" class="btn bb" onclick="setM3('show')">Показано (<span id="c3_show">0</span>)</button>
-          <button id="m3_hid" class="btn pn" onclick="setM3('hid')">Скрыто (<span id="c3_hid">0</span>)</button>
-          <button id="m3_tag" class="btn pn" onclick="setM3('tag')">Мой список (<span id="c3_tag">0</span>)</button>
-        </div>
-        <span style="color:#4a5568">|</span>
-        <div id="t3_bar" style="display:grid;grid-template-columns:repeat(3,minmax(82px,118px));gap:4px;align-items:center"></div>
-      </div>
-      <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;white-space:nowrap">
-        <div id="stm_tag3" onclick="togStmOnly3()" title="Показать только игры, найденные в Steam" style="background:#1b2838;color:#66c0f4;padding:3px 9px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer;border:1px solid #2a475e;opacity:.78;user-select:none">Steam</div>
-        <button class="btn bb" onclick="event.stopPropagation();openSaveDlg3()">Сохранить</button>
-        <button class="btn bd" onclick="event.stopPropagation();openLoadDlg3()">Загрузить</button>
-        <button id="b_add_t3" class="btn bg" onclick="event.stopPropagation();addTag3(this)">+ Тег</button>
+  <div class="bar">
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;width:100%">
+      <button id="m3_show" class="btn bb" onclick="setM3('show')">Показано (<span id="c3_show">0</span>)</button>
+      <button id="m3_hid" class="btn pn" onclick="setM3('hid')">Скрыто (<span id="c3_hid">0</span>)</button>
+      <button id="m3_tag" class="btn pn" onclick="setM3('tag')">Мой список (<span id="c3_tag">0</span>)</button>
+      <div id="t3_bar" style="display:inline-flex;gap:5px;flex-wrap:wrap;align-items:center"></div>
+      <div style="margin-left:auto;display:flex;gap:6px;align-items:center">
+        <button id="stm_tag3" class="btn" onclick="togStmOnly3()" title="Показывать только игры, найденные в Steam (попавшие в сортировку Steam)" style="padding:4px 9px;font-size:11.5px;background:#181c22;color:#66c0f4;border:1px solid #2a475e">Steam</button>
+        <button class="btn bb" onclick="openSaveDlg3()">Сохранить</button>
+        <button class="btn bd" onclick="openLoadDlg3()">Загрузить</button>
+        <button id="b_add_t3" class="btn bg" onclick="openTagPop3(event,'')">+ Тег</button>
       </div>
     </div>
-    <div class="bar" style="margin:0">
-      <input id="q3" placeholder="Поиск во вкладке Сортировка..." oninput="render3(true)">
+    <div style="display:flex;gap:8px;align-items:center;width:100%;margin-top:6px">
+      <input id="q3" placeholder="Поиск во вкладке Сортировка..." oninput="render3(true)" style="flex:1">
       <select id="s3" onchange="render3(true)">
         <option value="seeds">По сидам</option>
         <option value="downloads">По скачиваниям</option>
@@ -33,7 +28,6 @@ r"""
         <option value="size_mb">По размеру</option>
         <option value="name">По названию</option>
       </select>
-      <button id="sum_btn3" class="btn" onclick="togSumAll3()" title="Считать общее Σ: нажать, чтобы складывать Сиды и Размер по всем раздачам ветки" style="width:30px;height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;background:#181c22;color:#8b95a5;border:1px solid #303744">Σ</button>
       <span id="st3" class="stat">Загрузка...</span>
     </div>
   </div>
@@ -41,13 +35,12 @@ r"""
     <table>
       <thead>
         <tr>
-          <th style="width:39%">Игра / Ветка</th>
-          <th style="width:16%">Раздел</th>
+          <th style="width:49%"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span>Игра / Ветка</span><span id="stm_tbl_hp"></span></div></th>
+          <th style="width:15%">Раздел</th>
           <th style="width:14%">Статус</th>
-          <th class="num" style="width:7%">Размер</th>
-          <th class="num" style="width:6%">Сиды</th>
-          <th class="num" style="width:7%">Скачано</th>
-          <th style="text-align:right;width:11%">Действия</th>
+          <th class="num" style="width:7.5%"><div style="display:flex;align-items:center;justify-content:flex-end;gap:5px"><button id="sum_sz3" class="btn" onclick="togSumCol3('sz')" title="Суммировать Размер всех основных сборок ветки" style="width:19px;height:19px;padding:0;font-size:11px;font-weight:700;line-height:1">Σ</button><span>Размер</span></div></th>
+          <th class="num" style="width:6.5%"><div style="display:flex;align-items:center;justify-content:flex-end;gap:5px"><button id="sum_sd3" class="btn" onclick="togSumCol3('sd')" title="Суммировать Сиды всех основных сборок ветки" style="width:19px;height:19px;padding:0;font-size:11px;font-weight:700;line-height:1">Σ</button><span>Сиды</span></div></th>
+          <th class="num" style="width:8%"><div style="display:flex;align-items:center;justify-content:flex-end;gap:5px"><button id="sum_dl3" class="btn" onclick="togSumCol3('dl')" title="Суммировать Скачано всех основных сборок ветки" style="width:19px;height:19px;padding:0;font-size:11px;font-weight:700;line-height:1">Σ</button><span>Скачано</span></div></th>
         </tr>
       </thead>
       <tbody id="tb3"></tbody>
@@ -60,7 +53,7 @@ r"""
 
 JS = r"""
 // === BLOCK: tags ===
-let MRK={tags:[],hidden:[],item_tags:{}},M3='show',TF3='',STM_ONLY3=false,SUM_ALL3=false,POP3=null,DLG3=null,OPEN3=new Set();
+let MRK={tags:[],hidden:[],item_tags:{}},M3='show',TF3='',STM_ONLY3=false,SUM_SZ3=false,SUM_SD3=false,SUM_DL3=false,POP3=null,DLG3=null,OPEN3=new Set();
 const MAX_TAGS3=6,key3=it=>it.full_title+'|'+it.size,sl3=()=>String.fromCharCode(47);
 const fmtTag3=(n,l)=>{const s=(n||'').trim();return !s?'&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;':esc(s.length>l?s.slice(0,l)+'..':s);};
 const fmtSz3=m=>m>=1024?(m/1024).toFixed(2)+' GB':Math.round(m)+' MB';
@@ -70,12 +63,15 @@ function getStmStat3(t,c){
   return (v&&v.ok&&v.all&&v.all.total)?[Number(v.all.pct)||0,Number(v.all.total)||0]:[-1,-1];
 }
 function paintSumBtn3(){
-  const b=document.getElementById('sum_btn3');
-  if(b){b.style.background=SUM_ALL3?'#1e3a5f':'#181c22';b.style.color=SUM_ALL3?'#fff':'#8b95a5';b.style.borderColor=SUM_ALL3?'#4299e1':'#303744';b.style.boxShadow=SUM_ALL3?'0 0 8px rgba(66,153,225,.55)':'none';}
+  [['sum_sz3',SUM_SZ3],['sum_sd3',SUM_SD3],['sum_dl3',SUM_DL3]].forEach(([id,on])=>{
+    const b=document.getElementById(id);
+    if(b){b.style.background=on?'#1e3a5f':'#181c22';b.style.color=on?'#fff':'#8b95a5';b.style.border='1px solid '+(on?'#4299e1':'#303744');b.style.boxShadow=on?'0 0 6px rgba(66,153,225,.55)':'none';}
+  });
 }
-function togSumAll3(){
-  SUM_ALL3=!SUM_ALL3;
-  try{localStorage.setItem('rt_sum3',SUM_ALL3?'1':'0');}catch(e){}
+function togSumCol3(col){
+  if(col==='sz'){SUM_SZ3=!SUM_SZ3;try{localStorage.setItem('rt_sum_sz3',SUM_SZ3?'1':'0');}catch(e){}}
+  if(col==='sd'){SUM_SD3=!SUM_SD3;try{localStorage.setItem('rt_sum_sd3',SUM_SD3?'1':'0');}catch(e){}}
+  if(col==='dl'){SUM_DL3=!SUM_DL3;try{localStorage.setItem('rt_sum_dl3',SUM_DL3?'1':'0');}catch(e){}}
   paintSumBtn3();render3(true);
 }
 function togStmOnly3(){
@@ -89,7 +85,11 @@ async function initTab3(){
     try{const sv=localStorage.getItem('rt_sort3');if(sv&&[...sel.options].some(o=>o.value===sv))sel.value=sv;}catch(e){}
     if(!sel.dataset.mem){sel.dataset.mem='1';sel.addEventListener('change',()=>{try{localStorage.setItem('rt_sort3',sel.value);}catch(e){}});}
   }
-  try{SUM_ALL3=localStorage.getItem('rt_sum3')==='1';}catch(e){}
+  try{
+    SUM_SZ3=localStorage.getItem('rt_sum_sz3')==='1';
+    SUM_SD3=localStorage.getItem('rt_sum_sd3')==='1';
+    SUM_DL3=localStorage.getItem('rt_sum_dl3')==='1';
+  }catch(e){}
   paintSumBtn3();
   if(!MRK.tags.length)MRK=await(await fetch(['','api','marks'].join(sl3()))).json();
   MRK.tags=MRK.tags.slice(0,MAX_TAGS3);renderTagBar3();render3(true);
@@ -118,26 +118,9 @@ function renderTagBar3(){
 function togHide3(k){const i=MRK.hidden.indexOf(k);i>=0?MRK.hidden.splice(i,1):MRK.hidden.push(k);saveMarks3();render3(false);}
 function unhideGrp3(r){const ks=JSON.parse(r||'[]');MRK.hidden=MRK.hidden.filter(k=>!ks.includes(k));saveMarks3();render3(false);}
 function togItemTag3(k,id){const a=MRK.item_tags[k]||[],i=a.indexOf(id);i>=0?a.splice(i,1):a.push(id);a.length?MRK.item_tags[k]=a:delete MRK.item_tags[k];saveMarks3();render3(false);}
-function badgesHtml3(tids,kA){
-  const list=MRK.tags.filter(t=>tids.includes(t.id)).sort((a,b)=>(a.name.trim()?0:1)-(b.name.trim()?0:1));
-  if(!list.length)return '';
-  const two=list.length>3,lim=two?7:18,grid=two?'grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,auto);grid-auto-flow:column':'grid-template-columns:1fr';
-  return '<div style="display:grid;'+grid+';gap:2px;margin-bottom:2px">'+list.map(t=>'<div '+(kA?'data-k="'+kA+'" onclick="openTagPop3(event,this.dataset.k)"':'')+' style="background:'+t.color+';color:#fff;font-size:9.5px;padding:1px 4px;border-radius:3px;cursor:pointer;white-space:nowrap">'+fmtTag3(t.name,lim)+'</div>').join('')+'</div>';
+function badgesHtml3(tids,rk){
+  return tids.map(id=>{const t=MRK.tags.find(x=>x.id===id);if(!t)return '';const x=rk?'<span style="margin-left:4px;cursor:pointer;opacity:.85" data-k="'+rk+'" data-id="'+id+'" onclick="event.stopPropagation();togItemTag3(this.dataset.k,this.dataset.id)">×</span>':'';return '<span style="background:'+t.color+';color:#fff;padding:1px 6px;border-radius:4px;font-size:10.5px;display:inline-flex;align-items:center;white-space:nowrap">'+fmtTag3(t.name,8)+x+'</span>';}).join('');
 }
-function openTagPop3(e,k){
-  e.stopPropagation();if(POP3)POP3.remove();
-  const d=document.createElement('div');
-  d.style.cssText='position:fixed;z-index:999;background:#1c1f24;border:1px solid #4a5568;border-radius:6px;padding:6px;min-width:150px;box-shadow:0 4px 12px #000;left:'+Math.min(e.clientX,window.innerWidth-170)+'px;top:'+Math.min(e.clientY,window.innerHeight-190)+'px';
-  MRK.tags.forEach(t=>{
-    const on=(MRK.item_tags[k]||[]).includes(t.id),r=document.createElement('div');
-    r.style.cssText='display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:4px;cursor:pointer;font-size:12px;color:#fff;background:'+(on?'#2d3748':'transparent');
-    r.innerHTML='<span style="width:10px;height:10px;border-radius:2px;background:'+t.color+'"></span><span style="flex:1">'+fmtTag3(t.name,16)+'</span><span>'+(on?'✓':'')+'</span>';
-    r.onclick=()=>{togItemTag3(k,t.id);openTagPop3(e,k);};
-    d.appendChild(r);
-  });
-  document.body.appendChild(d);POP3=d;
-}
-document.addEventListener('click',()=>{if(POP3){POP3.remove();POP3=null;}});
 // === END BLOCK: tags ===
 
 // === BLOCK: tag_dlg ===
@@ -220,23 +203,24 @@ async function openLoadDlg3(){
 
 // === BLOCK: helpers_tbl ===
 function cpBtn3(txt,tip){
-  return '<button class="btn pn" style="padding:1px 6px;font-size:11px;line-height:1.3;flex-shrink:0" data-cp="'+esc(txt)+'" onclick="event.stopPropagation();doCopy3(this)" title="'+esc(tip||'Скопировать')+'">⧉</button>';
+  return '<button class="btn pn" style="padding:1px 5px;font-size:11px;flex-shrink:0" data-cp="'+esc(txt)+'" onclick="event.stopPropagation();cpRow3(this)" title="'+esc(tip||'Скопировать')+'">⧉</button>';
 }
 function actPair3(cpTxt,stmQ,tip,cat){
-  const sq=cleanStm(stmQ);
-  const nk=typeof normStmK==='function'?normStmK(sq):sq;
-  const cached=typeof REV_M!=='undefined'&&(REV_M.get(sq)||REV_M.get(nk));
+  const sq=cleanStm(stmQ),nk=normStmK(sq);
+  const cached=REV_M.get(sq)||REV_M.get(nk);
   const noStm=cached&&cached.ok===false;
   const st=noStm?'background:#4a1c24;color:#feb2b2;border:1px solid #9b2c2c':'background:#1b2838;color:#66c0f4;border:1px solid #2a475e';
-  const ttl=noStm?'Не найдено в Steam (нажмите, чтобы поискать вручную)':'Открыть карточку игры в Steam';
-  const sb=isGameCat(cat)?'<button class="btn" style="padding:1px 6px;font-size:10.5px;line-height:1.3;flex-shrink:0;'+st+'" data-sq="'+esc(sq)+'" onclick="event.stopPropagation();openStmPop(this.dataset.sq)" title="'+ttl+'">Steam</button>':'';
+  const sb=isGameCat(cat)?'<button class="btn" style="padding:1px 5px;font-size:10.5px;flex-shrink:0;'+st+'" data-sq="'+esc(sq)+'" onclick="event.stopPropagation();openStmPop(this.dataset.sq)">Steam</button>':'';
   return sb+cpBtn3(cpTxt,tip);
 }
-function doCopy3(btn){
+function rowLinks3(it){
+  const mg=it.hash?('<a class="btn bm" style="padding:1px 6px;font-size:10.5px" href="magnet:?xt=urn:btih:'+it.hash+'&tr=http://retracker.local" onclick="event.stopPropagation()">Magnet</a>'):'<span class="btn bstub" style="padding:1px 5px;font-size:10.5px">Нет Magnet</span>';
+  return mkInfoLinks(it)+mg;
+}
+function cpRow3(btn){
   const t=btn.dataset.cp||'';
-  if(navigator.clipboard&&navigator.clipboard.writeText){
-    navigator.clipboard.writeText(t);
-  }else{
+  if(navigator.clipboard)navigator.clipboard.writeText(t).catch(function(){});
+  else{
     const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();
   }
   btn.textContent='✓';btn.style.background='#2f855a';btn.style.color='#fff';
@@ -257,10 +241,10 @@ function stCell3(tids,rawK,multi,st,allKs){
   return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%">'+left+right+'</div>';
 }
 function addonKind3(it){
-  const f=(it.folder_cat||'')+' '+(it.full_title||'');
-  if(/русификатор/i.test(f))return 1;
-  if(/модификац|моды|сборка\s+модов/i.test(f))return 2;
-  if(/руководств|патч|дополнен/i.test(f))return 3;
+  const f=((it.folder_cat||'')+' '+(it.full_title||'')).toLowerCase();
+  if(f.includes('русификатор'))return 1;
+  if(f.includes('модификац')||f.includes('моды'))return 2;
+  if(f.includes('руководств')||f.includes('патч'))return 3;
   return 0;
 }
 function mkSub3(it){
@@ -269,8 +253,9 @@ function mkSub3(it){
   const kd=addonKind3(it);
   const kdBdg=kd===1?'<span class="pack" style="background:#2b6cb0;color:#ebf8ff">РУС</span>':(kd===2?'<span class="pack" style="background:#553c9a;color:#e9d8fd">МОД</span>':(kd===3?'<span class="pack" style="background:#2c7a7b;color:#e6fffa">ГАЙД</span>':''));
   const pk=it.is_pack?'<span class="pack">СБОРНИК</span>':'';
-  const tit='<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px"><div>'+kdBdg+pk+moveJunkEnd(it.full_title)+'</div>'+cpBtn3(it.full_title,'Скопировать название')+'</div>';
-  sr.innerHTML='<td style="padding-left:22px;box-shadow:inset 3px 0 0 #3182ce;color:#e2e8f0">'+tit+'</td><td class="fldr" title="'+esc(it.folder_cat)+'">'+esc(it.folder_cat)+au+'</td><td>'+stCell3(MRK.item_tags[rk]||[],rk,false,false)+'</td><td class="num">'+it.size+'</td><td class="num s">'+it.seeds+'</td><td class="num dl">'+it.downloads.toLocaleString()+'</td><td>'+mkBtns(it)+'</td>';
+  const rBtns='<div style="display:flex;align-items:center;gap:4px;flex-shrink:0">'+rowLinks3(it)+cpBtn3(it.full_title,'Скопировать название')+'</div>';
+  const tit='<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px"><div>'+kdBdg+pk+moveJunkEnd(it.full_title)+'</div>'+rBtns+'</div>';
+  sr.innerHTML='<td style="padding-left:22px;box-shadow:inset 3px 0 0 #3182ce;color:#e2e8f0">'+tit+'</td><td class="fldr" title="'+esc(it.folder_cat)+'">'+esc(it.folder_cat)+au+'</td><td>'+stCell3(MRK.item_tags[rk]||[],rk,false,false)+'</td><td class="num">'+it.size+'</td><td class="num s">'+it.seeds+'</td><td class="num dl">'+it.downloads.toLocaleString()+'</td>';
   return sr;
 }
 function setGrpStyle3(tr,open){
@@ -280,17 +265,116 @@ function setGrpStyle3(tr,open){
 // === END BLOCK: helpers_tbl ===
 
 // === BLOCK: render ===
-let LIM3=300,ORD3=new Map(),OPEN_UI3=new Map();
+let ORD3=new Map(),OPEN_UI3=new Map(),GPS3=[],TM3=new Map(),WS3=0,WE3=0,SCR_T3=null;
 const _RM3={x:'10',ix:'9',viii:'8',vii:'7',vi:'6',v:'5',iv:'4',iii:'3',ii:'2'};
-function normNumStr3(s){return String(s||'').toLowerCase().replace(/\b(viii|vii|vi|iv|iii|ii|ix|x|v)\b/g,m=>_RM3[m]||m);}
-function normKey3(s){return norm(normNumStr3(s));}
+const RX_RM3=new RegExp('\\b(viii|vii|vi|iv|iii|ii|ix|x|v)\\b','g'),RX_IVX3=new RegExp('[IVX]{2,}');
+const normNumStr3=s=>String(s||'').toLowerCase().replace(RX_RM3,m=>_RM3[m]||m);
+const baseBr3=b=>String(b||'').split(' | ')[0].split(' / ')[0].trim();
+const normKey3=s=>norm(normNumStr3(baseBr3(s)));
+function ak3(it){
+  const f=((it.folder_cat||'')+' '+(it.full_title||'')).toLowerCase();
+  if(f.includes('русификатор'))return 1;
+  if(f.includes('модификац')||f.includes('моды'))return 2;
+  if(f.includes('руководств')||f.includes('патч'))return 3;
+  return 0;
+}
+function makeTr3(g,ix){
+  const tr=document.createElement('tr');
+  tr.className='grp';tr.dataset.gi=ix;tr.style.cursor='pointer';
+  const tot=TM3.get(g.key)||g.items.length,ok=M3+':'+g.key,mlt=tot>1,opn=OPEN3.has(ok);
+  const inh=[...new Set(g.items.flatMap(i=>MRK.item_tags[key3(i)]||[]))],it0=g.items[0],rk0=key3(it0);
+  const mc=g.items.length-g.addCnt,at=g.addCnt>0?' + '+g.addCnt+' доп.':'';
+  const bdg=g.items.length<tot?(mc+' из '+tot+' вар.'+at):(mc+' вар.'+at);
+  const pk0=!mlt&&it0.is_pack?'<span class="pack">СБОРНИК</span>':'';
+  const tMain=mlt?'<div class="gbox"><span class="ico">'+(opn?'▾':'▸')+'</span><b style="color:#fff">'+esc(g.title)+'</b><span class="badge">'+bdg+'</span></div>':'<div class="gbox"><span class="ico">'+(opn?'▾':'▸')+'</span>'+pk0+'<b style="color:#e2e8f0">'+esc(g.title)+'</b></div>';
+  const sq=cleanStm(g.title),rv=REV_M.get(sq)||REV_M.get(normStmK(sq));
+  const rs=isGameCat(g.folders)?'<span data-rq="'+esc(sq)+'" onclick="event.stopPropagation();openStmPop(this.dataset.rq)">'+(rv?fmtRevInline(rv):'')+'</span>':'';
+  const acts='<div style="display:flex;align-items:center;gap:4px;flex-shrink:0">'+rs+actPair3(mlt?g.title:it0.full_title,g.title,'Копировать',g.folders)+'</div>';
+  tr.innerHTML='<td><div style="display:flex;justify-content:space-between;align-items:center;gap:8px">'+tMain+acts+'</div></td><td class="fldr" title="'+esc(g.folders)+'">'+esc(g.folders)+'</td><td>'+stCell3(inh,rk0,mlt,true,g.items.map(key3))+'</td><td class="num">'+((SUM_SZ3&&mc>1)?fmtSz3(g.size_mb):it0.size)+'</td><td class="num s">'+g.seeds+'</td><td class="num dl">'+g.downloads.toLocaleString()+'</td>';
+  setGrpStyle3(tr,opn);
+  let sb=opn?g.items.map(mkSub3):null;
+  if(opn)OPEN_UI3.set(ok,{tr:tr,sb:sb});
+  tr.onclick=()=>{
+    if(OPEN3.has(ok)){
+      OPEN3.delete(ok);OPEN_UI3.delete(ok);setGrpStyle3(tr,false);
+      if(sb)sb.forEach(s=>{s.className='sub';s.style.display='none';});
+    }else{
+      while(OPEN3.size>=3){
+        const fk=[...OPEN3][0];OPEN3.delete(fk);const ou=OPEN_UI3.get(fk);
+        if(ou){setGrpStyle3(ou.tr,false);if(ou.sb)ou.sb.forEach(s=>{s.className='sub';s.style.display='none';});OPEN_UI3.delete(fk);}
+      }
+      OPEN3.add(ok);setGrpStyle3(tr,true);
+      if(!sb){sb=g.items.map(mkSub3);sb.slice().reverse().forEach(sr=>tr.after(sr));}
+      else sb.forEach(s=>{s.className='sub open';s.style.display='table-row';});
+      OPEN_UI3.set(ok,{tr:tr,sb:sb});
+    }
+  };
+  return {tr:tr,sb:sb};
+}
+function paintWin3(s,e,keepPos){
+  const tb=document.getElementById('tb3');
+  if(!tb)return;
+  let ai=-1,at=0;
+  if(keepPos){
+    for(const r of tb.querySelectorAll('tr.grp')){
+      const rc=r.getBoundingClientRect();
+      if(rc.bottom>80){ai=Number(r.dataset.gi);at=rc.top;break;}
+    }
+  }
+  WS3=Math.max(0,s);WE3=Math.min(GPS3.length,e);OPEN_UI3.clear();
+  const fg=document.createDocumentFragment();
+  if(WS3>0){
+    const topR=document.createElement('tr');
+    topR.innerHTML='<td colspan="6" style="text-align:center;padding:7px;background:#1a222d;color:#63b3ed;font-size:12px;border-bottom:1px solid #2d3748;cursor:pointer">▲ Сверху осталось: <b>'+WS3.toLocaleString()+'</b> веток (подгружается при прокрутке вверх или нажмите сюда)</td>';
+    topR.onclick=()=>{const ns=Math.max(0,WS3-100);paintWin3(ns,Math.min(GPS3.length,ns+480),true);};
+    fg.appendChild(topR);
+  }
+  for(let i=WS3;i<WE3;i++){
+    const o=makeTr3(GPS3[i],i);
+    fg.appendChild(o.tr);
+    if(o.sb)o.sb.forEach(sr=>fg.appendChild(sr));
+  }
+  const leftDn=GPS3.length-WE3;
+  if(leftDn>0){
+    const botR=document.createElement('tr');
+    botR.innerHTML='<td colspan="6" style="text-align:center;padding:7px;background:#1a222d;color:#63b3ed;font-size:12px;border-top:1px solid #2d3748;cursor:pointer">↓ Показано <b>'+(WS3+1).toLocaleString()+'–'+WE3.toLocaleString()+'</b> из '+GPS3.length.toLocaleString()+' • Внизу осталось: <b>'+leftDn.toLocaleString()+'</b> веток</td>';
+    botR.onclick=()=>{const ne=Math.min(GPS3.length,WE3+100);paintWin3(Math.max(0,ne-480),ne,true);};
+    fg.appendChild(botR);
+  }
+  tb.innerHTML='';tb.appendChild(fg);
+  if(keepPos&&ai>=WS3&&ai<WE3){
+    const nr=tb.querySelector('tr.grp[data-gi="'+ai+'"]');
+    if(nr)window.scrollBy(0,nr.getBoundingClientRect().top-at);
+  }
+  schedRevVis();
+}
+function checkScroll3(now){
+  const v3=document.getElementById('v3'),tb=document.getElementById('tb3');
+  if(!v3||v3.style.display==='none'||!tb||!GPS3.length||OPEN3.size)return;
+  if(!now){if(!SCR_T3)SCR_T3=setTimeout(()=>{SCR_T3=null;checkScroll3(true);},90);return;}
+  let vi=-1;
+  for(const r of tb.querySelectorAll('tr.grp')){
+    if(r.getBoundingClientRect().bottom>120){vi=Number(r.dataset.gi);break;}
+  }
+  if(vi<0)return;
+  if(WE3<GPS3.length&&WE3-vi<130){
+    const ne=Math.min(GPS3.length,WE3+100);
+    paintWin3(Math.max(0,ne-480),ne,true);
+  }else if(WS3>0&&vi-WS3<130){
+    const ns=Math.max(0,WS3-100);
+    paintWin3(ns,Math.min(GPS3.length,ns+480),true);
+  }
+}
 function render3(rst){
-  if(rst){LIM3=300;ORD3.clear();OPEN3.clear();}
-  OPEN_UI3.clear();
+  if(rst){ORD3.clear();OPEN3.clear();WS3=0;WE3=300;}
   const $3=id=>document.getElementById(id),sy=rst?0:window.scrollY,hSet=new Set(MRK.hidden);
   const qw=normNumStr3($3('q3').value).split(' ').filter(Boolean);
-  let cS=0,cH=0,cT=0;const tM=new Map();
-  RAW.forEach(x=>{const bs=(x.branches&&x.branches.length)?x.branches:[x.name];bs.forEach(b=>{const k=normKey3(b);if(k)tM.set(k,(tM.get(k)||0)+1);});});
+  let cS=0,cH=0,cT=0;TM3=new Map();
+  RAW.forEach(x=>{
+    const bs=(x.branches&&x.branches.length)?x.branches:[x.name];
+    const seenK=new Set();
+    bs.forEach(b=>{const k=normKey3(b);if(k&&!seenK.has(k)){seenK.add(k);TM3.set(k,(TM3.get(k)||0)+1);}});
+  });
   const flt=RAW.filter(x=>{
     const k=key3(x),isH=hSet.has(k),hasT=(MRK.item_tags[k]||[]).length>0;
     if(isH)cH++;else cS++;
@@ -302,70 +386,43 @@ function render3(rst){
   });
   $3('c3_show').textContent=cS;$3('c3_hid').textContent=cH;$3('c3_tag').textContent=cT;
   const sk=$3('s3').value,isStm=sk.startsWith('stm_');
-  const iCmp=(a,b)=>(addonKind3(a)-addonKind3(b))||(sk==='name'?(a.title||a.full_title).localeCompare(b.title||b.full_title):(isStm?(b.seeds-a.seeds):(b[sk]-a[sk])));
+  const iCmp=(a,b)=>(ak3(a)-ak3(b))||(sk==='name'?(a.title||a.full_title).localeCompare(b.title||b.full_title):(isStm?(b.seeds-a.seeds):(b[sk]-a[sk])));
   const map=new Map();
-  flt.forEach(x=>{const bs=(x.branches&&x.branches.length)?x.branches:[x.name];bs.forEach(b=>{const k=normKey3(b);if(k){if(!map.has(k))map.set(k,{key:k,title:b,items:[]});const g=map.get(k);if(!addonKind3(x)&&/[IVX]{2,}/.test(b))g.title=b;g.items.push(x);}});});
-  const gps=[...map.values()].map(g=>{
+  flt.forEach(x=>{
+    const bs=(x.branches&&x.branches.length)?x.branches:[x.name];
+    const seenK=new Set();
+    bs.forEach(b=>{
+      const bt=baseBr3(b),k=normKey3(bt);
+      if(k&&!seenK.has(k)){
+        seenK.add(k);
+        if(!map.has(k))map.set(k,{key:k,title:bt,items:[]});
+        const g=map.get(k);
+        if(!ak3(x)&&RX_IVX3.test(bt))g.title=bt;
+        g.items.push(x);
+      }
+    });
+  });
+  GPS3=[...map.values()].map(g=>{
     g.items.sort(iCmp);
-    const mainIts=g.items.filter(i=>!addonKind3(i)),baseIts=mainIts.length?mainIts:g.items;
-    g.seeds=SUM_ALL3?baseIts.reduce((s,i)=>s+i.seeds,0):Math.max(...baseIts.map(i=>i.seeds));
-    g.downloads=baseIts.reduce((s,i)=>s+i.downloads,0);
-    g.size_mb=SUM_ALL3?baseIts.reduce((s,i)=>s+i.size_mb,0):Math.max(...baseIts.map(i=>i.size_mb));
-    g.folders=[...new Set(baseIts.map(i=>i.folder_cat))].join(', ');
-    g.addCnt=g.items.length-mainIts.length;
-    const st=getStmStat3(g.title,g.folders);g.stm_pct=st[0];g.stm_cnt=st[1];return g;
+    const mi=g.items.filter(i=>!ak3(i)),bi=mi.length?mi:g.items;
+    g.seeds=SUM_SD3?bi.reduce((s,i)=>s+i.seeds,0):Math.max(...bi.map(i=>i.seeds));
+    g.downloads=SUM_DL3?bi.reduce((s,i)=>s+i.downloads,0):(bi[0]?.downloads||0);
+    g.size_mb=SUM_SZ3?bi.reduce((s,i)=>s+i.size_mb,0):Math.max(...bi.map(i=>i.size_mb));
+    g.folders=[...new Set(bi.map(i=>i.folder_cat))].join(', ');
+    g.addCnt=g.items.length-mi.length;
+    const st=getStmStat3(g.title,g.folders);g.stm_pct=st[0];g.stm_cnt=st[1];
+    return g;
   });
   const gCmp=(a,b)=>{
     if(sk==='stm_pct')return (b.stm_pct-a.stm_pct)||(b.stm_cnt-a.stm_cnt)||(b.seeds-a.seeds);
     if(sk==='stm_cnt')return (b.stm_cnt-a.stm_cnt)||(b.stm_pct-a.stm_pct)||(b.seeds-a.seeds);
     return iCmp(a,b);
   };
-  if(!ORD3.size){gps.sort(gCmp);gps.forEach((g,i)=>ORD3.set(g.key,i));}
-  else{gps.sort((a,b)=>(ORD3.has(a.key)?ORD3.get(a.key):999999)-(ORD3.has(b.key)?ORD3.get(b.key):999999));}
-  $3('st3').textContent='Веток: '+gps.length+' (сборок: '+flt.length+')';
-  const tb=$3('tb3');tb.innerHTML='';
-  const shw=gps.slice(0,LIM3);
-  shw.forEach(g=>{
-    const tr=document.createElement('tr');tr.className='grp';tr.style.cursor='pointer';
-    const tot=tM.get(g.key)||g.items.length,ok=M3+':'+g.key,mlt=tot>1,opn=OPEN3.has(ok);
-    const inh=[...new Set(g.items.flatMap(i=>MRK.item_tags[key3(i)]||[]))],it0=g.items[0],rk0=key3(it0);
-    const mainCnt=g.items.length-g.addCnt,addTxt=g.addCnt>0?' + '+g.addCnt+' доп.':'';
-    const bdg=g.items.length<tot?(mainCnt+' из '+tot+' вар.'+addTxt):(mainCnt+' вар.'+addTxt);
-    const pk0=!mlt&&it0.is_pack?'<span class="pack">СБОРНИК</span>':'';
-    const tMain=mlt?'<div class="gbox"><span class="ico">'+(opn?'▾':'▸')+'</span><b style="color:#fff">'+esc(g.title)+'</b><span class="badge">'+bdg+'</span></div>':'<div class="gbox"><span class="ico">'+(opn?'▾':'▸')+'</span>'+pk0+'<b style="color:#e2e8f0">'+esc(g.title)+'</b></div>';
-    const sq=cleanStm(g.title),rvObj=REV_M.get(sq)||REV_M.get(normStmK(sq));
-    const rvSlot=isGameCat(g.folders)?'<span data-rq="'+esc(sq)+'" onclick="event.stopPropagation();openStmPop(this.dataset.rq)">'+(rvObj?fmtRevInline(rvObj):'')+'</span>':'';
-    const acts='<div style="display:flex;align-items:flex-start;gap:4px;flex-shrink:0">'+rvSlot+actPair3(mlt?g.title:it0.full_title,g.title,'Копировать',g.folders)+'</div>';
-    const szTxt=(SUM_ALL3&&mainCnt>1)?fmtSz3(g.size_mb):it0.size;
-    tr.innerHTML='<td><div style="display:flex;justify-content:space-between;align-items:center;gap:8px">'+tMain+acts+'</div></td><td class="fldr" title="'+esc(g.folders)+'">'+esc(g.folders)+'</td><td>'+stCell3(inh,rk0,mlt,true,g.items.map(key3))+'</td><td class="num">'+szTxt+'</td><td class="num s">'+g.seeds+'</td><td class="num dl">'+g.downloads.toLocaleString()+'</td><td>'+(mlt?'':mkBtns(it0))+'</td>';
-    setGrpStyle3(tr,opn);
-    tb.appendChild(tr);
-    let sb=opn?g.items.map(mkSub3):null;
-    if(sb)sb.forEach(sr=>tb.appendChild(sr));
-    if(opn)OPEN_UI3.set(ok,{tr:tr,sb:sb});
-    tr.onclick=()=>{
-      if(OPEN3.has(ok)){
-        OPEN3.delete(ok);OPEN_UI3.delete(ok);setGrpStyle3(tr,false);
-        if(sb)sb.forEach(s=>{s.className='sub';s.style.display='none';});
-      }else{
-        while(OPEN3.size>=3){
-          const fk=[...OPEN3][0];OPEN3.delete(fk);const ou=OPEN_UI3.get(fk);
-          if(ou){setGrpStyle3(ou.tr,false);if(ou.sb)ou.sb.forEach(s=>{s.className='sub';s.style.display='none';});OPEN_UI3.delete(fk);}
-        }
-        OPEN3.add(ok);setGrpStyle3(tr,true);
-        if(!sb){sb=g.items.map(mkSub3);sb.slice().reverse().forEach(sr=>tr.after(sr));}
-        else sb.forEach(s=>{s.className='sub open';s.style.display='table-row';});
-        OPEN_UI3.set(ok,{tr:tr,sb:sb});
-      }
-    };
-  });
-  if(gps.length>shw.length){
-    const mr=document.createElement('tr');
-    mr.innerHTML='<td colspan="7" style="text-align:center;padding:8px;background:#181c22;color:#8ab4f8;cursor:pointer">↓ Показать ещё +300 (осталось '+(gps.length-shw.length)+')</td>';
-    mr.onclick=()=>{LIM3+=300;render3(false);};
-    tb.appendChild(mr);
-  }
-  window.scrollTo(0,sy);schedRevVis();
+  if(!ORD3.size){GPS3.sort(gCmp);GPS3.forEach((g,i)=>ORD3.set(g.key,i));}
+  else{GPS3.sort((a,b)=>(ORD3.has(a.key)?ORD3.get(a.key):999999)-(ORD3.has(b.key)?ORD3.get(b.key):999999));}
+  $3('st3').textContent='Веток: '+GPS3.length+' (сборок: '+flt.length+')';
+  paintWin3(WS3,Math.max(WS3+300,WE3),false);
+  if(rst)window.scrollTo(0,0);else window.scrollTo(0,sy);
 }
 // === END BLOCK: render ===
 """

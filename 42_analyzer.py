@@ -1,14 +1,7 @@
-# BUILD: v2.44-sample-rus-mods-sql | DATE: 2026-12-05 23:58
+# BUILD: v2.96-inspect-3-parser-branches | DATE: 2026-12-06 10:28
 # ENCODING: UTF-8 (no BOM)
-# CODE: (analyzer_42_v244_samples_rus_and_mods_titles_from_sqlite_u8) — Queries SQLite for exact category names and sample titles of Русификаторы and Моды
-import glob, os, sqlite3
+# CODE: (analyzer_42_v296_inspects_3_parser_branches_u8) — Prints 3_parser.py to see how title branches are split on '/' vs '|'
+import os
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-dbs = glob.glob(os.path.join(glob.escape(os.path.join(BASE, 'local_data', 'xml')), '*.db'))
-con = sqlite3.connect(max(dbs, key=os.path.getmtime))
-cats = [r[0] for r in con.execute("SELECT DISTINCT cat FROM torrents WHERE cat LIKE '%Русификатор%' OR cat LIKE '%Моды%'").fetchall()]
-print("Категории:", cats)
-for c in cats[:3]:
-    print(f"\n--- {c} ---")
-    for (t,) in con.execute("SELECT title FROM torrents WHERE cat=? LIMIT 6", (c,)).fetchall():
-        print(" ", t)
+print(open(os.path.join(BASE, '3_parser.py'), encoding='utf-8').read()[:2600])

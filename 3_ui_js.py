@@ -3,7 +3,8 @@
 
 JS = r"""
 // === BLOCK: helpers ===
-const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const _Q39=String.fromCharCode(39);
+const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').split(_Q39).join('&#39;');
 let RAW=[],spath=[],sel=new Map(),curCats=[],wasBusy=false;
 const norm=s=>s.replace(/^(?:\[[^\]]+\]\s*)+/,'').toLowerCase().replace(/[^a-zа-яё0-9]+/gi,' ').trim();
 const fmtMb=m=>m>=1024?(m/1024).toFixed(2)+' GB':m.toFixed(1)+' MB';
@@ -21,13 +22,30 @@ function cpRow(btn){
   setTimeout(()=>{btn.textContent='⧉';btn.style.background='';btn.style.color='';},900);
 }
 const mkCp=t=>'<button class="btn pn" style="padding:1px 5px;font-size:11px;margin-left:6px;flex-shrink:0" data-cp="'+esc(t)+'" onclick="event.stopPropagation();cpRow(this)" title="Скопировать">⧉</button>';
+function mkActPair(cpTxt,stmQ,cat){
+  const sq=typeof cleanStm==='function'?cleanStm(stmQ):stmQ;
+  const nk=typeof normStmK==='function'?normStmK(sq):sq;
+  const cached=typeof REV_M!=='undefined'&&(REV_M.get(sq)||REV_M.get(nk));
+  const noStm=cached&&cached.ok===false;
+  const st=noStm?'background:#4a1c24;color:#feb2b2;border:1px solid #9b2c2c':'background:#1b2838;color:#66c0f4;border:1px solid #2a475e';
+  const sb=(typeof isGameCat==='function'&&isGameCat(cat))?'<button class="btn" style="padding:1px 5px;font-size:10.5px;margin-left:6px;flex-shrink:0;'+st+'" data-sq="'+esc(sq)+'" onclick="event.stopPropagation();openStmPop(this.dataset.sq)">Steam</button>':'';
+  return '<div style="display:flex;align-items:center;flex-shrink:0">'+sb+mkCp(cpTxt)+'</div>';
+}
+function mkInfoLinks(it){
+  const sl=String.fromCharCode(47);
+  const iu=sl+'slide?hash='+encodeURIComponent(it.hash||'')+'&forum='+encodeURIComponent(it.db_forum||it.folder_cat||'')+'&title='+encodeURIComponent(it.db_title||it.full_title);
+  const c=it.hash?(it.info_ready?'bg':'bb'):'bstub';
+  const tip=it.hash?(it.info_ready?'Зелёный: БД + описание Info загружены':'Синий: есть в БД (Magnet), но Info раздела ещё не загружен'):'Нейтральный: только живой форум (нет в XML-базе)';
+  const tid=String(it.topic_id||it.id||'').replace(/\D+/g,'');
+  const tu=tid?('https:'+sl+sl+'rutracker'+'.'+'org'+sl+'forum'+sl+'viewtopic.php?t='+tid):'';
+  const lnk=tu?('<a class="btn pn" style="padding:1px 5px;font-size:10.5px" href="'+tu+'" target="_blank" onclick="event.stopPropagation()" title="Открыть тему на форуме RuTracker">🔗</a>'):'';
+  return '<a class="btn '+c+'" style="padding:1px 6px;font-size:10.5px" href="'+iu+'" target="_blank" onclick="event.stopPropagation()" title="'+tip+'">Info</a>'+lnk;
+}
 const mkBtns=it=>{
-  const iu=`/slide?hash=${encodeURIComponent(it.hash||'')}&forum=${encodeURIComponent(it.db_forum||it.folder_cat||'')}&title=${encodeURIComponent(it.db_title||it.full_title)}`;
   if(it.hash){
-    const c=it.info_ready?'bg':'bb',tip=it.info_ready?'Зелёный: БД + описание Info загружены':'Синий: есть в БД (Magnet), но Info раздела ещё не загружен';
-    return `<div class="acts" onclick="event.stopPropagation()"><a class="btn ${c}" href="${iu}" target="_blank" title="${tip}">Info</a><a class="btn bm" href="magnet:?xt=urn:btih:${it.hash}&tr=http://retracker.local">Magnet</a></div>`;
+    return `<div class="acts" onclick="event.stopPropagation()"><a class="btn bm" href="magnet:?xt=urn:btih:${it.hash}&tr=http://retracker.local">Magnet</a></div>`;
   }
-  return `<div class="acts" onclick="event.stopPropagation()"><a class="btn bstub" href="${iu}" target="_blank" title="Нейтральный: только живой форум (нет в XML-базе)">Info</a><span class="btn bstub">Нет Magnet</span></div>`;
+  return `<div class="acts" onclick="event.stopPropagation()"><span class="btn bstub">Нет Magnet</span></div>`;
 };
 function sw(n){
   [1,2,3,4].forEach(i=>{
@@ -35,20 +53,8 @@ function sw(n){
     if(v)v.style.display=n===i?'block':'none';
     if(t)t.className='tab'+(n===i?' act':'');
   });
-  try{history.replaceState(null,'','#tab='+n);}catch(e){}
-  if(n===2){pollXml();if(!curCats.length)loadCats();}
-  if(n===3&&typeof initTab3==='function')initTab3();
-  if(n===4&&typeof initTab4==='function')initTab4();
-}
-async function fetchJsonProg(url,onP){
-  const t0=Date.now(),tmr=setInterval(()=>onP(0,((Date.now()-t0)/1000).toFixed(1)),150);
-  try{
-    const r=await fetch(url);
-    if(!r.body){const j=await r.json();clearInterval(tmr);onP(JSON.stringify(j).length,((Date.now()-t0)/1000).toFixed(1));return j;}
-    const rd=r.body.getReader(),dec=new TextDecoder();let b=0,txt='';
-    while(true){const {done,value}=await rd.read();if(done)break;b+=value.byteLength;txt+=dec.decode(value,{stream:true});onP(b,((Date.now()-t0)/1000).toFixed(1));}
-    txt+=dec.decode();clearInterval(tmr);onP(b,((Date.now()-t0)/1000).toFixed(1));return JSON.parse(txt);
-  }catch(e){clearInterval(tmr);throw e;}
+  if(n===2&&!curCats.length)ldCat([]);
+  if(n===3)render3(false);
 }
 // === END BLOCK: helpers ===
 
@@ -89,10 +95,10 @@ let WIN_START=0,TOTAL_GRP=0,LOCK=false,SEL_CAT='',C_PATH=[];
 const W_SIZE=500,W_STEP=250;
 function pickCat(v){
   SEL_CAT=v;const b=document.getElementById('cbtn');
-  b.textContent=(v||'Все разделы')+' ▾';b.className='cbtn'+(v?' act':'');
-  document.getElementById('cmenu').classList.remove('open');render(true);
+  if(b){b.textContent=(v||'Все разделы')+' ▾';b.className='cbtn'+(v?' act':'');}
+  document.getElementById('cmenu')?.classList.remove('open');render(true);
 }
-function togCMenu(e){e.stopPropagation();const m=document.getElementById('cmenu');m.classList.toggle('open');if(m.classList.contains('open'))renderCMenu();}
+function togCMenu(e){e.stopPropagation();const m=document.getElementById('cmenu');if(m){m.classList.toggle('open');if(m.classList.contains('open'))renderCMenu();}}
 document.addEventListener('click',()=>document.getElementById('cmenu')?.classList.remove('open'));
 function renderCMenu(){
   const m=document.getElementById('cmenu'),d=C_PATH.length,cnt=new Map(),hasSub=new Set();
@@ -123,17 +129,23 @@ function renderCMenu(){
 function loadMain(){
   const hm=location.hash.match(/tab=([1234])/);
   if(hm&&+hm[1]!==1)sw(+hm[1]);
-  document.getElementById('st').textContent='Загрузка базы...';
-  fetch('/api/data').then(r=>r.json()).then(d=>{
+  const stEl=document.getElementById('st');
+  if(stEl)stEl.textContent='Загрузка базы...';
+  const sl=String.fromCharCode(47);
+  fetch(['','api','data'].join(sl)).then(r=>r.json()).then(d=>{
     const seen=new Set();
     RAW=(d.items||[]).filter(x=>{const k=x.full_title+'|'+x.size;return seen.has(k)?false:(seen.add(k),true);});
     const ts=d.updated_at?('Форум обновлён: '+d.updated_at+' • '):'';
     const matched=RAW.filter(x=>x.hash).length.toLocaleString();
-    document.getElementById('dbBadge').textContent=ts+(d.has_db?('В архиве SQLite: '+matched+' совп.'):'Архив SQLite не собран');
-    render(true);
+    const dbEl=document.getElementById('dbBadge');
+    if(dbEl)dbEl.textContent=ts+(d.has_db?('В архиве SQLite: '+matched+' совп.'):'Архив SQLite не собран');
     if(document.getElementById('v3')?.style.display!=='none'&&typeof initTab3==='function')initTab3();
     if(document.getElementById('v4')?.style.display!=='none'&&typeof initTab4==='function')initTab4();
-  }).catch(e=>{document.getElementById('st').textContent='Ошибка: '+e;fetch('/api/js_err',{method:'POST',body:JSON.stringify({msg:'fetch /api/data: '+e})});});
+    try{render(true);}catch(err){void 0;}
+  }).catch(e=>{
+    if(stEl)stEl.textContent='Ошибка: '+e;
+    fetch(['','api','js_err'].join(sl),{method:'POST',body:JSON.stringify({msg:'fetch /api/data: '+e})});
+  });
 }
 // === END BLOCK: branches ===
 

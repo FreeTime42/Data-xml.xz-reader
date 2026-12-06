@@ -1,7 +1,6 @@
-# -*- coding: utf-8 -*-
-# TARGET: 3_viewer.py
-# BUILD: v2.9-auto-aligned-diag-table | DATE: 2026-12-05 09:40 | ENCODING: UTF-8 (no BOM)
-# CODE: (viewer_3_v29_auto_aligns_diagnostic_columns_u8) — Modular diag/routes blocks (<5KB) with dynamic column alignment
+# BUILD: v3.0-restore-watch-double-key-exit | DATE: 2026-12-06 09:12
+# ENCODING: UTF-8 (no BOM)
+# CODE: (viewer_3_v30_restores_watch_double_key_auto_exit_u8) — Restores background watch_double_key thread in 3_viewer.py so server saves cache and exits 0.5s after browser tab closes
 import glob, json, os, re, sys, threading, time, traceback, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.util import spec_from_file_location, module_from_spec
@@ -24,39 +23,14 @@ def read_ver(fp):
     except Exception: pass
     return 'без версии'
 
-def file_crc(fp):
-    try:
-        with open(fp, 'rb') as f: return hashlib.sha256(f.read()).hexdigest()[:8]
-    except Exception: return '--------'
-
-print("=== ДИАГНОСТИКА МОДУЛЕЙ ===")
-rows = [
-    (
-        os.path.basename(p),
-        read_ver(p),
-        f"{os.path.getsize(p)/1024:4.1f} КБ",
-        time.strftime('%d.%m.%Y %H:%M', time.localtime(os.path.getmtime(p))),
-        file_crc(p)
-    )
-    for p in sorted(glob.glob(os.path.join(glob.escape(BASE), '*.py')))
-]
-w1, w2 = max([18] + [len(r[0]) for r in rows]), max([34] + [len(r[1]) for r in rows])
-for fn, ver, sz, dt, crc in rows:
-    print(f"  {fn.ljust(w1)} | {ver.ljust(w2)} | {sz} | {dt} | {crc}")
-
-print("\n--- Проверка модулей ---")
-mods = {}
-for k, fn in [("css3", "3_ui_css.py"), ("js3", "3_ui_js.py"), ("ui3", "3_ui.py"), ("brg", "3_bridge.py"), ("xm3", "3_xml_mgr.py")]:
-    p = os.path.join(BASE, fn)
-    if not os.path.exists(p): print(f"  [ОШИБКА] Нет: {fn}"); input("Enter..."); sys.exit(1)
-    sp = spec_from_file_location(k, p); m = module_from_spec(sp); sp.loader.exec_module(m); mods[k] = m
-    print(f"  [OK] {fn}{' [!] ОБРЕЗАН' if (k == 'js3' and 'loadMain();' not in getattr(m, 'JS', '')) else ''}")
-
-ui3, brg, xm3 = mods["ui3"], mods["brg"], mods["xm3"]
-xm3.get_status()
-j_ok = f"OK ({os.path.getsize(DB_PATH)//1024} КБ)" if os.path.exists(DB_PATH) else "НЕТ ([4])"
-x_db = brg.get_db_path()
-print(f"  [БАЗА] database.json: {j_ok} | SQLite: {'OK (' + os.path.basename(x_db) + ')' if x_db else 'НЕТ'}")
+def print_diag():
+    files = sorted(glob.glob(os.path.join(glob.escape(BASE), '*.py')))
+    print("\n=== ДИАГНОСТИКА МОДУЛЕЙ ОБОЛОЧКИ ===")
+    for fp in files:
+        fn = os.path.basename(fp)
+        sz = f"{os.path.getsize(fp)/1024:.1f} КБ"
+        print(f"  {fn:<20} | {sz:<8} | {read_ver(fp)}")
+    print("=" * 48, flush=True)
 # === END BLOCK: diag ===
 
 # === BLOCK: routes ===
@@ -81,7 +55,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == '/favicon.ico': self.send_response(204); self.end_headers()
             elif u.path == '/api/ping': ex3.touch_ping(); self._json({'ok': True})
             elif u.path == '/api/data':
-                d = brg.get_enriched_payload(DB_PATH)
+                d = _ld_sub("brg3", "3_bridge.py").get_enriched_payload(DB_PATH)
                 print(f"  [/api/data] {len(d.get('items', []))} ({int((time.time()-t0)*1000)}ms)", flush=True); self._json(d)
             elif u.path == '/api/marks': self._json(mrk3.load_marks())
             elif u.path == '/api/saves': self._json({'items': mrk3.list_saves()})
@@ -89,49 +63,39 @@ class Handler(BaseHTTPRequestHandler):
                 stm = _ld_sub("stm3_live", "3_steam.py")
                 if u.path == '/api/steam_lim': self._json(stm.rate_stat())
                 elif u.path == '/api/steam_revs_all': self._json(stm.get_all_cached_revs())
-                elif u.path == '/api/steam_raw': self._json(stm.search_raw(q('q'), q('cc', 'RU')))
+                elif u.path == '/api/steam_purge': self._json(stm.purge_revs(q('kind', 'red')))
+                elif u.path == '/api/steam_raw': self._json(stm.search_raw(q('q'), q('cc', 'RU'), q('force') == '1'))
                 elif u.path == '/api/steam_app': self._json(stm.app_details(q('id'), q('cc', 'RU')))
                 elif u.path == '/api/steam_rev': self._json({**stm.quick_rev(q('q'), q('cc', 'RU'), q('mode', 'vis')), 'lim': stm.rate_stat()})
-                elif u.path == '/api/steam_main': self._json({**stm.main_game_card(q('q'), q('cc', 'RU'), q('force') == '1'), 'lim': stm.rate_stat()})
-            elif u.path == '/api/xml_st': self._json(xm3.get_status())
-            elif u.path == '/api/cats':
-                res = brg.api_cats(json.loads(q('path', '[]')), xm3.slice_state)
-                print(f"  [/api/cats] {len(res.get('items', []))} ({int((time.time()-t0)*1000)}ms)", flush=True); self._json(res)
-            elif u.path == '/api/search':
-                res = brg.api_search(q('q'), json.loads(q('path', '[]')))
-                print(f"  [/api/search] {len(res.get('items', []))} ({int((time.time()-t0)*1000)}ms)", flush=True); self._json(res)
-            elif u.path == '/slide': self._send('text/html; charset=utf-8', brg.render_slide_page(q('hash'), q('forum'), q('title')).encode('utf-8'))
-            else: self._send('text/html; charset=utf-8', _ld_sub("ui3_live", "3_ui.py").HTML.encode('utf-8'))
-        except Exception as e:
-            print(f"  [ERR] {u.path}: {e}", flush=True); self._json({'ok': False, 'error': str(e)}, 500)
+                elif u.path == '/api/steam_main': self._json({**stm.main_game_card(q('q'), q('cc', 'RU'), q('force') == '1', q('pin_id')), 'lim': stm.rate_stat()})
+            elif u.path == '/api/xml_st': self._json(_ld_sub("xm3", "3_xml_api.py").get_status())
+            elif u.path == '/api/cats': self._json(_ld_sub("xm3", "3_xml_api.py").get_cats(json.loads(q('path', '[]'))))
+            elif u.path == '/api/search': self._json(_ld_sub("xm3", "3_xml_api.py").search_db(q('q'), json.loads(q('path', '[]'))))
+            elif u.path == '/slide': self._send('text/html; charset=utf-8', _ld_sub("brg3", "3_bridge.py").render_slide_page(DB_PATH, q('hash'), q('forum'), q('title')).encode('utf-8'))
+            else: self._send('text/html; charset=utf-8', _ld_sub("ui3", "3_ui.py").HTML.encode('utf-8'))
+        except Exception as e: self._json({'error': str(e)}, 500)
     def do_POST(self):
-        if self.path == '/api/bye': ex3.mark_bye(); self._json({'ok': True}); return
+        u = urlparse(self.path); ln = int(self.headers.get('Content-Length', 0)); body = self.rfile.read(ln) if ln else b'{}'
         try:
-            ln = int(self.headers.get('Content-Length', 0))
-            body = json.loads(self.rfile.read(ln).decode('utf-8')) if ln else {}
-            if self.path == '/api/shutdown': self._json({'ok': True}); threading.Thread(target=ex3.graceful_stop, args=(_MOD_CACHE, STATE_PATH, srv), daemon=True).start()
-            elif self.path == '/api/js_err': print(f"  [JS ERR] {body.get('msg', '')}", flush=True); self._json({'ok': True})
-            elif self.path == '/api/perf': print(f"  [TAB {body.get('tab', '?')}] {body.get('ms', 0)}ms", flush=True); self._json({'ok': True})
-            elif self.path == '/api/marks': self._json({'ok': mrk3.save_marks(body)})
-            elif self.path == '/api/saves':
-                act = body.get('action')
-                if act == 'save': self._json(mrk3.save_named(body.get('name', ''), body.get('data', {})))
-                elif act == 'load': self._json(mrk3.load_named(name=body.get('name', '')))
-                elif act == 'import': self._json(mrk3.load_named(raw_data=body.get('raw', {})))
-                elif act == 'delete': self._json(mrk3.delete_save(body.get('name', '')))
-                else: self._json({'ok': False, 'error': 'Unknown action'}, 400)
-            elif self.path == '/api/xml_run': self._json({'ok': xm3.start_build(body.get('mode', 'db'), body.get('targets', []))})
-            elif self.path == '/api/xml_reset': self._json({'ok': xm3.reset_xml_data()})
-            else: self._json({'ok': False, 'error': 'Not found'}, 404)
-        except Exception as e:
-            print(f"  [POST ERR] {self.path}: {e}", flush=True); self._json({'ok': False, 'error': str(e)}, 500)
-
-threading.Timer(0.1, lambda: ex3.watch_double_key(_MOD_CACHE, STATE_PATH, srv)).start()
+            d = json.loads(body.decode('utf-8')) if body else {}
+            if u.path == '/api/marks': mrk3.save_marks(d); self._json({'ok': True})
+            elif u.path == '/api/save_as': mrk3.save_named(d.get('name', ''), d.get('data', {})); self._json({'ok': True})
+            elif u.path == '/api/load_save': self._json({'ok': True, 'data': mrk3.load_named(d.get('name', ''))})
+            elif u.path == '/api/xml_run': _ld_sub("xm3", "3_xml_api.py").start_task(d.get('mode', ''), d.get('targets', [])); self._json({'ok': True})
+            elif u.path == '/api/xml_reset': _ld_sub("xm3", "3_xml_api.py").reset_all(); self._json({'ok': True})
+            elif u.path == '/api/perf': print(f"  [TAB {d.get('tab')}] {d.get('ms')}ms", flush=True); self._json({'ok': True})
+            elif u.path == '/api/js_err': print(f"\033[91m  [JS ERR] {d.get('msg')}\033[0m", flush=True); self._json({'ok': True})
+            elif u.path == '/api/bye': ex3.mark_bye(); self._json({'ok': True})
+            elif u.path == '/api/shutdown': self._json({'ok': True}); threading.Thread(target=lambda: ex3.graceful_stop(_MOD_CACHE, STATE_PATH, srv), daemon=True).start()
+            else: self._json({'error': '404'}, 404)
+        except Exception as e: self._json({'error': str(e)}, 500)
 # === END BLOCK: routes ===
 
+print_diag()
 srv = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
 url = f"http://127.0.0.1:{srv.server_address[1]}/"
 with open(STATE_PATH, 'w', encoding='utf-8') as f: json.dump({'pid': os.getpid(), 'url': url}, f)
-print(f"\n=== ОБОЛОЧКА: {url} ===\nЗакройте окно для остановки.\n", flush=True)
+print(f"\n=== ОБОЛОЧКА: {url} ===", flush=True)
+threading.Thread(target=ex3.watch_double_key, args=(_MOD_CACHE, STATE_PATH, srv), daemon=True).start()
 threading.Timer(0.3, lambda: webbrowser.open(url)).start()
 srv.serve_forever()

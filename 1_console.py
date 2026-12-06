@@ -28,15 +28,14 @@ def get_upd_hist():
         return []
 
 def fmt_upd_and_task(hist):
-    G, R, C, X = '\033[92m', '\033[91m', '\033[96m', '\033[0m'
+    G, R, C, Y, X = '\033[92m', '\033[91m', '\033[96m', '\033[93m', '\033[0m'
     rows = []
     rev_hist = list(reversed((hist or [])[:3]))
     for i, e in enumerate(rev_hist):
         pref = "  Последние обн.    : " if i == 0 else "                    : "
         if e.get('ok'):
-            crc = f" (CRC:{e['crc']})" if e.get('crc') else ""
             lbl = " ".join(str(e.get('lbl', '')).split())
-            rows.append(f"{pref}{G}[OK] {lbl}{crc}{X} | {e.get('ts', '')}")
+            rows.append(f"{pref}{G}[OK] {lbl}{X} | {e.get('ts', '')}")
         else:
             err = " ".join(str(e.get('err') or e.get('lbl', '')).split())[:52]
             rows.append(f"{pref}{R}[ОШИБКА] {err}{X} | {e.get('ts', '')}")
@@ -46,8 +45,8 @@ def fmt_upd_and_task(hist):
     st, nx = cur.get('step', ''), cur.get('next', '')
     if st or nx:
         rows.append("-" * 81)
-        if st: rows.append(f"  {C}Текущая задача    : {st}{X}")
-        if nx: rows.append(f"  {C}Следующий шаг     : {nx}{X}")
+        if st: rows.append(f"  {C}Установлено       : {st}{X}")
+        if nx: rows.append(f"  {Y}Что делать дальше : {nx}{X}")
     return "\n".join(rows)
 
 def db_status_line():
