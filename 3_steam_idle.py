@@ -55,19 +55,19 @@ function updStmGauge(){
   const el=document.getElementById('stmLoad'),pEl=document.getElementById('stm_pop_hp'),tEl=document.getElementById('stm_tbl_hp');
   if(!el&&!pEl&&!tEl)return;
   if(el)mountStmTools();
-  const hp=Math.max(0,185-STM_USED),pct=Math.round((hp/185)*100);
+  const hp=Math.round(Math.max(15,200-STM_USED)),pct=Math.round(((hp-15)/185)*100);
   let bc='#2f855a';
   if(STM_POP_ACT>0)bc='#2b6cb0';
   else if(hp<=20)bc='#9b2c2c';
   else if(hp<=65)bc='#c05621';
-  const reg=hp<185?' <span style="color:#9ae6b4;font-size:10px">(+0.6/с)</span>':'';
-  const barHtml='<span style="position:absolute;left:0;top:0;bottom:0;width:'+pct+'%;background:'+bc+';opacity:.78;transition:width .35s"></span><span style="position:relative;z-index:1;text-shadow:0 1px 2px #000">❤ Steam: '+hp+'/185'+reg+'</span>';
+  const reg=' <span style="color:#9ae6b4;font-size:10px">(+0.6/с)</span>';
+  const barHtml='<span style="position:absolute;left:0;top:0;bottom:0;width:'+pct+'%;background:'+bc+';opacity:.78;transition:width .35s"></span><span style="position:relative;z-index:1;text-shadow:0 1px 2px #000">❤ Steam: '+hp+'/200'+reg+'</span>';
   const baseCss='position:relative;overflow:hidden;background:#141920;color:#fff;border:1px solid #2d3748;border-radius:6px;text-align:center;font-variant-numeric:tabular-nums;user-select:none;flex-shrink:0;display:inline-block;text-transform:none;letter-spacing:0;font-weight:600;';
   if(el){
     el.style.cssText=baseCss+'font-size:11.5px;min-width:170px;padding:3px 7px;cursor:help';
     if(!el.dataset.tip){
       el.dataset.tip='1';
-      el.onmouseenter=()=>{const cur=Math.max(0,185-STM_USED);showStmTip(el,'<b style="color:#68d391">Запас запросов к Steam ('+cur+' из 185)</b><br>Магазин Steam ограничивает число частых обращений, чтобы не блокировать доступ.<br>• <b>Полоска полная:</b> оценки и карточки грузятся свободно.<br>• <b>Полоска снизилась:</b> фон притормаживает и бережёт резерв для ваших кликов, а запас сам восстанавливается (+0.6/с).<br>• <b>Сохранено на диске:</b> '+STM_CACHE+' найденных игр открываются мгновенно и без расхода запаса.');};
+      el.onmouseenter=()=>{const cur=Math.round(Math.max(15,200-STM_USED));showStmTip(el,'<b style="color:#68d391">Запас запросов к Steam ('+cur+' из 200, резерв 15)</b><br>Магазин Steam ограничивает число частых обращений, чтобы не блокировать доступ.<br>• <b>Полоска полная:</b> оценки и карточки грузятся свободно.<br>• <b>Полоска снизилась:</b> фон притормаживает и бережёт резерв для ваших кликов, а запас сам восстанавливается (+0.6/с).<br>• <b>Сохранено на диске:</b> '+STM_CACHE+' найденных игр открываются мгновенно и без расхода запаса.');};
       el.onmouseleave=hideStmTip;
     }
     el.innerHTML=barHtml;
@@ -86,12 +86,12 @@ function syncStmLim(){
   fetch(['','api','steam_lim'].join(sl)).then(r=>r.json()).then(d=>{
     if(d&&d.used!==undefined){
       STM_USED=d.used;
-      if(d.saved!==undefined)STM_CACHE=d.saved;
+      if(d.saved!==undefined){const grown=d.saved>STM_CACHE;STM_CACHE=d.saved;if(grown&&REV_BOOT&&Date.now()-(window._stmLastSync||0)>20000){window._stmLastSync=Date.now();bootCachedRevs();}}
       updStmGauge();
     }
   }).catch(()=>{void 0;});
 }
-setTimeout(syncStmLim,150);setInterval(syncStmLim,5000);
+setTimeout(syncStmLim,150);setInterval(syncStmLim,2500);setInterval(()=>{if(STM_USED>0){STM_USED=Math.max(0,STM_USED-0.616);updStmGauge();}},1000);
 setInterval(()=>{const sl=String.fromCharCode(47);fetch(['','api','ping'].join(sl)).catch(()=>{void 0;});},2000);
 function sendBye(){
   const sl=String.fromCharCode(47),u=['','api','bye'].join(sl);
@@ -113,34 +113,10 @@ function bootCachedRevs(){
     if(s3&&s3.value.startsWith('stm_')&&typeof render3==='function')render3(true);
     else{
       document.querySelectorAll('span[data-rq]').forEach(el=>{const nk=normStmK(el.dataset.rq);if(REV_M.has(nk)){REV_M.set(el.dataset.rq,REV_M.get(nk));el.innerHTML=fmtRevInline(REV_M.get(nk));}});
-      document.querySelectorAll('button[data-sq]').forEach(b=>{const nk=normStmK(b.dataset.sq);if(REV_M.has(nk)){const v=REV_M.get(nk);paintStmBtn(b,v.ok===false,Boolean(v.pinned));}});
+      document.querySelectorAll('button[data-sq]').forEach(b=>{const nk=normStmK(b.dataset.sq);if(REV_M.has(nk)){const v=REV_M.get(nk);paintStmBtn(b,v.ok===false,Boolean(v.pinned),Boolean(v.ok));}});
       schedRevVis();
     }
   }).catch(()=>{REV_BOOT=true;schedRevVis();});
 }
 setTimeout(bootCachedRevs,220);
-let IDLE_Q=[],IDLE_B=false;
-function fillIdlePool(){
-  if(IDLE_Q.length||typeof RAW==='undefined'||!RAW.length)return;
-  const seen=new Set(),top=RAW.filter(x=>isGameCat(x.folder_cat)).slice().sort((a,b)=>((b.seeds||0)-(a.seeds||0))||((b.downloads||0)-(a.downloads||0)));
-  for(let i=0;i<top.length&&IDLE_Q.length<250;i++){const q=cleanStm(top[i].name||top[i].title);if(q&&!seen.has(q)&&!REV_M.has(normStmK(q))){seen.add(q);IDLE_Q.push(q);}}
-}
-async function pumpIdleBg(){
-  if(!REV_BOOT||IDLE_B||document.getElementById('stm_pop_box')||REV_W>0||REV_Q.length>0||STM_USED>=30)return;
-  fillIdlePool();
-  while(IDLE_Q.length&&REV_M.has(normStmK(IDLE_Q[0])))IDLE_Q.shift();
-  if(!IDLE_Q.length)return;
-  IDLE_B=true;
-  const q=IDLE_Q.shift(),cc=localStorage.getItem('rt_steam_cc')||'RU',sl=String.fromCharCode(47);
-  try{
-    const r=await fetch(['','api','steam_rev'].join(sl)+'?q='+encodeURIComponent(q)+'&cc='+encodeURIComponent(cc)+'&mode=idle');
-    if(r.ok){
-      const res=await r.json();
-      if(res.lim&&res.lim.used!==undefined){STM_USED=res.lim.used;if(res.lim.saved!==undefined)STM_CACHE=res.lim.saved;}
-      if(!res.cap)applyRevInline(q,res);
-    }
-  }catch(e){void 0;}
-  IDLE_B=false;updStmGauge();
-}
-setInterval(pumpIdleBg,2600);
 """

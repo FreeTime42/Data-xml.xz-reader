@@ -20,7 +20,7 @@ HTML = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>А�
   <button id="t1" class="tab" onclick="sw(1)">Ветки (живая база)</button>
   <button id="t4" class="tab" onclick="sw(4)">Тест</button>
   <div style="margin-left:auto;display:flex;gap:6px;align-items:center">
-    <span id="stmLoad" class="pill pn" style="background:#141920;color:#fff;border:1px solid #2d3748;min-width:220px;text-align:center">❤ Steam: 185/185</span>
+    <span id="stmLoad" class="pill pn" style="background:#141920;color:#fff;border:1px solid #2d3748;min-width:220px;text-align:center">❤ Steam: 200/200</span>
     <span id="dbBadge" class="pill pn">Загрузка...</span>
   </div>
 </div>

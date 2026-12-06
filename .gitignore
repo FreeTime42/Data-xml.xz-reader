@@ -1,21 +1,14 @@
-# Кэш Python и временные файлы
+# Локальные базы, выгрузки, архивы и личные метки
+local_data/
+*.db
+*.xml.xz
+sys_report.txt
+
+# Кэш Python и системные файлы
 __pycache__/
 *.py[cod]
-*.log
-*.bak
-*.tmp*
-
-# Единая игнорируемая папка со всеми личными базами, выгрузками и резервными копиями
-local_data/
-
-# Защита на случай ручного помещения баз в корень
-*.db
-*.db-shm
-*.db-wal
-*.xml.xz
-*.csv
-*.json
-data/
-textData/
-xml/
-_private/
+*$py.class
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

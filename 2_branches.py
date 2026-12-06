@@ -1,6 +1,6 @@
-# BUILD: v1.7-bind-rus-mods-guides-to-games | DATE: 2026-12-06 00:05
+# BUILD: v1.9-addon-franchise-prefix-matching | DATE: 2026-12-06 21:44
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_2_v17_binds_rus_mods_and_guides_to_parent_game_branch_u8) — Extracts target game title from Русификатор / Мод / Руководство releases without splitting version numbers as packs
+# CODE: (br_2_v19_adds_franchise_prefix_to_addon_subgames_u8) — Attaches parent franchise prefix (e.g. 'Half Life: Opposing Force') when a translation pack lists a base game followed by expansions
 import re
 
 RE_PREFIX = re.compile(r'^(?:[»√*!?#TТ]\s*·\s*|[^A-Za-zА-Яа-яЁё0-9\[(]+)+')
@@ -8,6 +8,7 @@ RE_ED = re.compile(r'\b(?:definitive|enhanced|remastered|redux|goty|complete|gol
 RE_LEAD_TAGS = re.compile(r'^(?:\[[^\]]+\]\s*)+')
 RE_SEP = re.compile(r'\s*(?:\+|,(?!\d{3}\b))\s*')
 RE_ADDON_HEAD = re.compile(r'^(?:Русификатор(?:\s+(?:текста|звука|озвучки|текста\s+и\s+звука))?|Модификация|Мод(?:ы|пак)?|Сборка\s+модов|Руководство|Патч|Дополнение)\b', re.I)
+RE_ADDON_TAIL = re.compile(r'\s+[-–—]\s+(?:Пакет|Русификатор|Озвучка|Перевод|Текст|Звук|Мод|Сборка|Версия|Адаптация|v?\d|от\s)\b', re.I)
 
 def clean_b(s):
     s = RE_ED.sub('', s.split(' / ')[0])
@@ -24,20 +25,33 @@ def get_franchise(p0):
 def _extract_addon_game(clean):
     no_lead = RE_LEAD_TAGS.sub('', clean).strip()
     if not RE_ADDON_HEAD.match(no_lead):
-        return None
+        return []
     m_br = re.search(r'\[([A-Za-z0-9][^\]]{2,70})\]', no_lead)
     if m_br and not re.match(r'^(?:RUS|ENG|P|L|DL|P2P|GOG|Steam|Portable|Repack|Demo|Alpha|Beta|Звук|Текст|Нейросеть|Озвучка)\b', m_br.group(1), re.I):
         g = m_br.group(1).split('/')[0].strip()
-        return clean_b(g) or g
+        res = clean_b(g) or g
+        return [res] if res else []
     rest = RE_ADDON_HEAD.sub('', no_lead).strip(' -—:–')
     rest = re.sub(r'^(?:текста|звука|озвучки|и\s+звука|для|на|к|по)\b\s*', '', rest, flags=re.I).strip()
-    rest = re.split(r'\s*(?:\(|\[|\s-\s|\s–\s)', rest, maxsplit=1)[0].strip()
-    return (clean_b(rest) or rest) if len(rest) >= 2 else None
+    rest = re.split(r'\s*(?:\(|\[)', rest, maxsplit=1)[0].strip()
+    rest = RE_ADDON_TAIL.split(rest, maxsplit=1)[0].strip()
+    if len(rest) < 2:
+        return []
+    raw_parts = [p.strip() for p in RE_SEP.split(rest) if p.strip()]
+    pref = get_franchise(raw_parts[0]) if len(raw_parts) > 1 else ''
+    out = []
+    for i, p in enumerate(raw_parts[:6]):
+        cb = clean_b(p) or p
+        if len(cb) < 2: continue
+        if i > 0 and pref and pref.lower() not in cb.lower() and not re.match(r'^(?:\d+|I{1,3}|IV|V)$', cb):
+            cb = f"{pref}: {cb}"
+        out.append(cb)
+    return out
 
 def extract_branches(raw):
     clean = RE_PREFIX.sub('', raw).strip()
-    if addon_g := _extract_addon_game(clean):
-        return [addon_g], False
+    if addon_gs := _extract_addon_game(clean):
+        return addon_gs, len(addon_gs) > 1
     is_pack = bool(re.search(r'\[(?:Антология|Сборник|Trilogy|Collection)\]', clean, re.I))
     head = RE_LEAD_TAGS.sub('', clean).strip()
     head = re.split(r'\s*(?:\[P\]|\[L\]|\[RUS|\[ENG|\(\d{4})', head, maxsplit=1)[0].strip()

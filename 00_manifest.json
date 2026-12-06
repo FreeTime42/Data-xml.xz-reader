@@ -1,0 +1,515 @@
+{
+  "version": "3.8",
+  "files": {
+    "000_Start_Gemini.py": {
+      "role": "Cold-start bootstrap instructing Gemini to follow the 4-step Cascading Debugging protocol starting from 00_block_versions.json instead of requesting entire files",
+      "blocks": [],
+      "functions": [
+        "name"
+      ]
+    },
+    "000_help.py": {
+      "role": "Protected standalone recovery script: checks all .py files, restores 1_console.py if broken, clears stale server locks, and copies diagnostics",
+      "blocks": [
+        "helpers",
+        "menu"
+      ],
+      "functions": [
+        "check_all"
+      ]
+    },
+    "0_chk_js.py": {
+      "role": "Blocks JS functions >150 lines, warns on >75 lines or >5 curly nesting levels, and checks bracket/quote balance",
+      "blocks": [],
+      "functions": [
+        "_scan_js",
+        "check_code"
+      ]
+    },
+    "0_chk_meta.py": {
+      "role": "Strips string literals before comments when scanning external calls so URLs like http:// never truncate code lines",
+      "blocks": [],
+      "functions": [
+        "check_hash",
+        "check_size",
+        "_extract_funcs",
+        "apply_target"
+      ]
+    },
+    "0_chk_py.py": {
+      "role": "External validator module checking Python syntax before disk write",
+      "blocks": [],
+      "functions": [
+        "check_code"
+      ]
+    },
+    "0_map.py": {
+      "role": "Documents color-coded bottom action line rules and server restart [2] requirement in 0_map.py",
+      "blocks": [],
+      "functions": [
+        "build_manifest",
+        "show_map",
+        "name"
+      ]
+    },
+    "0_upd_io.py": {
+      "role": "Passes GetConsoleWindow() to Win32 OpenClipboard and flushes getwch buffer cleanly on paste",
+      "blocks": [],
+      "functions": [
+        "save_st",
+        "get_clip",
+        "to_clip",
+        "wait_any_exit"
+      ]
+    },
+    "0_update.py": {
+      "role": "Ensures 42_analyzer.py diagnostic output is always copied to clipboard when NEXT is [В ЧАТ] or on errors, and trims 81-char lines to 78",
+      "blocks": [],
+      "functions": [
+        "step_msg",
+        "load_mod",
+        "log_ver_direct",
+        "fmt_action"
+      ]
+    },
+    "1_console.py": {
+      "role": "Restores seamless os.execv process replacement and clears screen before menu",
+      "blocks": [
+        "helpers",
+        "menu"
+      ],
+      "functions": [
+        "_fdate",
+        "_cut80",
+        "get_upd_hist",
+        "fmt_upd_and_task",
+        "db_status_line",
+        "stop_server",
+        "run_py",
+        "run_py",
+        "pause",
+        "read_cmd"
+      ]
+    },
+    "2_branches.py": {
+      "role": "Attaches parent franchise prefix (e.g. 'Half Life: Opposing Force') when a translation pack lists a base game followed by expansions",
+      "blocks": [],
+      "functions": [
+        "clean_b",
+        "get_franchise",
+        "_extract_addon_game",
+        "extract_branches"
+      ]
+    },
+    "2_grab.py": {
+      "role": "Modular skeleton + clip/worker blocks (<3.5KB each) with tab-splitting for breadcrumbs",
+      "blocks": [
+        "clip",
+        "worker"
+      ],
+      "functions": [
+        "get_clip",
+        "clean_fn",
+        "_ld_diff",
+        "is_forum",
+        "folder_st",
+        "save_pg"
+      ]
+    },
+    "2_grab_diff.py": {
+      "role": "Tracks folder_cat per (full_title, size) so topics moved out of Novinki update their forum category instead of being skipped as duplicates",
+      "blocks": [],
+      "functions": [
+        "load_state",
+        "check_page"
+      ]
+    },
+    "2_test_parse.py": {
+      "role": "Modular parser/builder blocks (<5KB), allows 2-char titles, uses with-open",
+      "blocks": [
+        "parser",
+        "builder"
+      ],
+      "functions": [
+        "p_int",
+        "to_mb",
+        "guess_group",
+        "is_author",
+        "parse_file"
+      ]
+    },
+    "3_bridge.py": {
+      "role": "Fixes os.path.getmtime typo and splits file into named blocks",
+      "blocks": [
+        "helpers",
+        "enrich",
+        "slide",
+        "slide_meta",
+        "slide_css",
+        "slide_view",
+        "search"
+      ],
+      "functions": [
+        "get_db_path",
+        "norm_core",
+        "norm_words",
+        "cfn",
+        "arc_path_for",
+        "get_forum_rows",
+        "get_enriched_payload",
+        "linkify",
+        "extract_all_images",
+        "get_live_and_peers",
+        "parse_meta_and_spoilers",
+        "_lookup_db_by_title",
+        "find_arc_info",
+        "_peers_html",
+        "render_slide_page",
+        "api_cats",
+        "api_search"
+      ]
+    },
+    "3_marks.py": {
+      "role": "Stores original tag names in local_data/saves/*.json and falls back to colored stubs only for unnamed or missing tags",
+      "blocks": [],
+      "functions": [
+        "_safe_name",
+        "_normalize",
+        "load_marks",
+        "save_marks",
+        "list_saves",
+        "save_named",
+        "load_named",
+        "delete_save"
+      ]
+    },
+    "3_srv_exit.py": {
+      "role": "Closes server 0.5s after tab unload beacon (POST /api/bye) or double Space/Enter, never killing server when browser freezes background tab",
+      "blocks": [],
+      "functions": [
+        "touch_ping",
+        "mark_bye",
+        "graceful_stop",
+        "watch_double_key"
+      ]
+    },
+    "3_steam.py": {
+      "role": "Filters out DLCs to fetch one main game with Russian/global review summaries and translated user tags",
+      "blocks": [
+        "cache",
+        "api"
+      ],
+      "functions": [
+        "_sd",
+        "flush_all",
+        "_c_get",
+        "_c_set",
+        "rate_stat",
+        "_get_fx",
+        "_get_json",
+        "_tr_ru",
+        "_find_app_cand",
+        "get_all_cached_revs",
+        "purge_revs",
+        "search_raw",
+        "app_details",
+        "quick_rev",
+        "main_game_card",
+        "_build_bg_queue",
+        "_bg_worker_loop",
+        "_ensure_bg_worker"
+      ]
+    },
+    "3_steam_dict.py": {
+      "role": "Extracts is_coming_soon flag from IStoreBrowseService so unreleased Steam games show a clean badge instead of 'Нет отзывов'",
+      "blocks": [],
+      "functions": [
+        "strip_ed",
+        "norm_q",
+        "is_good_match",
+        "pick_main",
+        "tier_ru",
+        "_get_tag_map",
+        "fetch_store_page",
+        "fetch_reviews"
+      ]
+    },
+    "3_steam_idle.py": {
+      "role": "Compacts top bar gauge and Синие/Красные/Зелёные buttons so they never clip on narrow screens",
+      "blocks": [],
+      "functions": [
+        "showStmTip",
+        "hideStmTip",
+        "runStmPurge",
+        "mountStmTools",
+        "updStmGauge",
+        "syncStmLim",
+        "sendBye",
+        "bootCachedRevs"
+      ]
+    },
+    "3_steam_pop.py": {
+      "role": "Splits dual Steam popup (Block 2 left + Block 1 right) into core, left, and right blocks (<4.5KB total)",
+      "blocks": [
+        "core",
+        "left",
+        "right"
+      ],
+      "functions": [
+        "isGameCat",
+        "cleanStm",
+        "normStmK",
+        "paintStmBtn",
+        "applyRevInline",
+        "schedRevVis",
+        "pumpRevQ",
+        "clsStmPop",
+        "togStmPick",
+        "runStmPick",
+        "openStmPop",
+        "gradColor",
+        "fmtRevInline",
+        "popPrice",
+        "popRev",
+        "fixPopImg",
+        "buildPopLeft",
+        "buildPopRight"
+      ]
+    },
+    "3_ui.py": {
+      "role": "Renames tab 4 button and perf telemetry label from Steam to Тест",
+      "blocks": [],
+      "functions": [
+        "_ld"
+      ]
+    },
+    "3_ui_css.py": {
+      "role": "Uses # === BLOCK: markers in 3_ui_css.py so 0_chk_meta.py recognizes all 4 CSS sections",
+      "blocks": [
+        "base",
+        "tabs",
+        "table",
+        "xml_cats"
+      ],
+      "functions": []
+    },
+    "3_ui_js.py": {
+      "role": "Splits col_res from helpers so every block is <4.3KB and adds copy buttons to tab 1",
+      "blocks": [
+        "helpers",
+        "col_res",
+        "branches",
+        "render_tbl",
+        "xml_api"
+      ],
+      "functions": [
+        "esc",
+        "norm",
+        "fmtMb",
+        "getTags",
+        "moveJunkEnd",
+        "cpRow",
+        "mkCp",
+        "mkActPair",
+        "clsInfoPop",
+        "openInfoPop",
+        "mkInfoLinks",
+        "mkBtns",
+        "sw",
+        "initColResize",
+        "isFixed",
+        "minW",
+        "mv",
+        "up",
+        "pickCat",
+        "togCMenu",
+        "renderCMenu",
+        "loadMain",
+        "render",
+        "cmp",
+        "renderTbl",
+        "fetchJsonProg",
+        "updSelCnt",
+        "pollXml",
+        "runXml",
+        "rstXml",
+        "togCat",
+        "selAllCats",
+        "renderCats",
+        "loadCats",
+        "doSearch"
+      ]
+    },
+    "3_ui_tab1.py": {
+      "role": "Fixes select id=\"sort\" expected by 3_ui_js.py while keeping the 32% title column width",
+      "blocks": [],
+      "functions": []
+    },
+    "3_ui_tab2.py": {
+      "role": "Adds vertical margins between panels so status text and section header do not merge",
+      "blocks": [],
+      "functions": []
+    },
+    "3_ui_tab3.py": {
+      "role": "Splits tag_dlg (<2KB) and save_dlg (<2.3KB) into independent blocks",
+      "blocks": [
+        "html",
+        "tags",
+        "tag_dlg",
+        "save_dlg",
+        "helpers_tbl",
+        "helpers_tbl_actions",
+        "helpers_tbl_status",
+        "render"
+      ],
+      "functions": [
+        "fmtTag3",
+        "fmtSz3",
+        "getStmStat3",
+        "paintSumBtn3",
+        "togSumCol3",
+        "passStmFlt3",
+        "togStmOnly3",
+        "initTab3",
+        "saveMarks3",
+        "setM3",
+        "renderTagBar3",
+        "togHide3",
+        "unhideGrp3",
+        "togItemTag3",
+        "badgesHtml3",
+        "mkBox3",
+        "closeOut",
+        "openTagPop3",
+        "renderList",
+        "moveTag3",
+        "openTagDlg3",
+        "addTag3",
+        "openSaveDlg3",
+        "openLoadDlg3",
+        "cpBtn3",
+        "actPair3",
+        "rowLinks3",
+        "cpRow3",
+        "addonKind3",
+        "stCell3",
+        "setGrpStyle3",
+        "mkSub3",
+        "normNumStr3",
+        "baseBr3",
+        "normKey3",
+        "paintColHdr3",
+        "onSelSort3",
+        "togColSort3",
+        "ak3",
+        "makeTr3",
+        "paintWin3",
+        "jumpWin3",
+        "checkScroll3",
+        "filterItems3",
+        "buildGroups3",
+        "render3",
+        "$3",
+        "iCmp",
+        "gCmp"
+      ]
+    },
+    "3_ui_tab4.py": {
+      "role": "Clears Steam showcase from Тест tab, leaving a clean sandbox panel for upcoming experiments",
+      "blocks": [
+        "html",
+        "main"
+      ],
+      "functions": []
+    },
+    "3_viewer.py": {
+      "role": "Restores background watch_double_key thread in 3_viewer.py so server saves cache and exits 0.5s after browser tab closes",
+      "blocks": [
+        "diag",
+        "routes"
+      ],
+      "functions": [
+        "_ld_sub",
+        "read_ver",
+        "print_diag"
+      ]
+    },
+    "3_xml_mgr.py": {
+      "role": "Adds PermissionError retry loop to write_stat so concurrent browser polling never raises WinError 5",
+      "blocks": [],
+      "functions": [
+        "cfn",
+        "pid_alive",
+        "clean_tmp",
+        "auto_hide_xml",
+        "get_paths",
+        "read_stat",
+        "write_stat",
+        "get_status",
+        "slice_state",
+        "reset_xml_data",
+        "start_build"
+      ]
+    },
+    "3_xml_work.py": {
+      "role": "Uses preset=0, 256KB per-file write buffers, and periodic gc.collect so extracting 500k+ records never hangs or spikes RAM",
+      "blocks": [],
+      "functions": [
+        "cfn",
+        "ws",
+        "write_arc",
+        "flush_one"
+      ]
+    },
+    "42_analyzer.py": {
+      "role": "Updates 00_manifest.json, .gitignore, and README.md, checks git status, and copies git commit/push commands to clipboard",
+      "blocks": [],
+      "functions": []
+    },
+    "4_clean.py": {
+      "role": "Cleans cache, temp reports, and parsed database files while strictly preserving local_data/saves and user_marks.json",
+      "blocks": [],
+      "functions": []
+    },
+    "5_stats.py": {
+      "role": "Wraps database.json read in with-open/try-except and shows clear messages when folders are empty",
+      "blocks": [],
+      "functions": []
+    },
+    "96_sys_info.py": {
+      "role": "Compact (<5KB) report generator with traceback guard so console window never closes silently on error",
+      "blocks": [],
+      "functions": [
+        "safe_sz",
+        "fmt_sz",
+        "f_info",
+        "build_dir",
+        "build_report"
+      ]
+    },
+    "97_health_check.py": {
+      "role": "Implements Level 1 dead-code scan, Level 2 0_map.py --check integrity verification, Level 3 broken imports/onclick check, and Anti-Lie red flag alert",
+      "blocks": [],
+      "functions": [
+        "_count_funcs",
+        "_copy_clip",
+        "_check_dead_code",
+        "_check_html_and_imports",
+        "run_health",
+        "__DEF__"
+      ]
+    },
+    "98_github_prep.py": {
+      "role": "Adds 00_block_versions.json to ALLOWED_FIXED alongside 00_manifest.json",
+      "blocks": [],
+      "functions": []
+    },
+    "99_help.py": {
+      "role": "Updates 99_help.py console guide for 4 tabs, Steam integration, modal Info, and column sorting",
+      "blocks": [],
+      "functions": [
+        "show_help"
+      ]
+    }
+  }
+}

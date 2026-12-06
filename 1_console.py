@@ -17,7 +17,7 @@ from urllib.request import Request, urlopen
 def _fdate(p):
     return datetime.datetime.fromtimestamp(os.path.getmtime(p)).strftime('%d.%m.%Y %H:%M')
 
-def _cut80(s, lim=79):
+def _cut80(s, lim=78):
     s = " ".join(str(s or '').split())
     return s if len(s) <= lim else s[:lim - 1].rstrip() + "…"
 
@@ -38,7 +38,7 @@ def fmt_upd_and_task(hist):
     for i, e in enumerate(rev_hist):
         pref = "  Последние обн.    : " if i == 0 else "                    : "
         ts = str(e.get('ts', ''))
-        max_body = 79 - len(pref) - len(ts) - 3
+        max_body = 77 - len(pref) - len(ts) - 3
         if e.get('ok'):
             body = _cut80("[OK] " + str(e.get('lbl', '')), max_body)
             rows.append(f"{pref}{G}{body}{X} | {ts}")
@@ -48,14 +48,16 @@ def fmt_upd_and_task(hist):
     if not rows:
         rows.append("  Последние обн.    : нет")
     cur = hist[0] if hist else {}
-    lbl0 = str(cur.get('lbl', ''))
+    nx_raw = str(cur.get('next', ''))
     if cur and not cur.get('ok'):
         mode = f"{R}ОШИБКА В КОДЕ — ждём исправляющий кусок{X}"
-    elif '42_analyzer' in lbl0:
+    elif nx_raw.startswith('[В ЧАТ]'):
         mode = f"{M}ДЕБАГ 42 — вставьте результат из буфера в чат (Ctrl+V){X}"
+    elif nx_raw.startswith('[ЗАПУСТИТЬ]'):
+        mode = f"{G}ПЕРЕЗАПУСТИТЕ СЕРВЕР [2] — чтобы применить правки в браузере{X}"
     else:
-        mode = f"{G}ТЕСТИРУЕМ В БРАУЗЕРЕ — обновите вкладку (F5){X}"
-    rows.append("-" * 81)
+        mode = f"{G}ГОТОВО — система в актуальном состоянии{X}"
+    rows.append("-" * 78)
     rows.append(f"  Статус сейчас     : {mode}")
     goals = []
     for e in (hist or []):
@@ -69,9 +71,9 @@ def fmt_upd_and_task(hist):
             break
     if goals:
         rows.append(f"  {C}Текущие цели (5)  :{X}")
-        for idx, g in enumerate(goals, 1):
-            rows.append(f"    {C}{_cut80(f'{idx}. {g}', 75)}{X}")
-    nx = _cut80(cur.get('next') or "Нажмите F5 в браузере и проверьте работу", 57)
+        for idx, g in enumerate(reversed(goals), 1):
+            rows.append(f"    {C}{_cut80(f'{idx}. {g}', 73)}{X}")
+    nx = _cut80(nx_raw or "Нажмите 2 для перезапуска сервера", 58)
     rows.append(f"  {Y}Что делать дальше : {nx}{X}")
     return "\n".join(rows)
 
@@ -91,7 +93,7 @@ def db_status_line():
             s_js = f"{'database.json (' + str(len(d.get('items', []))) + ' зап.)':<28} | {d.get('updated_at', _fdate(jp))}"
         except Exception:
             s_js = f"{'database.json':<28} | {_fdate(jp)}"
-    return f"  Архив (.xml.xz)   : {s_xz}\n  База SQLite (.db) : {s_db}\n  Сборка [4] (JSON) : {s_js}\n" + "-" * 81
+    return f"  Архив (.xml.xz)   : {s_xz}\n  База SQLite (.db) : {s_db}\n  Сборка [4] (JSON) : {s_js}\n" + "-" * 78
 
 def stop_server():
     if not os.path.exists(STATE_F): return
@@ -122,29 +124,38 @@ def run_py(fn, new_win=False):
 # === BLOCK: menu ===
 import msvcrt, time
 
-MENU_TPL = """=================================================================================
-                   АНАЛИЗАТОР РАЗДАЧ — ГЛАВНАЯ КОНСОЛЬ (v4.8)
-=================================================================================
+MENU_TPL = """==============================================================================
+                        АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ (v4.9)
+==============================================================================
   [1] Обновить код из буфера (или просто нажмите Ctrl+V) (0_update.py)
 {line2}
-  [3] Сбор страниц с форума по Ctrl+A -> Ctrl+C          (2_grab.py)
-  [4] Собрать / обновить базу из local_data/textData     (2_test_parse.py)
-  [5] Показать сводку по базе и пропущенным страницам    (5_stats.py)
-  [6] Открыть папку local_data/                          (базы, выгрузки, XML)
-  [7] Очистить локальные куки, кэш и базу в папке        (4_clean.py)
-  [8] Открыть инструкцию и заметки по обновлениям        (99_help.py)
-  [9] Убрать личные файлы и подготовить к GitHub         (98_github_prep.py)
- [96] Открыть служебный отчёт в отдельном окне           (96_sys_info.py)
- [97] Проверить здоровье проекта (статус, базы, связи)   (97_health_check.py)
-  [0] Выход                                              (закрыть сервер и консоль)
----------------------------------------------------------------------------------"""
+  [3] Сбор страниц с форума по Ctrl+A -> Ctrl+C         (2_grab.py)
+  [4] Собрать / обновить базу из local_data/textData    (2_test_parse.py)
+  [5] Показать сводку по базе и пропущенным страницам  (5_stats.py)
+  [6] Открыть папку local_data/                         (базы, выгрузки, XML)
+  [7] Очистить локальные куки, кэш и базу в папке       (4_clean.py)
+  [8] Открыть инструкцию и заметки по обновлениям       (99_help.py)
+  [9] Убрать личные файлы и подготовить к GitHub        (98_github_prep.py)
+ [96] Открыть служебный отчёт в отдельном окне          (96_sys_info.py)
+ [97] Проверить здоровье проекта (статус, базы, связи)  (97_health_check.py)
+  [0] Выход                                             (закрыть сервер и консоль)
+=============================================================================="""
+
+def run_py(fn, new_win=False):
+    fp = os.path.join(BASE, fn)
+    if not os.path.exists(fp):
+        print(f"\n[ОШИБКА] Файл не найден: {fn}\n"); return
+    if new_win:
+        subprocess.Popen([sys.executable, fp], creationflags=subprocess.CREATE_NEW_CONSOLE)
+    else:
+        subprocess.run([sys.executable, fp])
 
 def pause(msg="Нажмите пробел или Enter для возврата..."):
     print(msg, flush=True)
     while msvcrt.getch() not in (b' ', b'\r', b'\n'): pass
 
 def read_cmd(max_len=5):
-    while msvcrt.kbhit(): msvcrt.getwch()
+    while msvcrt.kbhit(): msvcrt.getch()
     print("Введите команду или нажмите Ctrl+V для обновления: ", end='', flush=True)
     buf = []
     while True:
@@ -152,7 +163,7 @@ def read_cmd(max_len=5):
         if ch in ('\r', '\n', '\x16') or len(buf) >= max_len:
             if ch == '\x16' or len(buf) >= max_len or msvcrt.kbhit():
                 time.sleep(0.05)
-                while msvcrt.kbhit(): msvcrt.getwch()
+                while msvcrt.kbhit(): msvcrt.getch()
                 print("\n\033[92m[⚡] Обнаружена вставка — запускаю [1] Обновление...\033[0m")
                 return '1_auto'
             print(); return ''.join(buf).strip()
@@ -163,11 +174,17 @@ def read_cmd(max_len=5):
 
 while True:
     hist = get_upd_hist()
-    raw2 = "  [2] Запустить веб-оболочку в отдельном окне            (3_viewer.py)"
+    raw2 = "  [2] Запустить веб-оболочку в отдельном окне          (3_viewer.py)"
     c2 = "\033[92m" if (hist and hist[0].get('ok')) else ("\033[91m" if (hist is None or hist) else "")
     line2 = f"{c2}{raw2}\033[0m" if c2 else raw2
-    os.system('cls'); print(MENU_TPL.format(line2=line2)); print(db_status_line()); print(fmt_upd_and_task(hist)); print("-" * 81)
-    cmd = read_cmd(5)
+    os.system('cls'); print(MENU_TPL.format(line2=line2)); print(db_status_line()); print(fmt_upd_and_task(hist)); print("-" * 78)
+    nc_fp = os.path.join(BASE, 'local_data', '_next_cmd.txt')
+    if os.path.exists(nc_fp):
+        cmd = open(nc_fp, encoding='utf-8').read().strip()
+        os.remove(nc_fp)
+        print(f"\033[96m[⚡] Быстрый запуск пункта [{cmd}]...\033[0m")
+    else:
+        cmd = read_cmd(5)
     if cmd in ('1', '1_auto'):
         if cmd == '1_auto': subprocess.run([sys.executable, os.path.join(BASE, '0_update.py'), '--auto'])
         else: run_py('0_update.py')

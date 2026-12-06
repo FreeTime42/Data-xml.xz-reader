@@ -2,7 +2,7 @@
 # CODE: (steam_3_v20_fetches_single_main_game_with_reviews_and_tags_u8) — Filters out DLCs to fetch one main game with Russian/global review summaries and translated user tags
 
 # === BLOCK: cache ===
-import atexit, ctypes, json, os, threading, time
+import atexit, ctypes, json, os, re, threading, time
 from importlib.util import spec_from_file_location, module_from_spec
 from urllib.parse import quote
 from urllib.request import Request, urlopen
@@ -11,8 +11,9 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 CACHE_FP = os.path.join(BASE, 'local_data', 'steam_cache.json')
 RATE_FP = os.path.join(BASE, 'local_data', 'steam_rate.json')
 DOM = "store" + "." + "steampowered" + "." + "com"
-_LOCK, _LAST_TS, _MEM = threading.Lock(), 0.0, None
-_SD_MOD, _DIRTY, _LAST_FLUSH, _RATE_TS, _RATE_DIRTY = None, False, 0.0, None, False
+_LOCK, _LAST_TS, _MEM = threading.RLock(), 0.0, None
+_SD_MOD, _DIRTY, _LAST_FLUSH, _RATE_ST, _RATE_DIRTY, _LAST_RFLUSH = None, False, 0.0, None, False, 0.0
+_BG_STARTED, _BG_Q = False, None
 _STM_HDR = {'User-Agent': 'Mozilla/5.0', 'Cookie': 'birthtime=283993201; lastagecheckage=1-0-1979; wants_mature_content=1'}
 
 def _sd():
@@ -24,18 +25,22 @@ def _sd():
 
 def flush_all(force=False):
     global _DIRTY, _LAST_FLUSH, _RATE_DIRTY
-    now = time.time()
-    if _DIRTY and _MEM is not None and (force or now - _LAST_FLUSH >= 15.0):
-        try:
-            os.makedirs(os.path.dirname(CACHE_FP), exist_ok=True)
-            with open(CACHE_FP, 'w', encoding='utf-8') as f: json.dump(_MEM, f, ensure_ascii=False)
-            _DIRTY, _LAST_FLUSH = False, now
-        except Exception as e: print(f"[ERR] flush_all: {e}")
-    if _RATE_DIRTY and _RATE_TS is not None:
+    with _LOCK:
+        now = time.time()
+        if _DIRTY and _MEM is not None and (force or now - _LAST_FLUSH >= 45.0):
+            try:
+                os.makedirs(os.path.dirname(CACHE_FP), exist_ok=True)
+                tmp = CACHE_FP + '.tmp'
+                with open(tmp, 'w', encoding='utf-8') as f: json.dump(_MEM, f, ensure_ascii=False)
+                os.replace(tmp, CACHE_FP)
+                _DIRTY, _LAST_FLUSH = False, now
+            except Exception as e: print(f"[ERR] flush_all: {e}")
+    global _LAST_RFLUSH
+    if _RATE_DIRTY and _RATE_ST is not None and (force or now - _LAST_RFLUSH >= 60.0):
         try:
             os.makedirs(os.path.dirname(RATE_FP), exist_ok=True)
-            with open(RATE_FP, 'w', encoding='utf-8') as f: json.dump(_RATE_TS, f)
-            _RATE_DIRTY = False
+            with open(RATE_FP, 'w', encoding='utf-8') as f: json.dump(_RATE_ST, f)
+            _RATE_DIRTY, _LAST_RFLUSH = False, now
         except Exception as e: print(f"[ERR] flush_all: {e}")
 
 atexit.register(lambda: flush_all(True))
@@ -65,23 +70,32 @@ def _c_set(k, val):
     flush_all(False)
 
 def rate_stat(add_hit=False):
-    global _RATE_TS, _RATE_DIRTY
+    global _RATE_ST, _RATE_DIRTY
+    _ensure_bg_worker()
     with _LOCK:
         now = time.time()
         _c_get('_init')
-        if _RATE_TS is None:
+        if _RATE_ST is None:
+            d = None
             try:
                 if os.path.exists(RATE_FP):
-                    with open(RATE_FP, encoding='utf-8') as f: _RATE_TS = json.load(f)
+                    with open(RATE_FP, encoding='utf-8') as f: d = json.load(f)
             except Exception as e: print(f"[ERR] rate_stat: {e}")
-            if not isinstance(_RATE_TS, list): _RATE_TS = []
-        _RATE_TS = [t for t in _RATE_TS if now - t <= 300]
+            if isinstance(d, dict) and 'hp' in d:
+                _RATE_ST = {'hp': float(d.get('hp', 200.0)), 'ts': float(d.get('ts', now))}
+            else:
+                _RATE_ST = {'hp': 200.0, 'ts': now}
+        dt = max(0.0, now - _RATE_ST['ts'])
+        _RATE_ST['hp'] = min(200.0, max(15.0, _RATE_ST['hp'] + dt * (185.0 / 300.0)))
+        _RATE_ST['ts'] = now
         if add_hit:
-            _RATE_TS.append(now); _RATE_DIRTY = True
+            _RATE_ST['hp'] = max(15.0, _RATE_ST['hp'] - 1.0)
+            _RATE_DIRTY = True
             flush_all(False)
-        used = len(_RATE_TS)
+        hp_int = int(round(_RATE_ST['hp']))
+        used = max(0, 200 - hp_int)
         saved = sum(1 for k, v in (_MEM or {}).items() if k.startswith('rv:') and isinstance(v, dict) and (v.get('val') or {}).get('ok'))
-        return {'used': used, 'rem': max(0, 185 - used), 'bg_cap': 120, 'max': 185, 'saved': saved}
+        return {'used': used, 'rem': hp_int, 'bg_cap': 5, 'max': 200, 'min': 15, 'saved': saved}
 
 def _get_fx():
     hit = _c_get('fx_rub', 86400)
@@ -116,18 +130,21 @@ def _tr_ru(txt):
     s = " ".join((txt or '').split())
     if not s or _has_cyr(s): return s
     hdr = {'User-Agent': 'Mozilla/5.0'}
+    last_e = None
     for u, parse in [
-        ("https://" + "https://googleapis.com" + quote(s[:900]),
+        ("https://googleapis.com" + quote(s[:900]),
          lambda d: "".join(p[0] for p in (d[0] or []) if p and p[0])),
-        ("https://" + "api.mymemory.translated.net/get?langpair=en|ru&q=" + quote(s[:480]),
+        ("https://translated.net|ru&q=" + quote(s[:480]),
          lambda d: (d.get('responseData') or {}).get('translatedText', '')),
     ]:
         try:
-            raw = urlopen(Request(u, headers=hdr), timeout=4).read().decode('utf-8', 'replace')
+            raw = urlopen(Request(u, headers=hdr), timeout=2.5).read().decode('utf-8', 'replace')
             out = parse(json.loads(raw)).strip()
             if out and _has_cyr(out) and 'MYMEMORY WARNING' not in out.upper():
                 return out
-        except Exception as e: print(f"[DEBUG] _tr_ru: {e}")
+        except Exception as e:
+            last_e = e
+    if last_e: print(f"[DEBUG] _tr_ru: {last_e}")
     return s
 
 def _find_app_cand(qn, cc, sd, force=False):
@@ -155,7 +172,9 @@ def get_all_cached_revs():
         return {'revs': out, 'fx': _get_fx()}
 
 def purge_revs(kind='red'):
+    global _BG_Q
     with _LOCK:
+        _BG_Q = None
         _c_get('_init')
         if not isinstance(_MEM, dict): return {'ok': True, 'cnt': 0}
         del_k = []
@@ -235,7 +254,7 @@ def quick_rev(q, cc='RU', mode='vis'):
     with _LOCK:
         pin = _c_get(f"pin:{nk}", 31536000)
         if not pin and (hit := _c_get(f"rv:{nk}", 1209600)) is not None: return {**hit, 'cached': True}
-    cap = 30 if mode == 'idle' else 120
+    cap = 15 if mode == 'idle' else 120
     if rate_stat()['used'] >= cap: return {'ok': False, 'cached': True, 'cap': True}
     aid = pin.get('id') if isinstance(pin, dict) else None
     if not aid:
@@ -282,4 +301,70 @@ def main_game_card(q, cc='RU', force=False, pin_id=''):
         _c_set(ck, res)
         _c_set(f"rv:{nk}", {'ok': True, 'id': pick['id'], 'all': revs.get('all'), 'soon': bool(sp.get('soon')), 'pinned': is_pin})
     return {**res, 'fx': _get_fx(), 'ms': int((time.time()-t0)*1000), 'cached': False}
+
+def _build_bg_queue():
+    db_fp = os.path.join(BASE, 'local_data', 'data', 'database.json')
+    if not os.path.exists(db_fp):
+        return []
+    try:
+        items = json.load(open(db_fp, encoding='utf-8')).get('items', [])
+    except Exception:
+        return []
+    games = [x for x in items if str(x.get('folder_cat', '')).strip().lower().startswith('игры >')]
+    games.sort(key=lambda x: (-int(x.get('seeds') or 0), -int(x.get('downloads') or 0)))
+    sd = _sd()
+    rx_brk = re.compile(r'\[[^\]]*\]|\([^)]*\)')
+    rx_tail = re.compile(r'\b(v\d+[\.\d\w-]*|build\s*\d+|repack|portable|gog|steam-rip|steamrip|edition|goty|complete|definitive|remastered)\b.*$', re.I)
+    with _LOCK:
+        _c_get('_init')
+        mem = _MEM or {}
+        seen, q_out = set(), []
+        for it in games:
+            raw = str(it.get('name') or it.get('title') or '').strip()
+            s = rx_tail.sub('', rx_brk.sub(' ', raw)).strip()
+            for sep in (' [P]', ' [L]', ' [RUS', ' [ENG', ' | ', ' / '):
+                p = s.find(sep)
+                if p > 0:
+                    s = s[:p]
+            s = " ".join(s.split()).strip()
+            nk = sd.norm_q(s)
+            if not s or not nk or len(s) < 2 or nk in seen:
+                continue
+            seen.add(nk)
+            if f"rv:{nk}" in mem or f"pin:{nk}" in mem:
+                continue
+            q_out.append((s, nk))
+    return q_out
+
+def _bg_worker_loop():
+    global _BG_Q
+    time.sleep(2.5)
+    while True:
+        try:
+            st = rate_stat(False)
+            if st['rem'] < 195:
+                time.sleep(0.6)
+                continue
+            if _BG_Q is None:
+                _BG_Q = _build_bg_queue()
+            if not _BG_Q:
+                time.sleep(15.0)
+                _BG_Q = None
+                continue
+            q, nk = _BG_Q.pop(0)
+            with _LOCK:
+                if _MEM and (f"rv:{nk}" in _MEM or f"pin:{nk}" in _MEM):
+                    continue
+            quick_rev(q, 'RU', mode='idle')
+            time.sleep(0.25)
+        except Exception:
+            time.sleep(4.0)
+
+def _ensure_bg_worker():
+    global _BG_STARTED
+    if _BG_STARTED:
+        return
+    _BG_STARTED = True
+    threading.Thread(target=_bg_worker_loop, daemon=True).start()
+
 # === END BLOCK: api ===
