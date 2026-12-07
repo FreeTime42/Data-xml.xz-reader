@@ -251,6 +251,8 @@ def render_slide_page(*args):
 
 # === BLOCK: search ===
 SNAP_F = os.path.join(XML_DIR, '_cats_snap.json')
+def _read_cats_snap(*a): return None
+def _write_cats_snap(*a): return None
 
 def _mod_dbs_for(path):
     if not os.path.isdir(ARC_DIR): return []
@@ -274,55 +276,24 @@ def _mod_dbs_for(path):
     return res
 
 def _fmt_read_vol(n_bytes):
-    mb = n_bytes / (1024 ** 2)
-    gb = n_bytes / (1024 ** 3)
-    return f"{mb:.1f} МБ ({gb:.3f} ГБ)"
-
-def _read_cats_snap(dbp, mtime):
-    try:
-        if not os.path.exists(SNAP_F): return None
-        d = json.load(open(SNAP_F, 'r', encoding='utf-8'))
-        if d.get('db') == os.path.basename(dbp) and d.get('mtime') == mtime:
-            return d.get('raw')
-    except Exception as e:
-        print(f"[DEBUG] _read_cats_snap: {e}")
-    return None
-
-def _write_cats_snap(dbp, mtime, raw_items):
-    try:
-        os.makedirs(XML_DIR, exist_ok=True)
-        tmp = f"{SNAP_F}.{os.getpid()}.tmp"
-        with open(tmp, 'w', encoding='utf-8') as f:
-            json.dump({'db': os.path.basename(dbp), 'mtime': mtime, 'raw': raw_items}, f, ensure_ascii=False)
-        os.replace(tmp, SNAP_F)
-    except Exception as e:
-        print(f"[DEBUG] _write_cats_snap: {e}")
+    return f"{n_bytes / (1024 ** 2):.1f} МБ ({n_bytes / (1024 ** 3):.3f} ГБ)"
 
 def api_cats(path, state_fn=None):
+    t0 = time.time()
     dbp = get_db_path()
-    if not dbp:
-        if os.path.exists(SNAP_F):
-            try: os.remove(SNAP_F)
-            except Exception as e: print(f"[DEBUG] rm snap: {e}")
-        return {'items': [], 'has_db': False}
-    if not path:
-        mt = os.path.getmtime(dbp)
-        snap = _read_cats_snap(dbp, mt)
-        if snap is None:
-            counts, subs = {}, {}
-            for fp, cnt in get_forum_rows(dbp):
-                if fp:
-                    k = fp[0]; counts[k] = counts.get(k, 0) + cnt
-                    if len(fp) > 1: subs.setdefault(k, set()).add(fp[1])
-            snap = [{'name': k, 'count': v, 'sub_cnt': len(subs.get(k, ()))} for k, v in sorted(counts.items(), key=lambda x: x[1], reverse=True)]
-            _write_cats_snap(dbp, mt, snap)
-        return {'has_db': True, 'items': [{'name': it['name'], 'count': it['count'], 'st': state_fn([it['name']], it['sub_cnt']) if state_fn else ''} for it in snap]}
+    if not dbp: return {'items': [], 'has_db': False, 'ms': 0, 'src': 'нет БД'}
+    if os.path.exists(SNAP_F):
+        try: os.remove(SNAP_F)
+        except Exception as e: print(f"[DEBUG] rm snap: {e}")
+    mt = os.path.getmtime(dbp)
+    src = 'кэш БД' if _CAT_CACHE.get('key') == (dbp, mt) else 'SQLite'
     d, counts, subs = len(path), {}, {}
     for fp, cnt in get_forum_rows(dbp):
         if fp[:d] == path and len(fp) > d:
             k = fp[d]; counts[k] = counts.get(k, 0) + cnt
             if len(fp) > d + 1: subs.setdefault(k, set()).add(fp[d + 1])
-    return {'has_db': True, 'items': [{'name': k, 'count': v, 'st': state_fn(path + [k], len(subs.get(k, ()))) if state_fn else ''} for k, v in sorted(counts.items(), key=lambda x: x[1], reverse=True)]}
+    items = [{'name': k, 'count': v, 'st': state_fn(path + [k], len(subs.get(k, ()))) if state_fn else ''} for k, v in sorted(counts.items(), key=lambda x: x[1], reverse=True)]
+    return {'has_db': True, 'items': items, 'ms': int((time.time() - t0) * 1000), 'src': src}
 
 def api_search(q, path):
     words = [w for w in norm_words(q).split() if w]

@@ -1,6 +1,6 @@
-# BUILD: v5.5-cats-root-snapshot-tabs45 | DATE: 2026-12-07 22:52
+# BUILD: v5.9-remove-tree-progress-counter | DATE: 2026-12-07 23:08
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_tab4_3_v55_adds_instant_root_cats_snapshot_for_tabs45_u8) — Preloads and caches root SQLite categories snapshot so tabs 4 and 5 render immediately
+# CODE: (ui_tab4_3_v59_removes_tree_progress_bar_and_timer_badge_u8) — Removes percentage progress bar and DB elapsed time badge from Поиск category tree header
 
 HTML = (
 # === BLOCK: html ===
@@ -12,7 +12,6 @@ r"""
         <button id="sbk" class="btn bb" style="display:none" onclick="stepSearchTree(-1)">◂ Назад</button>
         <div id="scrumb" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px">Разделы в SQLite</div>
       </div>
-      <span id="stree_st" class="pill pn" style="font-size:11.5px">Загрузка...</span>
     </div>
     <div id="scats" class="cats"></div>
   </div>
@@ -36,12 +35,11 @@ r"""
 JS = r"""
 // === BLOCK: main ===
 let sTreePath=[];
+function _setTreeProg(){}
+function _fmtDbStat(){return '';}
 
 function _getCatsSnap(){
-  try{
-    const raw=localStorage.getItem('rt_cats_root_snap');
-    return raw?JSON.parse(raw):null;
-  }catch(e){return null;}
+  try{const raw=localStorage.getItem('rt_cats_root_snap');return raw?JSON.parse(raw):null;}catch(e){return null;}
 }
 
 function _saveCatsSnap(d){
@@ -89,25 +87,18 @@ function renderSearchTree(items,hasDb){
 }
 
 async function loadSearchTree(){
-  const box=document.getElementById('scats'),st=document.getElementById('stree_st');
+  const box=document.getElementById('scats');
   if(!box)return;
-  if(!sTreePath.length){
+  if(!sTreePath.length&&box.children.length===0){
     const snap=_getCatsSnap();
-    if(snap&&snap.items){
-      renderSearchTree(snap.items,snap.has_db);
-      if(st)st.textContent='Разделов: '+snap.items.length+' • слепок';
-    }
+    if(snap&&snap.items)renderSearchTree(snap.items,snap.has_db);
   }
   try{
-    const d=await fetchJsonProg('/api/cats?path='+encodeURIComponent(JSON.stringify(sTreePath)),function(b,sec){
-      if(st&&box.children.length===0)st.textContent='Загрузка: '+(b/1024).toFixed(1)+' КБ • '+sec+' с';
-    });
+    const d=await(await fetch('/api/cats?path='+encodeURIComponent(JSON.stringify(sTreePath)))).json();
     const items=d.items||[];
     if(!sTreePath.length)_saveCatsSnap(d);
-    if(st)st.textContent='Разделов: '+items.length+' • '+(JSON.stringify(d).length/1024).toFixed(1)+' КБ';
     renderSearchTree(items,d.has_db);
   }catch(e){
-    if(st&&box.children.length===0)st.textContent='Ошибка';
     if(box.children.length===0)box.innerHTML='<div class="fldr" style="color:#fc8181">Ошибка загрузки разделов: '+esc(e)+'</div>';
   }
 }
@@ -123,12 +114,10 @@ async function runTab4Search(){
   if(!q)return;
   try{
     const url='/api/search?q='+encodeURIComponent(q)+'&path='+encodeURIComponent(JSON.stringify(sTreePath));
-    const d=await fetchJsonProg(url,function(b,sec){
-      if(st)st.textContent='Поиск: '+(b/1024).toFixed(1)+' КБ • '+sec+' с...';
-    });
+    const d=await fetchJsonProg(url,function(b,sec){if(st)st.textContent='Поиск: '+(b/1024).toFixed(1)+' КБ • '+sec+' с...';});
     const srcTag=d.src?(' ['+d.src+']'):'';
     const vol=d.read_txt||((JSON.stringify(d).length/1024).toFixed(1)+' КБ');
-    if(st)st.textContent='Найдено: '+d.rows.length+srcTag+' • прочитано: '+vol+' за '+d.ms+' мс';
+    if(st)st.textContent='Найдено: '+d.rows.length+srcTag+' • прочитано: '+vol+' • БД: '+d.ms+' мс';
     box.innerHTML='';
     d.rows.forEach(function(x){
       const div=document.createElement('div');
@@ -144,17 +133,19 @@ async function runTab4Search(){
   }
 }
 
-function _bootCatsSnap(){
+async function _bootCatsSnap(){
   const snap=_getCatsSnap();
   if(snap&&snap.items){
     renderSearchTree(snap.items,snap.has_db);
-    if(typeof renderCats==='function'&&(!curCats||!curCats.length)){curCats=snap.items;renderCats(snap.has_db,'слепок');}
+    if(typeof renderCats==='function'&&(!curCats||!curCats.length)){curCats=snap.items;renderCats(snap.has_db,'');}
   }
-  fetch('/api/cats?path=%5B%5D').then(r=>r.json()).then(function(d){
+  try{
+    const d=await(await fetch('/api/cats?path=%5B%5D')).json();
     _saveCatsSnap(d);
-    if(!sTreePath.length)renderSearchTree(d.items||[],d.has_db);
-    if(!spath.length&&typeof renderCats==='function'){curCats=d.items||[];renderCats(d.has_db,(JSON.stringify(d).length/1024).toFixed(1)+' КБ');}
-  }).catch(function(){void 0;});
+    const items=d.items||[];
+    if(!sTreePath.length)renderSearchTree(items,d.has_db);
+    if(!spath.length&&typeof renderCats==='function'){curCats=items;renderCats(d.has_db,(JSON.stringify(d).length/1024).toFixed(1)+' КБ');}
+  }catch(e){void 0;}
 }
 
 document.addEventListener('click',function(e){if(e.target&&e.target.id==='t4')loadSearchTree();});
