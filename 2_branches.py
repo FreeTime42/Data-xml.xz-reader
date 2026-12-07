@@ -1,6 +1,6 @@
-# BUILD: v2.1-fix-license-pirate-branches-and-open-brackets | DATE: 2026-12-07 23:50
+# BUILD: v2.2-group-anthologies-into-single-branch | DATE: 2026-12-08 00:55
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_2_v21_filters_license_pirate_tags_and_parses_truncated_brackets_u8) — Ignores Лицензия/Пиратка in brackets, handles truncated '[' without closing ']', and binds track/song packs to parent games
+# CODE: (br_2_v22_keeps_anthologies_as_single_grouped_branch_u8) — Prevents splitting [Антология] / Anthology releases by parentheses or commas so each anthology stays in one consolidated branch
 import re
 
 RE_PREFIX = re.compile(r'^(?:[»√*!?#TТ]\s*·\s*|[^A-Za-zА-Яа-яЁё0-9\[(]+)+')
@@ -39,27 +39,22 @@ def _pick_bracket_games(txt):
     out = []
     for m in re.finditer(r'\[([^\[\]]{2,180})(?:\]|$)', txt):
         inner = m.group(1).strip()
-        if RE_TECH_TAG.match(inner) or re.match(r'^\d', inner):
-            continue
+        if RE_TECH_TAG.match(inner) or re.match(r'^\d', inner): continue
         g_part = re.split(r'\s*,\s*(?=\d|v?\d|build|upd|патч)', inner, maxsplit=1, flags=re.I)[0]
         for seg in re.split(r'\s*[,/]\s*', g_part):
             seg = seg.strip()
-            if len(seg) < 2 or RE_TECH_TAG.match(seg) or re.match(r'^[\d.]+$', seg):
-                continue
+            if len(seg) < 2 or RE_TECH_TAG.match(seg) or re.match(r'^[\d.]+$', seg): continue
             cb = clean_b(seg) or seg
-            if cb and not RE_TECH_TAG.match(cb) and cb not in out:
-                out.append(cb)
+            if cb and not RE_TECH_TAG.match(cb) and cb not in out: out.append(cb)
     return out[:6]
 
 def _extract_addon_game(clean):
     no_lead = RE_LEAD_TAGS.sub('', clean).strip()
     has_vr = bool(re.search(r'(?:\bVR\b|\[VR\]|\(VR\))', no_lead, re.I))
     is_addon = bool(RE_ADDON_HEAD.match(no_lead)) or bool(re.search(r'\b(?:мод|моды|модификация|русификатор|сборка\s+модов|патч|руководство|дополнение|треков\s+для|карт\s+с)\b', no_lead, re.I))
-    if not is_addon and not has_vr:
-        return []
+    if not is_addon and not has_vr: return []
     b_games = _pick_bracket_games(no_lead)
-    if b_games:
-        return b_games
+    if b_games: return b_games
     if has_vr and not is_addon:
         base_vr = re.sub(r'(?:\[VR\]|\(VR\)|\bVR\s*(?:Mod|Edition|Версия)?\b)', ' ', no_lead, flags=re.I)
         base_vr = re.split(r'\s*(?:\(|\[)', base_vr, maxsplit=1)[0].strip()
@@ -69,8 +64,7 @@ def _extract_addon_game(clean):
     rest = re.sub(r'^(?:текста|звука|озвучки|и\s+звука|для|на|к|по|из)\b\s*', '', rest, flags=re.I).strip()
     rest = re.split(r'\s*(?:\(|\[)', rest, maxsplit=1)[0].strip()
     rest = RE_ADDON_TAIL.split(rest, maxsplit=1)[0].strip()
-    if len(rest) < 2:
-        return []
+    if len(rest) < 2: return []
     raw_parts = [p.strip() for p in RE_SEP.split(rest) if p.strip()]
     pref = get_franchise(raw_parts[0]) if len(raw_parts) > 1 else ''
     out = []
@@ -84,9 +78,19 @@ def _extract_addon_game(clean):
 
 def extract_branches(raw):
     clean = RE_PREFIX.sub('', raw).strip()
+    is_anth = bool(re.search(r'(?:\[Антология\]|\bАнтология\b|\bAnthology\b)', clean, re.I))
+    if is_anth:
+        head = RE_LEAD_TAGS.sub('', clean).strip()
+        head = re.split(r'\s*(?:\(|\[P\]|\[L\]|\[RUS|\[ENG|\(\d{4})', head, maxsplit=1)[0].strip()
+        prim = head.split(' / ')[0].strip()
+        if ':' in prim:
+            fran = get_franchise(prim)
+            if len(fran) >= 3: return [f"Антология: {fran}"], False
+        base = clean_b(prim) or prim
+        return [f"Антология: {base}" if not base.lower().startswith('антология') else base], False
     if addon_gs := _extract_addon_game(clean):
         return addon_gs, len(addon_gs) > 1
-    is_pack = bool(re.search(r'\[(?:Антология|Сборник|Trilogy|Collection)\]', clean, re.I))
+    is_pack = bool(re.search(r'\[(?:Сборник|Trilogy|Collection)\]', clean, re.I))
     head = RE_LEAD_TAGS.sub('', clean).strip()
     head = re.split(r'\s*(?:\[P\]|\[L\]|\[RUS|\[ENG|\(\d{4})', head, maxsplit=1)[0].strip()
     prim = head.split(' / ')[0].strip()
@@ -117,6 +121,5 @@ def extract_branches(raw):
     seen, out = set(), []
     for x in br:
         k = x.lower()
-        if x and k not in seen:
-            seen.add(k); out.append(x)
+        if x and k not in seen: seen.add(k); out.append(x)
     return out or [base], True
