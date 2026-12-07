@@ -160,9 +160,13 @@ def get_all_cached_revs():
         _c_get('_init'); now, out = time.time(), {}
         for k, v in (_MEM or {}).items():
             if k.startswith('rv:') and isinstance(v, dict) and now - v.get('ts', 0) < 1209600:
-                val = dict(v.get('val') or {})
-                if _MEM.get('pin:' + k[3:]): val['pinned'] = True
-                out[k[3:]] = val
+                nk = k[3:]; val = dict(v.get('val') or {})
+                if _MEM.get('pin:' + nk): val['pinned'] = True
+                if not val.get('tags'):
+                    for mk in (f"m:RU:{nk}", f"m:US:{nk}", f"m:KZ:{nk}"):
+                        mv = (_MEM.get(mk) or {}).get('val') or {}
+                        if mv.get('tags'): val['tags'] = mv['tags'][:10]; break
+                out[nk] = val
         return {'revs': out, 'fx': _get_fx()}
 
 def purge_revs(kind='red'):
@@ -241,17 +245,19 @@ def quick_rev(q, cc='RU', mode='vis'):
     if not nk: return {'ok': False, 'cached': True}
     with _LOCK:
         pin = _c_get(f"pin:{nk}", 31536000)
-        if not pin and (hit := _c_get(f"rv:{nk}", 1209600)) is not None: return {**hit, 'cached': True}
-    if rate_stat()['used'] >= (5 if mode == 'idle' else 120): return {'ok': False, 'cached': True, 'cap': True}
-    aid = pin.get('id') if isinstance(pin, dict) else None
+        hit = _c_get(f"rv:{nk}", 1209600)
+        if not pin and hit is not None and (not hit.get('ok') or 'tags' in hit): return {**hit, 'cached': True}
+    if rate_stat()['used'] >= (5 if mode == 'idle' else 120):
+        return {**hit, 'cached': True} if hit else {'ok': False, 'cached': True, 'cap': True}
+    aid = (pin.get('id') if isinstance(pin, dict) else None) or (hit.get('id') if isinstance(hit, dict) else None)
     if not aid:
         cand, _, _ = _find_app_cand(qn, 'US', sd, False)
         if not cand:
             with _LOCK: _c_set(f"rv:{nk}", {'ok': False})
             return {'ok': False, 'cached': False}
         aid = cand['id']
-    revs = sd.fetch_reviews(aid, DOM, _get_json, only_all=True)
-    val = {'ok': True, 'id': aid, 'all': revs.get('all'), 'soon': bool(revs.get('soon')), 'pinned': bool(pin)}
+    sp = sd.fetch_store_page(aid, DOM)
+    val = {'ok': True, 'id': aid, 'all': sp.get('rev') or (hit or {}).get('all'), 'tags': (sp.get('tags') or [])[:10], 'soon': bool(sp.get('soon')), 'pinned': bool(pin)}
     with _LOCK: _c_set(f"rv:{nk}", val)
     return {**val, 'cached': False}
 
@@ -282,7 +288,7 @@ def main_game_card(q, cc='RU', force=False, pin_id=''):
     tags = sp.get('tags') or [g.get('description', '') for g in (det['data'].get('genres') or []) if g.get('description')][:6]
     res = {'ok': True, 'cc': det['cc'], 'fallback': is_fb or det.get('fallback', False), 'pinned': bool(pid), 'soon': bool(sp.get('soon')), 'data': det['data'], 'reviews': revs, 'tags': tags}
     with _LOCK:
-        _c_set(ck, res); _c_set(f"rv:{nk}", {'ok': True, 'id': pick['id'], 'all': revs.get('all'), 'soon': bool(sp.get('soon')), 'pinned': bool(pid)})
+        _c_set(ck, res); _c_set(f"rv:{nk}", {'ok': True, 'id': pick['id'], 'all': revs.get('all'), 'tags': tags[:10], 'soon': bool(sp.get('soon')), 'pinned': bool(pid)})
     return {**res, 'fx': _get_fx(), 'ms': int((time.time()-t0)*1000), 'cached': False}
 
 def _build_bg_queue():
@@ -293,10 +299,4 @@ def _build_bg_queue():
     games = [x for x in items if str(x.get('folder_cat', '')).strip().lower().startswith('игры >') and not any(w in str(x.get('folder_cat', '')).lower() for w in ('антологии и сборники', 'прочее для windows-игр'))]
     games.sort(key=lambda x: (-int(x.get('seeds') or 0), -int(x.get('downloads') or 0)))
     sd, rx_brk = _sd(), re.compile(r'\[[^\]]*\]|\([^)]*\)')
-    rx_tail = re.compile(r'\b(v\d+[\.\d\w-]*|build\s*\d+|repack|portable|gog|steam-rip|steamrip|edition|goty|complete|definitive|remastered)\b.*$', re.I)
-    with _LOCK:
-        _c_get('_init'); mem = _MEM or {}; seen, q_out = set(), []
-        for it in games:
-            s = re.split(r'\s*(?:\[P\]|\[L\]|\[RUS|\[ENG|\||/)', rx_tail.sub('', rx_brk.sub(' ', str(it.get('name') or it.get('title') or '').strip())))[0].strip()
-            s = " ".join(s.split()).strip(); nk = sd.norm_q(s)
 # === END BLOCK: api ===

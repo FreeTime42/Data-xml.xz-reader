@@ -385,9 +385,52 @@ function mkSub3(it){
   sr.innerHTML='<td style="padding-left:22px;box-shadow:inset 3px 0 0 #3182ce;color:#e2e8f0">'+tit+'</td><td class="fldr" title="'+esc(it.folder_cat)+'">'+esc(it.folder_cat)+au+'</td><td>'+stCell3(MRK.item_tags[rk]||[],rk,false,false)+'</td><td class="num">'+it.size+'</td><td class="num s">'+it.seeds+'</td><td class="num dl">'+it.downloads.toLocaleString()+'</td>';
   return sr;
 }
+function _renderFldrTags3(td,sq){
+  td.style.whiteSpace='normal';
+  const rv=REV_M.get(sq)||REV_M.get(normStmK(sq));
+  const tags=(rv&&Array.isArray(rv.tags))?rv.tags:[];
+  const sig=tags.join('|');
+  if(td.dataset.tgSig===sig)return;
+  td.dataset.tgSig=sig;
+  let catEl=td.querySelector('.fcat-txt');
+  if(!catEl){
+    const rawCat=td.textContent||'';
+    td.textContent='';
+    catEl=document.createElement('div');
+    catEl.className='fcat-txt';
+    catEl.style.cssText='overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;color:#8b95a5';
+    catEl.textContent=rawCat;
+    td.appendChild(catEl);
+  }
+  let box=td.querySelector('.ftags-box');
+  if(!tags.length){if(box)box.remove();return;}
+  if(!box){
+    box=document.createElement('div');
+    box.className='ftags-box';
+    box.style.cssText='position:relative;display:flex;flex-wrap:wrap;gap:3px;max-height:36px;overflow:hidden;margin-top:3px;padding-right:18px;align-items:center';
+    td.appendChild(box);
+  }
+  box.innerHTML=tags.map(t=>'<span style="background:#1a293a;color:#66c0f4;border:1px solid #2a475e;border-radius:3px;padding:0 4px;font-size:10px;line-height:15px;white-space:nowrap">'+esc(t)+'</span>').join('');
+  box.onmouseenter=()=>{if(typeof showStmTip==='function')showStmTip(box,'<b style="color:#66c0f4">Популярные метки Steam:</b><br>'+tags.map(esc).join(', '));};
+  box.onmouseleave=()=>{if(typeof hideStmTip==='function')hideStmTip();};
+  requestAnimationFrame(()=>{
+    if(box.scrollHeight>box.clientHeight+1&&!box.querySelector('.ftags-more')){
+      const d=document.createElement('span');
+      d.className='ftags-more';
+      d.textContent='...';
+      d.style.cssText='position:absolute;right:0;bottom:0;background:#1a293a;color:#90cdf4;border:1px solid #2a475e;border-radius:3px;padding:0 4px;font-size:10px;line-height:15px;font-weight:700';
+      box.appendChild(d);
+    }
+  });
+}
 function _moveStmToStatusCol3(){
   const tb=document.getElementById('tb3');
   if(!tb)return;
+  const tbl=tb.closest('table');
+  if(tbl&&!tbl.dataset.hdrTags){
+    tbl.querySelectorAll('th').forEach(th=>{if(th.textContent.trim()==='Раздел')th.textContent='Метки';});
+    tbl.dataset.hdrTags='1';
+  }
   tb.querySelectorAll('tr.grp').forEach(tr=>{
     const tds=tr.children;
     if(tds.length<3)return;
@@ -405,9 +448,10 @@ function _moveStmToStatusCol3(){
         cp.before(sp);
       }
     }
+    const rq=tds[0].querySelector('span[data-rq]')||tds[2].querySelector('span[data-rq]');
+    if(rq&&rq.dataset.rq)_renderFldrTags3(tds[1],rq.dataset.rq);
     const btn=tds[0].querySelector('button[data-sq]');
     if(!btn)return;
-    const rq=tds[0].querySelector('span[data-rq]');
     const dst=tds[2].querySelector('.st-right')||tds[2];
     if(rq)dst.prepend(rq);
     if(rq)rq.after(btn);else dst.prepend(btn);
@@ -417,6 +461,7 @@ setTimeout(()=>{
   const tb=document.getElementById('tb3');
   if(tb)new MutationObserver(_moveStmToStatusCol3).observe(tb,{childList:true});
   _moveStmToStatusCol3();
+  setInterval(_moveStmToStatusCol3,900);
 },80);
 // === END BLOCK: helpers_tbl_status ===
 
