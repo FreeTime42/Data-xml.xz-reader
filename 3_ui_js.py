@@ -4,7 +4,7 @@
 JS = r"""
 // === BLOCK: helpers ===
 const _Q39=String.fromCharCode(39);
-const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').split(_Q39).join('&#39;');
+const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').split(_Q39).join('');
 let RAW=[],spath=[],sel=new Map(),curCats=[],wasBusy=false;
 const norm=s=>s.replace(/^(?:\[[^\]]+\]\s*)+/,'').toLowerCase().replace(/[^a-zа-яё0-9]+/gi,' ').trim();
 const fmtMb=m=>m>=1024?(m/1024).toFixed(2)+' GB':m.toFixed(1)+' MB';
@@ -28,18 +28,21 @@ function mkActPair(cpTxt,stmQ,cat){
   const cached=typeof REV_M!=='undefined'&&(REV_M.get(sq)||REV_M.get(nk));
   const noStm=cached&&cached.ok===false;
   const st=noStm?'background:#4a1c24;color:#feb2b2;border:1px solid #9b2c2c':'background:#1b2838;color:#66c0f4;border:1px solid #2a475e';
-  const sb=(typeof isGameCat==='function'&&isGameCat(cat))?'<button class="btn" style="padding:1px 5px;font-size:10.5px;margin-left:6px;flex-shrink:0;'+st+'" data-sq="'+esc(sq)+'" onclick="event.stopPropagation();openStmPop(this.dataset.sq)">Steam</button>':'';
-  return '<div style="display:flex;align-items:center;flex-shrink:0">'+sb+mkCp(cpTxt)+'</div>';
+  const ttl=noStm?'Не найдено в Steam (нажмите для ручного поиска)':'Открыть в Steam';
+  return '<div class="acts" onclick="event.stopPropagation()">'+mkCp(cpTxt)+'<button class="btn" style="padding:1px 6px;font-size:10.5px;'+st+'" data-sq="'+esc(sq)+'" data-cat="'+esc(cat||'')+'" onclick="event.stopPropagation();openStmPop(this.dataset.sq,this.dataset.cat)" title="'+ttl+'">Steam</button></div>';
 }
-function clsInfoPop(){const o=document.getElementById('info_pop_ov');if(o)o.remove();}
+function clsInfoPop(){
+  const o=document.getElementById('info_pop_ov');
+  if(o)o.remove();
+}
 function openInfoPop(iu){
-  if(!iu)return;
   let ov=document.getElementById('info_pop_ov');
   if(!ov){
-    ov=document.createElement('div');ov.id='info_pop_ov';
-    ov.style.cssText='position:fixed;inset:0;z-index:1010;background:rgba(0,0,0,.74);display:flex;align-items:center;justify-content:center;padding:16px';
-    ov.onclick=function(ev){if(ev.target===ov)clsInfoPop();};
-    ov.innerHTML='<div style="background:#161b22;border:1px solid #303744;border-radius:10px;max-width:1040px;width:100%;height:88vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 36px #000"><div style="display:flex;justify-content:space-between;align-items:center;padding:8px 14px;background:#10151c;border-bottom:1px solid #2d3748"><span style="color:#63b3ed;font-weight:700;font-size:12px">INFO РАЗДАЧИ</span><div style="display:flex;gap:6px"><a id="info_pop_ext" class="btn bb" target="_blank" style="padding:3px 9px;font-size:11.5px">↗ В новой вкладке</a><button class="btn pn" onclick="clsInfoPop()">✕ Закрыть</button></div></div><iframe id="info_pop_fr" style="flex:1;width:100%;border:0;background:#0d1117"></iframe></div>';
+    ov=document.createElement('div');
+    ov.id='info_pop_ov';
+    ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px';
+    ov.onclick=function(e){if(e.target===ov)clsInfoPop();};
+    ov.innerHTML='<div style="width:min(1180px,96vw);height:90vh;background:#0d1117;border:1px solid #30363d;border-radius:10px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 16px 48px rgba(0,0,0,.6)"><div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:#161b22;border-bottom:1px solid #30363d"><span style="font-weight:600;color:#e6edf3;font-size:13px">Карточка раздачи (Info)</span><div style="display:flex;gap:6px"><a id="info_pop_ext" class="btn bb" target="_blank" style="padding:3px 9px;font-size:11.5px">↗ В новой вкладке</a><button class="btn pn" onclick="clsInfoPop()">✕ Закрыть</button></div></div><iframe id="info_pop_fr" style="flex:1;width:100%;border:0;background:#0d1117"></iframe></div>';
     document.body.appendChild(ov);
   }
   const fr=document.getElementById('info_pop_fr'),ext=document.getElementById('info_pop_ext');
@@ -61,7 +64,7 @@ function mkBtns(it){
   return '<div class="acts" onclick="event.stopPropagation()"><span class="btn bstub">Нет Magnet</span></div>';
 }
 function sw(n){
-  [1,2,3,4].forEach(function(i){
+  [1,2,3,4,5].forEach(function(i){
     const v=document.getElementById('v'+i),t=document.getElementById('t'+i);
     if(v)v.style.display=n===i?'block':'none';
     if(t)t.className='tab'+(n===i?' act':'');
