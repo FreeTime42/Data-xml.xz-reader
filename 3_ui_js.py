@@ -80,9 +80,15 @@ function sw(n){
 // === BLOCK: col_res ===
 function initColResize(){
   const isFixed=h=>{const t=(h.textContent||'').trim();return /^(Размер|Сиды|Скачано|Действия)/.test(t);};
-  const minW=h=>{const t=(h.textContent||'').trim();if(t.startsWith('Игра'))return 200;if(t.startsWith('Раздел')||t.startsWith('Статус'))return 110;return 60;};
+  const minW=h=>{const t=(h.textContent||'').trim();if(t.startsWith('Игра'))return 180;if(t.startsWith('Раздел')||t.startsWith('Метки')||t.startsWith('Статус'))return 120;return 60;};
   document.querySelectorAll('table').forEach((tbl,ti)=>{
-    const ths=[...tbl.querySelectorAll('thead th')],sk='rt_cols_v5_'+ti;
+    const ths=[...tbl.querySelectorAll('thead th')],sk='rt_cols_v7_'+ti;
+    try{localStorage.removeItem('rt_cols_v6_'+ti);}catch(e){}
+    if(ti===0&&ths.length>=3){
+      ths[0].style.width='auto';
+      ths[1].style.width='20%';
+      ths[2].style.width='16%';
+    }
     try{const sv=JSON.parse(localStorage.getItem(sk)||'null');if(sv&&sv.length===ths.length)ths.forEach((h,i)=>{if(sv[i]&&!isFixed(h))h.style.width=sv[i];});}catch(e){}
     ths.forEach((th,idx)=>{
       const nxt=ths[idx+1];
@@ -91,7 +97,9 @@ function initColResize(){
       g.ondblclick=e=>{e.stopPropagation();localStorage.removeItem(sk);location.reload();};
       g.onmousedown=e=>{
         e.preventDefault();e.stopPropagation();g.classList.add('act');
-        const sx=e.clientX,tw=tbl.getBoundingClientRect().width,m1=minW(th),m2=minW(nxt);
+        const tw=tbl.getBoundingClientRect().width;
+        ths.forEach(h=>{if(!isFixed(h))h.style.width=(h.getBoundingClientRect().width/tw*100).toFixed(3)+'%';});
+        const sx=e.clientX,m1=minW(th),m2=minW(nxt);
         const w1=th.getBoundingClientRect().width,w2=nxt.getBoundingClientRect().width,sum=w1+w2;
         const gd=document.createElement('div');gd.className='col-guide';gd.style.left=sx+'px';document.body.appendChild(gd);
         const mv=ev=>{

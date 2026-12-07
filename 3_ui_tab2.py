@@ -1,6 +1,6 @@
-# BUILD: v2.1-remove-tree-progress-counter | DATE: 2026-12-07 23:00
+# BUILD: v2.6-remove-column-width-panel | DATE: 2026-12-08 01:54
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_tab2_3_v21_removes_tree_progress_bar_and_timer_badge_u8) — Removes percentage progress bar and DB elapsed time badge from База XML / Настройки category header
+# CODE: (ui_tab2_3_v26_removes_column_width_panel_u8) — Restores clean База XML / Настройки layout without column width controls
 
 HTML = r"""
 <style>

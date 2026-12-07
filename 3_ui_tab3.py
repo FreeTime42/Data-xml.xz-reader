@@ -445,15 +445,13 @@ function _moveStmToStatusCol3(){
   if(!tb)return;
   const tbl=tb.closest('table');
   if(tbl){
-    const ths=tbl.querySelectorAll('th'),cols=tbl.querySelectorAll('col');
-    ths.forEach((th,idx)=>{
+    tbl.querySelectorAll('th').forEach(th=>{
       const tx=th.textContent.trim();
       if(tx==='Раздел')th.textContent='Метки';
       if(tx.startsWith('Статус')){
-        th.style.cssText+=';width:215px!important;min-width:215px!important;max-width:215px!important';
-        if(cols[idx])cols[idx].style.cssText+=';width:215px!important;min-width:215px!important;max-width:215px!important';
-        const hp=th.querySelector('#stm_tbl_hp');
-        if(hp){hp.style.minWidth='132px';hp.style.fontSize='10px';hp.style.padding='2px 5px';}
+        const fl=th.querySelector('div');
+        if(fl){fl.style.justifyContent='flex-end';fl.style.gap='8px';}
+        else th.style.textAlign='right';
       }
     });
   }
@@ -461,7 +459,6 @@ function _moveStmToStatusCol3(){
     const tds=tr.children;
     if(tds.length<3)return;
     for(let i=0;i<tds.length;i++){tds[i].style.paddingTop='2px';tds[i].style.paddingBottom='2px';}
-    tds[2].style.cssText+=';width:215px!important;min-width:215px!important;max-width:215px!important';
     const cp=tds[0].querySelector('button[data-cp]');
     const pk=tds[0].querySelector('.gbox .pack');
     if(pk&&cp){pk.style.marginRight='0';cp.before(pk);}
