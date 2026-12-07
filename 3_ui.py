@@ -1,6 +1,6 @@
-# BUILD: v4.10-clean-gap-after-steam-gauge | DATE: 2026-12-07 23:36
+# BUILD: v4.12-fix-stm-cache-read-in-tooltip | DATE: 2026-12-08 01:18
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_3_v410_keeps_open_space_between_steam_gauge_and_right_tools_u8) — Keeps Steam HP gauge on the left with wide open gap before right-aligned Filter and Update toolboxes
+# CODE: (ui_3_v412_reads_stm_used_and_stm_cache_directly_in_tooltip_u8) — Uses lexical STM_USED and STM_CACHE variables directly instead of window.* so the hover guide displays accurate HP and saved game count
 import os
 from importlib.util import spec_from_file_location, module_from_spec
 
@@ -44,7 +44,8 @@ HTML = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>А�
 <script>
 const _sw0=sw,TN={{3:'1: Игры',1:'2: Тест 1',5:'3: Тест 2',4:'4: Поиск',2:'5: База XML / Настройки'}};
 sw=function(n){{const t0=performance.now();_sw0(n);const stw=document.getElementById('stmTopWrap');if(stw)stw.style.display=(n===3?'flex':'none');requestAnimationFrame(()=>fetch('/api/perf',{{method:'POST',body:JSON.stringify({{tab:TN[n]||n,ms:Math.round(performance.now()-t0)}})}}));}};
-function _syncStmBox(){{const ub=document.getElementById('stm_upd_box'),tt=document.getElementById('stmTopTools');if(ub&&tt&&ub.parentElement!==tt)tt.appendChild(ub);}}
+function _bindHpTip(id){{const e=document.getElementById(id);if(!e||e.dataset.hpTip)return;e.dataset.hpTip='1';e.style.cursor='help';e.onmouseenter=function(){{const u=(typeof STM_USED!=='undefined'?STM_USED:0),c=(typeof STM_CACHE!=='undefined'?STM_CACHE:0),cur=Math.round(Math.max(15,200-u));showStmTip(e,'<b style="color:#68d391">Запас запросов к Steam ('+cur+' / 200)</b><br>Пороги работы <b>15 / 80 / 195</b>:<br>• <b>195–200:</b> работает глубокий фон и предзагрузка.<br>• <b>80–195:</b> грузятся только видимые на экране игры.<br>• <b>15–80:</b> авто-очередь на паузе, резерв только для ваших кликов.<br>• <b>Восстановление:</b> +0.6/с • <b>В базе:</b> '+c+' игр.');}};e.onmouseleave=hideStmTip;}}
+function _syncStmBox(){{const ub=document.getElementById('stm_upd_box'),tt=document.getElementById('stmTopTools');if(ub&&tt&&ub.parentElement!==tt)tt.appendChild(ub);_bindHpTip('stmLoad');_bindHpTip('stm_tbl_hp');}}
 setInterval(_syncStmBox,250);
 initColResize();sw(3);loadMain();
 </script>
