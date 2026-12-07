@@ -1,22 +1,20 @@
-# BUILD: v5.0-tab3-sqlite-search | DATE: 2026-12-07 22:02
+# BUILD: v5.1-tab4-category-tree-browser | DATE: 2026-12-07 22:05
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_tab4_3_v50_mounts_sqlite_search_in_tab3_u8) — Embeds SQLite archive search panel inside 3rd tab (#v4) renamed to Поиск
+# CODE: (ui_tab4_3_v51_embeds_interactive_category_tree_in_poisk_u8) — Adds drill-down SQLite category tree with breadcrumbs inside Поиск tab (#v4)
 
 HTML = (
 # === BLOCK: html ===
 r"""
 <div id="v4" style="display:none">
   <div class="panel">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-      <b style="font-size:13.5px;color:#e6edf3">Поиск по базе SQLite</b>
-      <span id="sscope" class="pill pn" style="font-size:11.5px">Область: вся база SQLite</span>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #2a2e35">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <button id="sbk" class="btn bb" style="display:none" onclick="stepSearchTree(-1)">◂ Назад</button>
+        <div id="scrumb" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px">Разделы в SQLite</div>
+      </div>
+      <span id="stree_st" class="pill pn" style="font-size:11.5px">Загрузка...</span>
     </div>
-    <div class="bar" style="margin-bottom:8px">
-      <input id="sq" placeholder="Поиск по всей базе SQLite (или внутри выбранного раздела)..." onkeydown="if(event.key==='Enter')doSearch()">
-      <button class="btn bb" onclick="doSearch()">Найти</button>
-      <span id="sst" class="stat"></span>
-    </div>
-    <div id="sres"></div>
+    <div id="scats" class="cats"></div>
   </div>
 </div>
 """
@@ -25,13 +23,75 @@ r"""
 
 JS = r"""
 // === BLOCK: main ===
-function syncSearchScope(){
-  const sc=document.getElementById('sscope');
-  if(!sc)return;
-  sc.textContent=spath.length?('Раздел: '+spath.join(' > ')):'Область: вся база SQLite';
+let sTreePath=[];
+
+function stepSearchTree(idx){
+  if(idx<0)sTreePath.pop();
+  else sTreePath=sTreePath.slice(0,idx);
+  loadSearchTree();
 }
+
+function renderSearchTreeCrumbs(){
+  const bk=document.getElementById('sbk'),cr=document.getElementById('scrumb');
+  if(bk)bk.style.display=sTreePath.length?'inline-block':'none';
+  if(!cr)return;
+  if(!sTreePath.length){
+    cr.innerHTML='<b>Базовые разделы SQLite</b>';
+    return;
+  }
+  let h='<span style="cursor:pointer;color:#63b3ed" onclick="stepSearchTree(0)">Все разделы</span>';
+  sTreePath.forEach(function(seg,i){
+    const last=(i===sTreePath.length-1);
+    h+=' <span style="color:#4a5568">›</span> ';
+    h+=last?('<b>'+esc(seg)+'</b>'):('<span style="cursor:pointer;color:#63b3ed" onclick="stepSearchTree('+(i+1)+')">'+esc(seg)+'</span>');
+  });
+  cr.innerHTML=h;
+}
+
+function renderSearchTree(items,hasDb){
+  renderSearchTreeCrumbs();
+  const box=document.getElementById('scats');
+  if(!box)return;
+  box.innerHTML='';
+  if(!hasDb){
+    box.innerHTML='<div class="fldr">База SQLite не собрана.</div>';
+    return;
+  }
+  if(!items.length){
+    box.innerHTML='<div class="fldr">Конечный раздел (подразделов больше нет).</div>';
+    return;
+  }
+  items.forEach(function(it){
+    const e=document.createElement('div');
+    e.className='cat'+(it.st==='full'?' ok':(it.st==='part'?' part':''));
+    e.innerHTML='<div class="cl"><span>'+esc(it.name)+'</span><span>'+it.count.toLocaleString()+'</span></div>';
+    e.onclick=function(){sTreePath.push(it.name);loadSearchTree();};
+    box.appendChild(e);
+  });
+}
+
+async function loadSearchTree(){
+  const box=document.getElementById('scats'),st=document.getElementById('stree_st');
+  if(!box)return;
+  try{
+    const d=await fetchJsonProg('/api/cats?path='+encodeURIComponent(JSON.stringify(sTreePath)),function(b,sec){
+      if(st)st.textContent='Загрузка: '+(b/1024).toFixed(1)+' КБ • '+sec+' с';
+    });
+    const items=d.items||[];
+    if(st)st.textContent='Разделов: '+items.length+' • '+(JSON.stringify(d).length/1024).toFixed(1)+' КБ';
+    renderSearchTree(items,d.has_db);
+  }catch(e){
+    if(st)st.textContent='Ошибка';
+    box.innerHTML='<div class="fldr" style="color:#fc8181">Ошибка загрузки разделов: '+esc(e)+'</div>';
+  }
+}
+
+function initTab4(){
+  loadSearchTree();
+}
+
 document.addEventListener('click',function(e){
-  if(e.target&&e.target.id==='t4')syncSearchScope();
+  if(e.target&&e.target.id==='t4')loadSearchTree();
 });
 // === END BLOCK: main ===
 """
