@@ -210,7 +210,9 @@ const addTag3=el=>openTagDlg3(null,el);
 
 // === BLOCK: save_dlg ===
 async function openSaveDlg3(){
-  const d=mkBox3(330),dt=new Date().toISOString().slice(0,10);
+  const n=new Date(),p=v=>String(v).padStart(2,'0');
+  const dt=n.getFullYear()+'-'+p(n.getMonth()+1)+'-'+p(n.getDate())+'_'+p(n.getHours())+'-'+p(n.getMinutes());
+  const d=mkBox3(330);
   d.innerHTML='<b>Сохранить (local_data/saves/)</b><input id="sn3" value="Список_'+dt+'" style="width:100%;box-sizing:border-box;margin:8px 0"><div id="sl3" style="max-height:140px;overflow:auto;margin-bottom:10px;font-size:12px"></div><div style="display:flex;gap:6px;justify-content:flex-end"><button id="sc_no" class="btn pn">Отмена</button><button id="sc_ok" class="btn bg">Сохранить</button></div>';
   d.querySelector('#sc_no').onclick=()=>{d.remove();DLG3=null;};
   d.querySelector('#sc_ok').onclick=async()=>{
