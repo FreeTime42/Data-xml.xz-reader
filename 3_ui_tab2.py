@@ -1,6 +1,6 @@
-# TARGET: 3_ui_tab2.py
-# BUILD: v1.2-tab2-panel-spacing | DATE: 2026-12-05 09:59 | ENCODING: UTF-8 (no BOM)
-# CODE: (ui_tab2_3_v12_adds_panel_margins_and_separates_legend_u8) — Adds vertical margins between panels so status text and section header do not merge
+# BUILD: v1.3-move-search-to-tab3 | DATE: 2026-12-07 22:02
+# ENCODING: UTF-8 (no BOM)
+# CODE: (ui_tab2_3_v13_moves_search_panel_to_tab3_poisk_u8) — Removes duplicate search panel from База XML after moving it to 3rd tab Поиск
 
 HTML = r"""
 <div id="v2" style="display:none">
@@ -16,7 +16,7 @@ HTML = r"""
     <div class="pbar"><div id="xpf" class="pf"></div></div>
     <div id="xmsg" class="fldr" style="margin-top:6px"></div>
   </div>
-  <div class="panel" style="margin-bottom:12px">
+  <div class="panel">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #2a2e35">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <button id="bk" class="btn bb" style="display:none" onclick="spath.pop();loadCats()">◂ Назад</button>
@@ -28,14 +28,6 @@ HTML = r"""
       </div>
     </div>
     <div id="cats" class="cats"></div>
-  </div>
-  <div class="panel">
-    <div class="bar" style="margin-bottom:8px">
-      <input id="sq" placeholder="Поиск по всей базе SQLite (или внутри открытого раздела)..." onkeydown="if(event.key==='Enter')doSearch()">
-      <button class="btn bb" onclick="doSearch()">Найти</button>
-      <span id="sst" class="stat"></span>
-    </div>
-    <div id="sres"></div>
   </div>
 </div>
 """

@@ -1,6 +1,6 @@
-# BUILD: v4.1-tab-order-games-tests-xml | DATE: 2026-12-07 21:35
+# BUILD: v4.4-move-search-to-pos4 | DATE: 2026-12-07 22:12
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_3_v41_reorders_tabs_games_test123_xml_u8) — Places Игры first, Тест 1-3 in positions 2-4, and База XML / Поиск архива last
+# CODE: (ui_3_v44_places_poisk_tab_at_position_4_u8) — Sets tab order to Игры, Тест 1, Тест 2, Поиск, База XML / Поиск архива
 import os
 from importlib.util import spec_from_file_location, module_from_spec
 
@@ -18,24 +18,24 @@ HTML = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>А�
 <div class="tabs">
   <button id="t3" class="tab act" onclick="sw(3)">Игры</button>
   <button id="t1" class="tab" onclick="sw(1)">Тест 1</button>
-  <button id="t4" class="tab" onclick="sw(4)">Тест 2</button>
-  <button id="t5" class="tab" onclick="sw(5)">Тест 3</button>
+  <button id="t5" class="tab" onclick="sw(5)">Тест 2</button>
+  <button id="t4" class="tab" onclick="sw(4)">Поиск</button>
   <button id="t2" class="tab" onclick="sw(2)">База XML / Поиск архива</button>
   <div style="margin-left:auto;display:flex;gap:6px;align-items:center">
     <span id="stmLoad" class="pill pn" style="background:#141920;color:#fff;border:1px solid #2d3748;min-width:220px;text-align:center">❤ Steam: 200/200</span>
     <span id="dbBadge" class="pill pn">Загрузка...</span>
   </div>
 </div>
-{t3.HTML}{t1.HTML}{t4.HTML}{t5.HTML}{t2.HTML}
+{t3.HTML}{t1.HTML}{t5.HTML}{t4.HTML}{t2.HTML}
 <script>{js3.JS}</script>
 <script>{gar3.JS}</script>
 <script>{spop.JS}</script>
 <script>{sidle.JS}</script>
 <script>{t3.JS}</script>
-<script>{t4.JS}</script>
 <script>{t5.JS}</script>
+<script>{t4.JS}</script>
 <script>
-const _sw0=sw,TN={{3:'1: Игры',1:'2: Тест 1',4:'3: Тест 2',5:'4: Тест 3',2:'5: База XML'}};
+const _sw0=sw,TN={{3:'1: Игры',1:'2: Тест 1',5:'3: Тест 2',4:'4: Поиск',2:'5: База XML'}};
 sw=function(n){{const t0=performance.now();_sw0(n);requestAnimationFrame(()=>fetch('/api/perf',{{method:'POST',body:JSON.stringify({{tab:TN[n]||n,ms:Math.round(performance.now()-t0)}})}}));}};
 initColResize();sw(3);loadMain();
 </script>
