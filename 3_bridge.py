@@ -250,6 +250,27 @@ def render_slide_page(*args):
 # === END BLOCK: slide ===
 
 # === BLOCK: search ===
+def _mod_dbs_for(path):
+    if not os.path.isdir(ARC_DIR): return []
+    if not path:
+        res = []
+        for root, _, fs in os.walk(ARC_DIR):
+            for f in fs:
+                if f.endswith('.db'): res.append(os.path.join(root, f))
+        return res
+    cp = [cfn(p) for p in path if p]
+    if not cp: return []
+    pf = os.path.join(ARC_DIR, cp[0], f"{cp[0]}.db") if len(cp) == 1 else os.path.join(ARC_DIR, *cp[:-1], f"{cp[-1]}.db")
+    pd = os.path.join(ARC_DIR, *cp)
+    res = [pf] if os.path.exists(pf) else []
+    if os.path.isdir(pd):
+        for root, _, fs in os.walk(pd):
+            for f in fs:
+                if f.endswith('.db'):
+                    fp = os.path.join(root, f)
+                    if fp not in res: res.append(fp)
+    return res
+
 def api_cats(path, state_fn=None):
     dbp = get_db_path()
     if not dbp: return {'items': [], 'has_db': False}
@@ -261,19 +282,37 @@ def api_cats(path, state_fn=None):
     return {'has_db': True, 'items': [{'name': k, 'count': v, 'st': state_fn(path + [k], len(subs.get(k, ()))) if state_fn else ''} for k, v in sorted(counts.items(), key=lambda x: x[1], reverse=True)]}
 
 def api_search(q, path):
-    dbp = get_db_path(); words = [w for w in norm_words(q).split() if w]
-    if not dbp or not words: return {'rows': [], 'ms': 0}
-    t0 = time.time(); anchor = max(words, key=len); conds, params = ["title_lower LIKE ?"], [f"%{anchor}%"]
+    words = [w for w in norm_words(q).split() if w]
+    if not words: return {'rows': [], 'ms': 0, 'src': ''}
+    t0 = time.time(); anchor = max(words, key=len)
+    mod_dbs = _mod_dbs_for(path)
+    rows = []
+    if mod_dbs:
+        for mdb in mod_dbs:
+            try:
+                c = sqlite3.connect(mdb, timeout=2.0); cur = c.cursor()
+                cur.execute("SELECT title, forum, size, hash FROM torrents WHERE title_lower LIKE ?", (f"%{anchor}%",))
+                for r in cur:
+                    if all(w in norm_words(r[0]) for w in words):
+                        rows.append({'title': r[0], 'forum': r[1], 'size': f"{r[2]/(1024**3):.2f} ГБ" if r[2] else "0 ГБ", 'hash': r[3], 'info_ready': os.path.exists(arc_path_for(r[1]))})
+                        if len(rows) >= 400: break
+                c.close()
+            except Exception as e:
+                print(f"[ERR] api_search mod {os.path.basename(mdb)}: {e}")
+            if len(rows) >= 400: break
+        return {'rows': rows, 'ms': int((time.time() - t0) * 1000), 'src': f"модули: {len(mod_dbs)} .db"}
+    dbp = get_db_path()
+    if not dbp: return {'rows': [], 'ms': 0, 'src': 'нет БД'}
+    conds, params = ["title_lower LIKE ?"], [f"%{anchor}%"]
     if path:
         conds.append("main_cat = ?"); params.append(path[0])
         if len(path) > 1: px = " - ".join(path); conds.append("(forum = ? OR forum LIKE ?)"); params.extend([px, f"{px} - %"])
     c = sqlite3.connect(dbp, timeout=2.0); cur = c.cursor()
     cur.execute(f"SELECT title, forum, size, hash FROM torrents WHERE {' AND '.join(conds)}", params)
-    rows = []
     for r in cur:
         if all(w in norm_words(r[0]) for w in words):
             rows.append({'title': r[0], 'forum': r[1], 'size': f"{r[2]/(1024**3):.2f} ГБ" if r[2] else "0 ГБ", 'hash': r[3], 'info_ready': os.path.exists(arc_path_for(r[1]))})
             if len(rows) >= 400: break
     c.close()
-    return {'rows': rows, 'ms': int((time.time() - t0) * 1000)}
+    return {'rows': rows, 'ms': int((time.time() - t0) * 1000), 'src': 'основная БД'}
 # === END BLOCK: search ===

@@ -1,6 +1,6 @@
-# BUILD: v5.2-tab4-tree-and-search-panel | DATE: 2026-12-07 22:08
+# BUILD: v5.4-show-search-source-badge | DATE: 2026-12-07 22:45
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_tab4_3_v52_adds_search_panel_below_category_tree_u8) — Places SQLite search bar and results list below the drill-down category tree in Поиск tab
+# CODE: (ui_tab4_3_v54_shows_search_source_in_status_u8) — Displays whether search results came from modular .db files or main SQLite database
 
 HTML = (
 # === BLOCK: html ===
@@ -76,7 +76,7 @@ function renderSearchTree(items,hasDb){
   }
   items.forEach(function(it){
     const e=document.createElement('div');
-    e.className='cat'+(it.st==='full'?' ok':(it.st==='part'?' part':''));
+    e.className='cat';
     e.innerHTML='<div class="cl"><span>'+esc(it.name)+'</span><span>'+it.count.toLocaleString()+'</span></div>';
     e.onclick=function(){sTreePath.push(it.name);loadSearchTree();};
     box.appendChild(e);
@@ -109,7 +109,8 @@ async function runTab4Search(){
     const d=await fetchJsonProg(url,function(b,sec){
       if(st)st.textContent='Поиск: '+(b/1024).toFixed(1)+' КБ • '+sec+' с...';
     });
-    if(st)st.textContent='Найдено: '+d.rows.length+' ('+(JSON.stringify(d).length/1024).toFixed(1)+' КБ за '+d.ms+' мс)';
+    const srcTag=d.src?(' ['+d.src+']'):'';
+    if(st)st.textContent='Найдено: '+d.rows.length+srcTag+' ('+(JSON.stringify(d).length/1024).toFixed(1)+' КБ за '+d.ms+' мс)';
     box.innerHTML='';
     d.rows.forEach(function(x){
       const div=document.createElement('div');

@@ -1,6 +1,6 @@
-# BUILD: v1.1-fix-ordereddict-pool-popitem | DATE: 2026-12-07 22:32
+# BUILD: v1.2-align-forum-dash-split-with-bridge | DATE: 2026-12-07 22:42
 # ENCODING: UTF-8 (no BOM)
-# CODE: (xml_3xmlsplit_v11_uses_ordereddict_for_db_connection_pool_u8) — Uses collections.OrderedDict for LRU connection pool so popitem(last=False) works properly
+# CODE: (xml_3xmlsplit_v12_splits_forum_by_dash_matching_bridge_u8) — Splits forum column by ' - ' so modular .db paths in archives/ match 3_bridge.py category tree
 import json, os, re, sqlite3, subprocess, sys, time
 from collections import OrderedDict
 
@@ -82,9 +82,9 @@ def run_slice():
     sc.execute("SELECT id, title, title_lower, main_cat, forum, size, hash FROM torrents")
     for row in sc:
         done += 1
-        parts = [p.strip() for p in (row[3] or '').split(' > ') if p.strip()]
-        if row[4] and (not parts or parts[-1] != row[4].strip()):
-            parts.append(row[4].strip())
+        parts = [p.strip() for p in (row[4] or '').split(' - ') if p.strip()]
+        if not parts and row[3]:
+            parts = [row[3].strip()]
         if match_target(parts, targets):
             out_p = path_for_parts(parts)
             if out_p not in created:
