@@ -246,7 +246,7 @@ async function openLoadDlg3(){
 
 // === BLOCK: helpers_tbl ===
 // === BLOCK: helpers_tbl_actions ===
-// EXPORTS: cpBtn3, actPair3, rowLinks3, cpRow3, addonKind3, moveJunkEnd
+// EXPORTS: cpBtn3, actPair3, rowLinks3, cpRow3, addonKind3, moveJunkEnd, isMmo3
 function cpBtn3(txt,tip){
   return '<button class="btn pn" style="padding:1px 5px;font-size:11px;flex-shrink:0" data-cp="'+esc(txt)+'" onclick="event.stopPropagation();cpRow3(this)" title="'+esc(tip||'Скопировать')+'">⧉</button>';
 }
@@ -279,6 +279,10 @@ function addonKind3(it){
   if(/модификац|\bмод(?:ы|пак)?\b|дополнен|карты|скины|сценарии|столы|треков\s+для/.test(f))return 2;
   if(/руководств|\bгайд/.test(f))return 3;
   return 0;
+}
+function isMmo3(it){
+  const f=((it.folder_cat||'')+' '+(it.full_title||'')).toLowerCase();
+  return /(?:\bmmorpg\b|\bmmo\b|\[mmo\]|\(mmo\)|онлайн-игр|онлайн игр|сервер\s+аллод|world\s+of\s+warcraft|lineage\s*ii|genshin\s+impact|honkai:\s*star\s+rail)/.test(f);
 }
 function moveJunkEnd(ft){
   let s=String(ft||'').trim(),front=[],junk=[];
@@ -342,8 +346,9 @@ function mkSub3(it){
   sr.className='sub open';sr.style.display='table-row';sr.style.background='#12161d';
   const kd=addonKind3(it);
   const kdBdg=kd===1?'<span class="pack" style="background:#2b6cb0;color:#ebf8ff;margin-right:0">РУС</span>':(kd===2?'<span class="pack" style="background:#553c9a;color:#e9d8fd;margin-right:0">МОД</span>':(kd===3?'<span class="pack" style="background:#2c7a7b;color:#e6fffa;margin-right:0">ГАЙД</span>':(kd===4?'<span class="pack" style="background:#0987a0;color:#e6fffa;margin-right:0">VR</span>':'')));
+  const mmoBdg=(typeof isMmo3==='function'&&isMmo3(it))?'<span class="pack" style="background:#702459;color:#fed7e2;margin-right:0">MMO</span>':'';
   const pk=it.is_pack?'<span class="pack" style="margin-right:0">СБОРНИК</span>':'';
-  const rBtns='<div style="display:flex;align-items:center;gap:4px;flex-shrink:0">'+kdBdg+pk+rowLinks3(it)+cpBtn3(it.full_title,'Скопировать название')+'</div>';
+  const rBtns='<div style="display:flex;align-items:center;gap:4px;flex-shrink:0">'+mmoBdg+kdBdg+pk+rowLinks3(it)+cpBtn3(it.full_title,'Скопировать название')+'</div>';
   const tit='<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px"><div>'+moveJunkEnd(it.full_title)+'</div>'+rBtns+'</div>';
   sr.innerHTML='<td style="padding-left:22px;box-shadow:inset 3px 0 0 #3182ce;color:#e2e8f0">'+tit+'</td><td class="fldr" title="'+esc(it.folder_cat)+'">'+esc(it.folder_cat)+au+'</td><td>'+stCell3(MRK.item_tags[rk]||[],rk,false,false)+'</td><td class="num">'+it.size+'</td><td class="num s">'+it.seeds+'</td><td class="num dl">'+it.downloads.toLocaleString()+'</td>';
   return sr;
@@ -354,9 +359,20 @@ function _moveStmToStatusCol3(){
   tb.querySelectorAll('tr.grp').forEach(tr=>{
     const tds=tr.children;
     if(tds.length<3)return;
-    const pk=tds[0].querySelector('.gbox .pack');
     const cp=tds[0].querySelector('button[data-cp]');
+    const pk=tds[0].querySelector('.gbox .pack');
     if(pk&&cp){pk.style.marginRight='0';cp.before(pk);}
+    if(cp&&!tds[0].querySelector('.mmo-bdg')){
+      const gi=Number(tr.dataset.gi),g=(typeof GPS3!=='undefined'&&GPS3[gi])||null;
+      const hasMmo=g?g.items.some(isMmo3):isMmo3({folder_cat:tds[1].title||tds[1].textContent,full_title:tds[0].textContent});
+      if(hasMmo){
+        const sp=document.createElement('span');
+        sp.className='pack mmo-bdg';
+        sp.style.cssText='background:#702459;color:#fed7e2;margin-right:0';
+        sp.textContent='MMO';
+        cp.before(sp);
+      }
+    }
     const btn=tds[0].querySelector('button[data-sq]');
     if(!btn)return;
     const rq=tds[0].querySelector('span[data-rq]');
