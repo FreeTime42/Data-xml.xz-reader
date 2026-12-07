@@ -250,6 +250,8 @@ def render_slide_page(*args):
 # === END BLOCK: slide ===
 
 # === BLOCK: search ===
+SNAP_F = os.path.join(XML_DIR, '_cats_snap.json')
+
 def _mod_dbs_for(path):
     if not os.path.isdir(ARC_DIR): return []
     if not path:
@@ -276,9 +278,45 @@ def _fmt_read_vol(n_bytes):
     gb = n_bytes / (1024 ** 3)
     return f"{mb:.1f} МБ ({gb:.3f} ГБ)"
 
+def _read_cats_snap(dbp, mtime):
+    try:
+        if not os.path.exists(SNAP_F): return None
+        d = json.load(open(SNAP_F, 'r', encoding='utf-8'))
+        if d.get('db') == os.path.basename(dbp) and d.get('mtime') == mtime:
+            return d.get('raw')
+    except Exception as e:
+        print(f"[DEBUG] _read_cats_snap: {e}")
+    return None
+
+def _write_cats_snap(dbp, mtime, raw_items):
+    try:
+        os.makedirs(XML_DIR, exist_ok=True)
+        tmp = f"{SNAP_F}.{os.getpid()}.tmp"
+        with open(tmp, 'w', encoding='utf-8') as f:
+            json.dump({'db': os.path.basename(dbp), 'mtime': mtime, 'raw': raw_items}, f, ensure_ascii=False)
+        os.replace(tmp, SNAP_F)
+    except Exception as e:
+        print(f"[DEBUG] _write_cats_snap: {e}")
+
 def api_cats(path, state_fn=None):
     dbp = get_db_path()
-    if not dbp: return {'items': [], 'has_db': False}
+    if not dbp:
+        if os.path.exists(SNAP_F):
+            try: os.remove(SNAP_F)
+            except Exception as e: print(f"[DEBUG] rm snap: {e}")
+        return {'items': [], 'has_db': False}
+    if not path:
+        mt = os.path.getmtime(dbp)
+        snap = _read_cats_snap(dbp, mt)
+        if snap is None:
+            counts, subs = {}, {}
+            for fp, cnt in get_forum_rows(dbp):
+                if fp:
+                    k = fp[0]; counts[k] = counts.get(k, 0) + cnt
+                    if len(fp) > 1: subs.setdefault(k, set()).add(fp[1])
+            snap = [{'name': k, 'count': v, 'sub_cnt': len(subs.get(k, ()))} for k, v in sorted(counts.items(), key=lambda x: x[1], reverse=True)]
+            _write_cats_snap(dbp, mt, snap)
+        return {'has_db': True, 'items': [{'name': it['name'], 'count': it['count'], 'st': state_fn([it['name']], it['sub_cnt']) if state_fn else ''} for it in snap]}
     d, counts, subs = len(path), {}, {}
     for fp, cnt in get_forum_rows(dbp):
         if fp[:d] == path and len(fp) > d:
