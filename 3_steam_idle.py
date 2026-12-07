@@ -1,14 +1,14 @@
-# BUILD: v4.0-sync-js-normstmk-with-python-rom-map | DATE: 2026-12-08 00:26
+# BUILD: v4.1-sync-selected-edition-words-js | DATE: 2026-12-08 00:38
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_idle_3_v40_syncs_js_normstmk_with_python_roman_numerals_u8) — Aligns JS normStmK with Python norm_q (II/III/IV/V -> 2/3/4/5 and edition stripping) so cached reviews persist across reloads
+# CODE: (steam_idle_3_v41_syncs_selected_edition_words_in_js_u8) — Adds Director's Cut, Special, Definitive Edition, Pack, Deluxe to JS _ED_JS so frontend cache keys match Python norm_q
 
 JS = r"""
 let STM_FX={RUB:1,USD:92,KZT:0.19,EUR:100};
 const _ROM_JS={ii:'2',iii:'3',iv:'4',v:'5',vi:'6',vii:'7',viii:'8',ix:'9',x:'10'};
-const _ED_JS=/(?:[:\-–—.]\s*)?\b(hd edition|remastered|warmastered|enchanted edition|enchanted|definitive edition|game of the year|goty|complete edition|komplete edition|enhanced edition|directors cut|anniversary edition|ultimate edition|gold edition|deluxe edition|legendary edition|special edition|royal edition|premium edition|collectors edition|editors choice|prepare to die edition|prepare to die|campaign remastered|campaign|uncensored|legacy|digital|premium|collectors|ultimate|complete|komplete|definitive|deluxe|gold|legendary|enhanced|icon|black|season\s*\d*)\b\s*$/i;
+const _ED_JS=/(?:[:\-–—.]\s*)?\b(hd edition|remastered|warmastered|enchanted edition|enchanted|definitive edition|game of the year|goty|complete edition|komplete edition|enhanced edition|director['’`´]?s\s*cut|directors\s*cut|anniversary edition|ultimate edition|gold edition|deluxe edition|legendary edition|special edition|royal edition|premium edition|collectors edition|editors choice|prepare to die edition|prepare to die|campaign remastered|campaign|uncensored|legacy|digital|premium|collectors|ultimate|complete|komplete|definitive|deluxe|special|pack|gold|legendary|enhanced|icon|black|season\s*\d*)\b\s*$/i;
 function normStmK(s){
   let t=String(s||'').trim();
-  for(let i=0;i<2;i++){const nt=t.replace(_ED_JS,'').replace(/[\s:\-–—.]+$/,'');if(nt.length>=3&&nt!==t)t=nt;else break;}
+  for(let i=0;i<3;i++){const nt=t.replace(_ED_JS,'').replace(/[\s:\-–—.]+$/,'');if(nt.length>=3&&nt!==t)t=nt;else break;}
   t=t.toLowerCase().replace(/['’`´]s\b/g,'s').replace(/\bthe\s*$/,'').trim();
   return t.replace(/[^a-zа-яё0-9]+/g,' ').trim().split(/\s+/).filter(Boolean).map(w=>_ROM_JS[w]||w).join(' ');
 }

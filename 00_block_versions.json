@@ -74,9 +74,9 @@
       "desc": "Троттлинг полной синхронизации кэша раз в 20с"
     },
     "full": {
-      "version": "v1.4",
-      "date": "2026-12-08 00:23",
-      "desc": "Синхронизируем normStmK в JS с Python norm_q (конвертация римских цифр II/III/IV/V -> 2/3/4/5) в 3_steam_idle.py 2/2"
+      "version": "v1.5",
+      "date": "2026-12-08 00:37",
+      "desc": "Записываем 3_steam_idle.py (v4.1) с выбранными спецсловами изданий"
     }
   },
   "3_ui.py": {
@@ -197,9 +197,9 @@
   },
   "3_steam_dict.py": {
     "full": {
-      "version": "v1.1",
-      "date": "2026-12-08 00:19",
-      "desc": "Расширяем очистку изданий/артиклей в 3_steam_dict.py (v2.6) и отсекаем «Прочее для Windows-игр» + двуязычные хвосты в 3_steam_idle.py (v3.9) 1/2"
+      "version": "v1.2",
+      "date": "2026-12-08 00:36",
+      "desc": "Добавляем Director's Cut, Special, Definitive Edition, Pack, Deluxe и стоп-слово Creations в 3_steam_dict.py (v2.7) и 3_steam_idle.py (v4.1)"
     }
   }
 }

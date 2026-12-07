@@ -1,16 +1,16 @@
-# BUILD: v2.6-expanded-editions-and-trailing-the | DATE: 2026-12-08 00:22
+# BUILD: v2.7-selected-edition-words-and-creations-junk | DATE: 2026-12-08 00:38
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_dict_3_v26_strips_extra_editions_and_trailing_the_u8) — Adds Premium/Digital/Warmastered/Enchanted/Campaign/Uncensored to ED_RX and strips trailing 'The' in norm_q
+# CODE: (steam_dict_3_v27_adds_selected_edition_words_and_creations_filter_u8) — Adds Director's Cut, Special, Definitive Edition, Pack, Deluxe to ED_RX and Creations to JUNK_RX
 import json, re, threading, urllib.parse, urllib.request
 
 REV_RU = dict(x.split(':') for x in "Overwhelmingly Positive:Крайне положительные,Very Positive:Очень положительные,Positive:Положительные,Mostly Positive:В основном положительные,Mixed:Смешанные,Mostly Negative:В основном отрицательные,Negative:Отрицательные,Very Negative:Очень отрицательные".split(','))
-JUNK_RX = re.compile(r'\b(demo|prologue|playtest|soundtrack|ost|artbook|dlc|season pass|expansion|bundle|pack|stuff|kit|trial|benchmark|skin|costume|демо|пролог)\b', re.I)
+JUNK_RX = re.compile(r'\b(demo|prologue|playtest|soundtrack|ost|artbook|dlc|season pass|expansion|bundle|pack|stuff|kit|trial|benchmark|skin|costume|creations|creation club|демо|пролог)\b', re.I)
 ED_RX = re.compile(
     r'(?:[:\-–—.]\s*)?\b(hd edition|remastered|warmastered|enchanted edition|enchanted|definitive edition|game of the year|goty|'
-    r'complete edition|komplete edition|enhanced edition|directors cut|anniversary edition|ultimate edition|gold edition|'
+    r'complete edition|komplete edition|enhanced edition|director[\'’`´]?s\s*cut|directors\s*cut|anniversary edition|ultimate edition|gold edition|'
     r'deluxe edition|legendary edition|special edition|royal edition|premium edition|collectors edition|editors choice|'
     r'prepare to die edition|prepare to die|campaign remastered|campaign|uncensored|legacy|digital|premium|collectors|'
-    r'ultimate|complete|komplete|definitive|deluxe|gold|legendary|enhanced|icon|black|season\s*\d*)\b\s*$',
+    r'ultimate|complete|komplete|definitive|deluxe|special|pack|gold|legendary|enhanced|icon|black|season\s*\d*)\b\s*$',
     re.I
 )
 SUB_RX = re.compile(r'(:|\s[-–—]\s)')
@@ -22,7 +22,7 @@ def strip_ed(s):
     t = (s or '').strip()
     if re.search(r'\bxl\s*$', t, re.I):
         t = re.sub(r'\bxl\s*$', 'X', t, flags=re.I)
-    for _ in range(2):
+    for _ in range(3):
         nt = ED_RX.sub('', t).strip(' :-–—.')
         if len(nt) >= 3 and nt != t:
             t = nt
