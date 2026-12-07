@@ -38,9 +38,9 @@ r"""
     <table>
       <thead>
         <tr>
-          <th style="width:auto"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span>Игра / Ветка</span><span id="stm_tbl_hp"></span></div></th>
+          <th style="width:auto">Игра / Ветка</th>
           <th style="width:13%">Раздел</th>
-          <th style="width:16%">Статус</th>
+          <th style="width:22%"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span>Статус</span><span id="stm_tbl_hp"></span></div></th>
           <th onclick="togColSort3('size_mb')" title="Сортировать по размеру (повторный клик — развернуть)" style="width:102px;white-space:nowrap;text-align:right;cursor:pointer;user-select:none;padding:8px 8px 8px 6px"><div style="position:relative;padding-left:20px"><button id="sum_sz3" class="btn" onclick="event.stopPropagation();togSumCol3('sz')" title="Суммировать Размер всех основных сборок ветки" style="position:absolute;left:0;top:50%;transform:translateY(-50%);z-index:2;width:17px;height:17px;padding:0;font-size:10.5px;font-weight:700;line-height:1">Σ</button><span id="lbl_sz3">Размер</span></div></th>
           <th onclick="togColSort3('seeds')" title="Сортировать по сидам (повторный клик — развернуть)" style="width:86px;white-space:nowrap;text-align:right;cursor:pointer;user-select:none;padding:8px 8px 8px 6px"><div style="position:relative;padding-left:20px"><button id="sum_sd3" class="btn" onclick="event.stopPropagation();togSumCol3('sd')" title="Суммировать Сиды всех основных сборок ветки" style="position:absolute;left:0;top:50%;transform:translateY(-50%);z-index:2;width:17px;height:17px;padding:0;font-size:10.5px;font-weight:700;line-height:1">Σ</button><span id="lbl_sd3">Сиды</span></div></th>
           <th onclick="togColSort3('downloads')" title="Сортировать по скачиваниям (повторный клик — развернуть)" style="width:106px;white-space:nowrap;text-align:right;cursor:pointer;user-select:none;padding:8px 10px 8px 6px"><div style="position:relative;padding-left:20px"><button id="sum_dl3" class="btn" onclick="event.stopPropagation();togSumCol3('dl')" title="Суммировать Скачано всех основных сборок ветки" style="position:absolute;left:0;top:50%;transform:translateY(-50%);z-index:2;width:17px;height:17px;padding:0;font-size:10.5px;font-weight:700;line-height:1">Σ</button><span id="lbl_dl3">Скачано</span></div></th>
@@ -283,19 +283,20 @@ function addonKind3(it){
 // === END BLOCK: helpers_tbl_actions ===
 
 // === BLOCK: helpers_tbl_status ===
-// EXPORTS: stCell3, setGrpStyle3, mkSub3
+// EXPORTS: stCell3, setGrpStyle3, mkSub3, stmCell3
+function stmCell3(){return '';}
 function stCell3(tids,rawK,multi,st,allKs){
   let act='';
   if(!st){
     const isH=MRK.hidden.includes(rawK);
-    act='<button class="btn '+(isH?'bg':'bd')+'" style="padding:2px 6px;font-size:10.5px" data-k="'+esc(rawK)+'" onclick="togHide3(this.dataset.k)">'+(isH?'Вернуть':'Скрыть')+'</button>';
+    act='<button class="btn '+(isH?'bg':'bd')+'" style="padding:2px 6px;font-size:10.5px" data-k="'+esc(rawK)+'" onclick="event.stopPropagation();togHide3(this.dataset.k)">'+(isH?'Вернуть':'Скрыть')+'</button>';
   }else if(M3==='hid'||((allKs||[]).length&&allKs.every(function(x){return MRK.hidden.includes(x);}))){
     act='<button class="btn bg" style="padding:2px 6px;font-size:10.5px" data-ks="'+esc(JSON.stringify(allKs||[]))+'" onclick="event.stopPropagation();unhideGrp3(this.dataset.ks)">'+(multi?'Вернуть все':'Вернуть')+'</button>';
   }
-  const pls=st?'':'<span style="color:#63b3ed;cursor:pointer;font-weight:700;font-size:13px;line-height:1;padding:1px 6px;display:inline-flex;align-items:center;justify-content:center;border:1px dashed #2d3748;border-radius:4px" data-k="'+esc(rawK)+'" onclick="openTagPop3(event,this.dataset.k)" title="Добавить или изменить тег">+</span>';
+  const pls=st?'':'<span style="color:#63b3ed;cursor:pointer;font-weight:700;font-size:13px;line-height:1;padding:1px 6px;display:inline-flex;align-items:center;justify-content:center;border:1px dashed #2d3748;border-radius:4px" data-k="'+esc(rawK)+'" onclick="event.stopPropagation();openTagPop3(event,this.dataset.k)" title="Добавить или изменить тег">+</span>';
   const gridCss='display:grid;grid-template-rows:repeat(3,auto);grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:column;gap:3px 5px;align-items:center;justify-items:stretch;width:100%';
   const left='<div style="flex:1;min-width:0"><div style="'+gridCss+'">'+badgesHtml3(tids,st?'':esc(rawK))+pls+'</div></div>';
-  const right='<div style="flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:4px">'+act+'</div>';
+  const right='<div class="st-right" style="flex-shrink:0;display:flex;align-items:center;justify-content:flex-end;gap:5px">'+act+'</div>';
   return '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%">'+left+right+'</div>';
 }
 function setGrpStyle3(tr,opn){
@@ -314,6 +315,25 @@ function mkSub3(it){
   sr.innerHTML='<td style="padding-left:22px;box-shadow:inset 3px 0 0 #3182ce;color:#e2e8f0">'+tit+'</td><td class="fldr" title="'+esc(it.folder_cat)+'">'+esc(it.folder_cat)+au+'</td><td>'+stCell3(MRK.item_tags[rk]||[],rk,false,false)+'</td><td class="num">'+it.size+'</td><td class="num s">'+it.seeds+'</td><td class="num dl">'+it.downloads.toLocaleString()+'</td>';
   return sr;
 }
+function _moveStmToStatusCol3(){
+  const tb=document.getElementById('tb3');
+  if(!tb)return;
+  tb.querySelectorAll('tr.grp').forEach(tr=>{
+    const tds=tr.children;
+    if(tds.length<3)return;
+    const btn=tds[0].querySelector('button[data-sq]');
+    if(!btn)return;
+    const rq=tds[0].querySelector('span[data-rq]');
+    const dst=tds[2].querySelector('.st-right')||tds[2];
+    if(rq)dst.prepend(rq);
+    if(rq)rq.after(btn);else dst.prepend(btn);
+  });
+}
+setTimeout(()=>{
+  const tb=document.getElementById('tb3');
+  if(tb)new MutationObserver(_moveStmToStatusCol3).observe(tb,{childList:true});
+  _moveStmToStatusCol3();
+},80);
 // === END BLOCK: helpers_tbl_status ===
 
 // === BLOCK: render ===
