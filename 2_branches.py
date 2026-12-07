@@ -1,6 +1,6 @@
-# BUILD: v2.0-bind-all-mods-maps-vr-to-games | DATE: 2026-12-07 23:45
+# BUILD: v2.1-fix-license-pirate-branches-and-open-brackets | DATE: 2026-12-07 23:50
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_2_v20_binds_mods_maps_skins_vr_to_parent_games_u8) — Attaches mods, maps, skins, tables, scenarios, guides, translations, and VR builds to their parent game branches
+# CODE: (br_2_v21_filters_license_pirate_tags_and_parses_truncated_brackets_u8) — Ignores Лицензия/Пиратка in brackets, handles truncated '[' without closing ']', and binds track/song packs to parent games
 import re
 
 RE_PREFIX = re.compile(r'^(?:[»√*!?#TТ]\s*·\s*|[^A-Za-zА-Яа-яЁё0-9\[(]+)+')
@@ -9,17 +9,23 @@ RE_LEAD_TAGS = re.compile(r'^(?:\[[^\]]+\]\s*)+')
 RE_SEP = re.compile(r'\s*(?:\+|,(?!\d{3}\b))\s*')
 RE_ADDON_HEAD = re.compile(
     r'^(?:Все\s+)?(?:Русификатор(?:\s+(?:текста|звука|озвучки|текста\s+и\s+звука))?|'
-    r'Модификаци[яи]|Мод(?:ы|пак)?|Сборник(?:и)?\s+(?:модов|карт|чартов|песен|кампаний|дополнений)|'
+    r'Модификаци[яи]|Мод(?:ы|пак)?|Сборник(?:и)?\s+(?:модов|карт|чартов|песен|треков|кампаний|дополнений)|'
     r'Сборка\s+(?:модов|дополнений)|Дополнительн(?:ые|ая|ый)\s+(?:карты|моды|сценарии|миссии)|'
-    r'Карты|Скины|4К\s+HD\s+скины|Сценарии|Столы|Руководство|Патч|Дополнение)\b',
+    r'Карты|Скины|4К\s+HD\s+скины|Сценарии|Столы|Руководство|Патч|Дополнение|Пак)\b',
     re.I
 )
 RE_ADDON_TAIL = re.compile(r'\s+[-–—]\s+(?:Пакет|Русификатор|Озвучка|Перевод|Текст|Звук|Мод|Сборка|Версия|Адаптация|v?\d|от\s)\b', re.I)
-RE_TECH_TAG = re.compile(r'^(?:RUS|ENG|MULTI|P|L|DL|P2P|GOG|Steam|Portable|Repack|Demo|Alpha|Beta|Звук|Текст|Нейросеть|Озвучка|VR|All\s+In\s+One|Online\s+Ready)\b', re.I)
+RE_TECH_TAG = re.compile(
+    r'^(?:RUS|ENG|MULTI|JPN|FRA|GER|SPA|ITA|P|L|DL|P2P|GOG|Steam|Origin|Uplay|Epic|EGS|'
+    r'Portable|Repack|Demo|Alpha|Beta|Звук|Текст|Нейросеть|Озвучка|VR|All\s+In\s+One|Online\s+Ready|'
+    r'Лицензия|Пиратка|Таблетка|Кряк|Crack|NoDVD|NoCD|Update|Patch|DLC|PS3|PS4|PS5|Switch|Xbox)\b',
+    re.I
+)
 
 def clean_b(s):
     s = RE_ED.sub('', s.split(' / ')[0])
     s = re.sub(r'\(\d{1,2}\)', ' ', s).strip()
+    s = re.sub(r'[()\[\]]+', ' ', s)
     return re.sub(r'\s{2,}', ' ', re.sub(r'\s*[-—:]+\s*', ' ', s)).strip(' -—:,+')
 
 def get_franchise(p0):
@@ -31,7 +37,7 @@ def get_franchise(p0):
 
 def _pick_bracket_games(txt):
     out = []
-    for m in re.finditer(r'\[([^\]]{2,180})\]', txt):
+    for m in re.finditer(r'\[([^\[\]]{2,180})(?:\]|$)', txt):
         inner = m.group(1).strip()
         if RE_TECH_TAG.match(inner) or re.match(r'^\d', inner):
             continue
@@ -41,14 +47,14 @@ def _pick_bracket_games(txt):
             if len(seg) < 2 or RE_TECH_TAG.match(seg) or re.match(r'^[\d.]+$', seg):
                 continue
             cb = clean_b(seg) or seg
-            if cb and cb not in out:
+            if cb and not RE_TECH_TAG.match(cb) and cb not in out:
                 out.append(cb)
     return out[:6]
 
 def _extract_addon_game(clean):
     no_lead = RE_LEAD_TAGS.sub('', clean).strip()
     has_vr = bool(re.search(r'(?:\bVR\b|\[VR\]|\(VR\))', no_lead, re.I))
-    is_addon = bool(RE_ADDON_HEAD.match(no_lead)) or bool(re.search(r'\b(?:мод|моды|модификация|русификатор|сборка\s+модов|патч|руководство)\b', no_lead, re.I))
+    is_addon = bool(RE_ADDON_HEAD.match(no_lead)) or bool(re.search(r'\b(?:мод|моды|модификация|русификатор|сборка\s+модов|патч|руководство|дополнение|треков\s+для|карт\s+с)\b', no_lead, re.I))
     if not is_addon and not has_vr:
         return []
     b_games = _pick_bracket_games(no_lead)
@@ -70,7 +76,7 @@ def _extract_addon_game(clean):
     out = []
     for i, p in enumerate(raw_parts[:6]):
         cb = clean_b(p) or p
-        if len(cb) < 2: continue
+        if len(cb) < 2 or RE_TECH_TAG.match(cb): continue
         if i > 0 and pref and pref.lower() not in cb.lower() and not re.match(r'^(?:\d+|I{1,3}|IV|V)$', cb):
             cb = f"{pref}: {cb}"
         out.append(cb)

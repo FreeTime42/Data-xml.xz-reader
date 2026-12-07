@@ -246,7 +246,7 @@ async function openLoadDlg3(){
 
 // === BLOCK: helpers_tbl ===
 // === BLOCK: helpers_tbl_actions ===
-// EXPORTS: cpBtn3, actPair3, rowLinks3, cpRow3, addonKind3
+// EXPORTS: cpBtn3, actPair3, rowLinks3, cpRow3, addonKind3, moveJunkEnd
 function cpBtn3(txt,tip){
   return '<button class="btn pn" style="padding:1px 5px;font-size:11px;flex-shrink:0" data-cp="'+esc(txt)+'" onclick="event.stopPropagation();cpRow3(this)" title="'+esc(tip||'Скопировать')+'">⧉</button>';
 }
@@ -276,9 +276,42 @@ function addonKind3(it){
   const f=((it.folder_cat||'')+' '+(it.full_title||'')).toLowerCase();
   if(f.includes('русификатор'))return 1;
   if(/(?:\bvr\b|\[vr\]|\(vr\))/.test(f))return 4;
-  if(/модификац|\bмод(?:ы|пак)?\b|карты|скины|сценарии|столы/.test(f))return 2;
-  if(f.includes('руководств')||f.includes('патч'))return 3;
+  if(/модификац|\bмод(?:ы|пак)?\b|дополнен|карты|скины|сценарии|столы|треков\s+для/.test(f))return 2;
+  if(/руководств|\bгайд/.test(f))return 3;
   return 0;
+}
+function moveJunkEnd(ft){
+  let s=String(ft||'').trim(),front=[],junk=[];
+  const okLang=t=>/^(?:RUS|ENG)$/i.test(t);
+  const specRx=/^(?:JPN|JAP|CHN|CHI|KOR|ZHS|ZHT|SPA|FRA|GER|ITA|POL|UKR|MULTI\d*|Японский|Китайский|Корейский|Eroge|Visual\s*Novel|VN|Doujin|Galge|Nukige|Otome|Bishoujo|Hentai|Uncensored|Decensored|Mosaic|Ren'?Py|RPG\s*Maker|KiriKiri|NScripter|DLsite|Fanza|DMM|RJ\d+)$/i;
+  while(s.startsWith('[')){
+    const e=s.indexOf(']');if(e<0)break;
+    const raw=s.slice(1,e).trim();s=s.slice(e+1).trim();
+    const parts=raw.split(/\s*[\/,+]\s*/).map(x=>x.trim()).filter(Boolean);
+    if(parts.length&&parts.some(okLang)){
+      const keep=parts.filter(okLang),drop=parts.filter(x=>!okLang(x));
+      if(keep.length)front.push('['+keep.join(' / ')+']');
+      if(drop.length)junk.push('['+drop.join(' / ')+']');
+    }else junk.push('['+raw+']');
+  }
+  s=s.replace(/\[([^\]]+)\]/g,(m,inner)=>{
+    const parts=inner.split(/\s*[\/,+]\s*/).map(x=>x.trim()).filter(Boolean);
+    if(parts.length&&parts.some(okLang)){
+      const keep=parts.filter(okLang),drop=parts.filter(x=>!okLang(x));
+      if(drop.length)junk.push('['+drop.join(' / ')+']');
+      return keep.length?('['+keep.join(' / ')+']'):'';
+    }
+    if(parts.length&&parts.every(x=>specRx.test(x))){junk.push('['+inner.trim()+']');return '';}
+    return m;
+  });
+  s=s.replace(/\(([^)]+)\)/g,(m,inner)=>{
+    const parts=inner.split(/\s*[\/,+]\s*/).map(x=>x.trim()).filter(Boolean);
+    if(parts.length&&parts.every(x=>specRx.test(x))){junk.push('('+inner.trim()+')');return '';}
+    return m;
+  });
+  s=s.replace(/\s{2,}/g,' ').trim();
+  const head=front.length?(front.join(' ')+' '+s):s;
+  return junk.length?(esc(head)+' '+esc(junk.join(' '))):esc(head);
 }
 // === END BLOCK: helpers_tbl_actions ===
 
