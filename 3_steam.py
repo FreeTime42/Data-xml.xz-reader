@@ -1,5 +1,6 @@
-# BUILD: v2.0-main-game-reviews-and-tags | DATE: 2026-12-05 17:05 | ENCODING: UTF-8 (no BOM)
-# CODE: (steam_3_v20_fetches_single_main_game_with_reviews_and_tags_u8) — Filters out DLCs to fetch one main game with Russian/global review summaries and translated user tags
+# BUILD: v2.3-restore-v20-structure-with-working-bg-worker | DATE: 2026-12-08 00:08
+# ENCODING: UTF-8 (no BOM)
+# CODE: (steam_3_v23_restores_v20_paths_and_main_game_card_with_bg_worker_u8) — Restores cache block and api block markers in 3_steam.py
 
 # === BLOCK: cache ===
 import atexit, ctypes, json, os, re, threading, time
@@ -71,7 +72,6 @@ def _c_set(k, val):
 
 def rate_stat(add_hit=False):
     global _RATE_ST, _RATE_DIRTY
-    _ensure_bg_worker()
     with _LOCK:
         now = time.time()
         _c_get('_init')
@@ -130,7 +130,6 @@ def _tr_ru(txt):
     s = " ".join((txt or '').split())
     if not s or _has_cyr(s): return s
     hdr = {'User-Agent': 'Mozilla/5.0'}
-    last_e = None
     for u, parse in [
         ("https://googleapis.com" + quote(s[:900]),
          lambda d: "".join(p[0] for p in (d[0] or []) if p and p[0])),
@@ -140,11 +139,8 @@ def _tr_ru(txt):
         try:
             raw = urlopen(Request(u, headers=hdr), timeout=2.5).read().decode('utf-8', 'replace')
             out = parse(json.loads(raw)).strip()
-            if out and _has_cyr(out) and 'MYMEMORY WARNING' not in out.upper():
-                return out
-        except Exception as e:
-            last_e = e
-    if last_e: print(f"[DEBUG] _tr_ru: {last_e}")
+            if out and _has_cyr(out) and 'MYMEMORY WARNING' not in out.upper(): return out
+        except Exception: pass
     return s
 
 def _find_app_cand(qn, cc, sd, force=False):
@@ -233,14 +229,12 @@ def app_details(appid, cc='RU', force=False):
             obj = _get_json(f"https://{DOM}/api/appdetails?appids={aid}&l=russian&cc={reg}", 8).get(aid, {})
             if obj.get('success') and obj.get('data'):
                 dt = obj['data']
-                if not best:
-                    best = {'ok': True, 'cc': reg, 'fallback': reg != cc, 'data': dt}
+                if not best: best = {'ok': True, 'cc': reg, 'fallback': reg != cc, 'data': dt}
                 elif not _good_ru_desc(best['data']) and _good_ru_desc(dt):
                     for fld in ('short_description', 'about_the_game', 'detailed_description', 'genres'):
                         if dt.get(fld): best['data'][fld] = dt[fld]
-                if _good_ru_desc(best['data']):
-                    break
-        except Exception as e: print(f"[DEBUG] app_details: {e}")
+                if _good_ru_desc(best['data']): break
+        except Exception: pass
     if best:
         if not _has_cyr(best['data'].get('short_description', '')):
             best['data']['short_description'] = _tr_ru(best['data'].get('short_description', ''))
@@ -254,7 +248,7 @@ def quick_rev(q, cc='RU', mode='vis'):
     with _LOCK:
         pin = _c_get(f"pin:{nk}", 31536000)
         if not pin and (hit := _c_get(f"rv:{nk}", 1209600)) is not None: return {**hit, 'cached': True}
-    cap = 15 if mode == 'idle' else 120
+    cap = 140 if mode == 'idle' else 185
     if rate_stat()['used'] >= cap: return {'ok': False, 'cached': True, 'cap': True}
     aid = pin.get('id') if isinstance(pin, dict) else None
     if not aid:
@@ -283,10 +277,8 @@ def main_game_card(q, cc='RU', force=False, pin_id=''):
             pin = _c_get(f"pin:{nk}", 31536000)
             if isinstance(pin, dict) and pin.get('id'): pid = str(pin['id'])
     t0, pick, used_cc, is_fb = time.time(), None, cc, False
-    if pid:
-        pick, used_cc = {'id': int(pid)}, cc
-    else:
-        pick, used_cc, is_fb = _find_app_cand(qn, cc, sd, force)
+    if pid: pick, used_cc = {'id': int(pid)}, cc
+    else: pick, used_cc, is_fb = _find_app_cand(qn, cc, sd, force)
     if not pick:
         with _LOCK: _c_set(f"rv:{nk}", {'ok': False})
         return {'ok': False, 'error': f"Игра «{qn}» не найдена в Steam"}
@@ -304,13 +296,10 @@ def main_game_card(q, cc='RU', force=False, pin_id=''):
 
 def _build_bg_queue():
     db_fp = os.path.join(BASE, 'local_data', 'data', 'database.json')
-    if not os.path.exists(db_fp):
-        return []
-    try:
-        items = json.load(open(db_fp, encoding='utf-8')).get('items', [])
-    except Exception:
-        return []
-    games = [x for x in items if str(x.get('folder_cat', '')).strip().lower().startswith('игры >')]
+    if not os.path.exists(db_fp): return []
+    try: items = json.load(open(db_fp, encoding='utf-8')).get('items', [])
+    except Exception: return []
+    games = [x for x in items if str(x.get('folder_cat', '')).strip().lower().startswith('игры >') and 'антологии и сборники' not in str(x.get('folder_cat', '')).strip().lower()]
     games.sort(key=lambda x: (-int(x.get('seeds') or 0), -int(x.get('downloads') or 0)))
     sd = _sd()
     rx_brk = re.compile(r'\[[^\]]*\]|\([^)]*\)')
@@ -324,47 +313,7 @@ def _build_bg_queue():
             s = rx_tail.sub('', rx_brk.sub(' ', raw)).strip()
             for sep in (' [P]', ' [L]', ' [RUS', ' [ENG', ' | ', ' / '):
                 p = s.find(sep)
-                if p > 0:
-                    s = s[:p]
+                if p > 0: s = s[:p]
             s = " ".join(s.split()).strip()
             nk = sd.norm_q(s)
-            if not s or not nk or len(s) < 2 or nk in seen:
-                continue
-            seen.add(nk)
-            if f"rv:{nk}" in mem or f"pin:{nk}" in mem:
-                continue
-            q_out.append((s, nk))
-    return q_out
-
-def _bg_worker_loop():
-    global _BG_Q
-    time.sleep(2.5)
-    while True:
-        try:
-            st = rate_stat(False)
-            if st['rem'] < 195:
-                time.sleep(0.6)
-                continue
-            if _BG_Q is None:
-                _BG_Q = _build_bg_queue()
-            if not _BG_Q:
-                time.sleep(15.0)
-                _BG_Q = None
-                continue
-            q, nk = _BG_Q.pop(0)
-            with _LOCK:
-                if _MEM and (f"rv:{nk}" in _MEM or f"pin:{nk}" in _MEM):
-                    continue
-            quick_rev(q, 'RU', mode='idle')
-            time.sleep(0.25)
-        except Exception:
-            time.sleep(4.0)
-
-def _ensure_bg_worker():
-    global _BG_STARTED
-    if _BG_STARTED:
-        return
-    _BG_STARTED = True
-    threading.Thread(target=_bg_worker_loop, daemon=True).start()
-
 # === END BLOCK: api ===

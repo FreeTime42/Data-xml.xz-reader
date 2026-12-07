@@ -1,12 +1,34 @@
-# BUILD: v3.4-exclude-anthologies-from-steam-updates | DATE: 2026-12-07 23:25
+# BUILD: v3.5-visible-row-rect-for-steam-queue | DATE: 2026-12-08 00:08
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_idle_3_v34_excludes_anthologies_from_steam_queue_and_unk_filter_u8) — Overrides isGameCat to exclude 'Антологии и сборники игр' from background Steam queue and 'not scanned yet' filter
+# CODE: (steam_idle_3_v35_uses_row_rect_for_visible_steam_queue_u8) — Uses parent row bounding rect for schedRevVis and immediately triggers queue check
 
 JS = r"""
 let STM_FX={RUB:1,USD:92,KZT:0.19,EUR:100};
 function isGameCat(c){
   const s=String(c||'').trim().toLowerCase();
   return s.startsWith('игры >')&&!s.includes('антологии и сборники');
+}
+function schedRevVis(){
+  if(!REV_BOOT)return;
+  if(REV_T)clearTimeout(REV_T);
+  REV_T=setTimeout(()=>{
+    if(document.getElementById('stm_pop_box')||STM_USED>=155)return;
+    while(REV_Q.length){const old=REV_Q.pop();REV_IN.delete(old.nk);}
+    const h=window.innerHeight||900,vis=[],near=[];
+    document.querySelectorAll('span[data-rq]').forEach(el=>{
+      const q=el.dataset.rq,nk=normStmK(q);
+      if(!q||REV_M.has(q)||REV_M.has(nk)||REV_IN.has(nk))return;
+      const host=el.closest('tr')||el;
+      const rc=host.getBoundingClientRect();
+      if(rc.bottom>=40&&rc.top<=h)vis.push({q:q,nk:nk,y:rc.top,vis:true});
+      else if(rc.top>h&&rc.top<=h+500&&STM_USED<135)near.push({q:q,nk:nk,y:rc.top,vis:false});
+    });
+    vis.sort((a,b)=>a.y-b.y);
+    near.sort((a,b)=>a.y-b.y);
+    const list=vis.length?vis:near.slice(0,8);
+    list.forEach(it=>{if(!REV_IN.has(it.nk)){REV_IN.add(it.nk);REV_Q.push(it);}});
+    pumpRevQ();
+  },75);
 }
 function showStmTip(el,html){
   let t=document.getElementById('stm_hover_tip');
@@ -123,4 +145,5 @@ function bootCachedRevs(){
   }).catch(()=>{REV_BOOT=true;schedRevVis();});
 }
 setTimeout(bootCachedRevs,220);
+setInterval(()=>{if(REV_BOOT&&!REV_Q.length&&REV_W===0&&STM_USED<135)schedRevVis();},1800);
 """
