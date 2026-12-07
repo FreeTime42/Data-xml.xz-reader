@@ -1,12 +1,12 @@
-# BUILD: v5.1-tab4-category-tree-browser | DATE: 2026-12-07 22:05
+# BUILD: v5.2-tab4-tree-and-search-panel | DATE: 2026-12-07 22:08
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_tab4_3_v51_embeds_interactive_category_tree_in_poisk_u8) — Adds drill-down SQLite category tree with breadcrumbs inside Поиск tab (#v4)
+# CODE: (ui_tab4_3_v52_adds_search_panel_below_category_tree_u8) — Places SQLite search bar and results list below the drill-down category tree in Поиск tab
 
 HTML = (
 # === BLOCK: html ===
 r"""
 <div id="v4" style="display:none">
-  <div class="panel">
+  <div class="panel" style="margin-bottom:12px">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #2a2e35">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <button id="sbk" class="btn bb" style="display:none" onclick="stepSearchTree(-1)">◂ Назад</button>
@@ -15,6 +15,18 @@ r"""
       <span id="stree_st" class="pill pn" style="font-size:11.5px">Загрузка...</span>
     </div>
     <div id="scats" class="cats"></div>
+  </div>
+  <div class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+      <b style="font-size:13.5px;color:#e6edf3">Поиск по базе SQLite</b>
+      <span id="sscope" class="pill pn" style="font-size:11.5px">Область: вся база SQLite</span>
+    </div>
+    <div class="bar" style="margin-bottom:8px">
+      <input id="sq" placeholder="Введите название для поиска в выбранном разделе или по всей базе..." onkeydown="if(event.key==='Enter')runTab4Search()">
+      <button class="btn bb" onclick="runTab4Search()">Найти</button>
+      <span id="sst" class="stat"></span>
+    </div>
+    <div id="sres"></div>
   </div>
 </div>
 """
@@ -32,8 +44,9 @@ function stepSearchTree(idx){
 }
 
 function renderSearchTreeCrumbs(){
-  const bk=document.getElementById('sbk'),cr=document.getElementById('scrumb');
+  const bk=document.getElementById('sbk'),cr=document.getElementById('scrumb'),sc=document.getElementById('sscope');
   if(bk)bk.style.display=sTreePath.length?'inline-block':'none';
+  if(sc)sc.textContent=sTreePath.length?('Раздел: '+sTreePath.join(' > ')):'Область: вся база SQLite';
   if(!cr)return;
   if(!sTreePath.length){
     cr.innerHTML='<b>Базовые разделы SQLite</b>';
@@ -83,6 +96,32 @@ async function loadSearchTree(){
   }catch(e){
     if(st)st.textContent='Ошибка';
     box.innerHTML='<div class="fldr" style="color:#fc8181">Ошибка загрузки разделов: '+esc(e)+'</div>';
+  }
+}
+
+async function runTab4Search(){
+  const inp=document.getElementById('sq'),st=document.getElementById('sst'),box=document.getElementById('sres');
+  if(!inp||!box)return;
+  const q=inp.value.trim();
+  if(!q)return;
+  try{
+    const url='/api/search?q='+encodeURIComponent(q)+'&path='+encodeURIComponent(JSON.stringify(sTreePath));
+    const d=await fetchJsonProg(url,function(b,sec){
+      if(st)st.textContent='Поиск: '+(b/1024).toFixed(1)+' КБ • '+sec+' с...';
+    });
+    if(st)st.textContent='Найдено: '+d.rows.length+' ('+(JSON.stringify(d).length/1024).toFixed(1)+' КБ за '+d.ms+' мс)';
+    box.innerHTML='';
+    d.rows.forEach(function(x){
+      const div=document.createElement('div');
+      div.className='sitem';
+      const iu='/slide?hash='+encodeURIComponent(x.hash)+'&forum='+encodeURIComponent(x.forum)+'&title='+encodeURIComponent(x.title);
+      const c=x.info_ready?'bg':'bb';
+      div.innerHTML='<div><b>'+esc(x.title)+'</b><div class="fldr">'+esc(x.size)+' - '+esc(x.forum)+'</div></div><div class="acts"><button class="btn '+c+'" data-iu="'+esc(iu)+'" onclick="openInfoPop(this.dataset.iu)">Info</button><a class="btn bm" href="magnet:?xt=urn:btih:'+x.hash+'&tr=http://retracker.local">Magnet</a></div>';
+      box.appendChild(div);
+    });
+  }catch(e){
+    if(st)st.textContent='Ошибка поиска';
+    box.innerHTML='<div class="fldr" style="color:#fc8181">Ошибка поиска: '+esc(e)+'</div>';
   }
 }
 
