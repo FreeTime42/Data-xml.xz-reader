@@ -385,33 +385,49 @@ function mkSub3(it){
   sr.innerHTML='<td style="padding-left:22px;box-shadow:inset 3px 0 0 #3182ce;color:#e2e8f0">'+tit+'</td><td class="fldr" title="'+esc(it.folder_cat)+'">'+esc(it.folder_cat)+au+'</td><td>'+stCell3(MRK.item_tags[rk]||[],rk,false,false)+'</td><td class="num">'+it.size+'</td><td class="num s">'+it.seeds+'</td><td class="num dl">'+it.downloads.toLocaleString()+'</td>';
   return sr;
 }
+function _parseFldrChips3(raw){
+  const paths=String(raw||'').split(',').map(x=>x.trim()).filter(Boolean);
+  const deep=[],plat=[];
+  paths.forEach(p=>{
+    const segs=p.split('>').map(x=>x.trim()).filter(Boolean);
+    if(segs.length>=2&&!plat.includes(segs[1]))plat.push(segs[1]);
+    let leaf=segs[segs.length-1]||'';
+    const pm=leaf.match(/\(([^)]+)\)/);
+    if(pm)leaf=pm[1].trim();
+    if(leaf&&!deep.includes(leaf))deep.push(leaf);
+  });
+  return {deep,plat};
+}
 function _renderFldrTags3(td,sq){
   td.style.whiteSpace='normal';
-  const rv=REV_M.get(sq)||REV_M.get(normStmK(sq));
-  const tags=(rv&&Array.isArray(rv.tags))?rv.tags:[];
-  const sig=tags.join('|');
+  if(!td.dataset.rawCat){td.dataset.rawCat=td.getAttribute('title')||td.textContent||'';td.removeAttribute('title');}
+  const rawCat=td.dataset.rawCat;
+  const rv=sq?(REV_M.get(sq)||REV_M.get(normStmK(sq))):null;
+  const stmTags=(rv&&Array.isArray(rv.tags))?rv.tags:[];
+  const sig=(stmTags.length?'S:'+stmTags.join('|'):'F:'+rawCat);
   if(td.dataset.tgSig===sig)return;
   td.dataset.tgSig=sig;
-  let catEl=td.querySelector('.fcat-txt');
-  if(!catEl){
-    const rawCat=td.textContent||'';
-    td.textContent='';
-    catEl=document.createElement('div');
-    catEl.className='fcat-txt';
-    catEl.style.cssText='overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;color:#8b95a5';
-    catEl.textContent=rawCat;
-    td.appendChild(catEl);
+  td.textContent='';
+  const box=document.createElement('div');
+  box.className='ftags-box';
+  box.style.cssText='position:relative;display:flex;flex-wrap:wrap;gap:3px;max-height:36px;overflow:hidden;padding-right:18px;align-items:center';
+  td.appendChild(box);
+  const mkChip=(txt,isStm)=>'<span style="background:'+(isStm?'#1a293a':'#1e2430')+';color:'+(isStm?'#66c0f4':'#cbd5e0')+';border:1px solid '+(isStm?'#2a475e':'#374151')+';border-radius:3px;padding:0 5px;font-size:10.5px;line-height:15px;white-space:nowrap">'+esc(txt)+'</span>';
+  if(stmTags.length){
+    box.innerHTML=stmTags.map(t=>mkChip(t,true)).join('');
+    box.onmouseenter=()=>{if(typeof showStmTip==='function')showStmTip(box,'<b style="color:#66c0f4">Метки Steam:</b><br>'+stmTags.map(esc).join(', ')+'<div style="margin-top:5px;padding-top:4px;border-top:1px solid #2d3748;color:#8b95a5;font-size:11px">'+esc(rawCat)+'</div>');};
+  }else{
+    const {deep,plat}=_parseFldrChips3(rawCat);
+    box.innerHTML=deep.map(t=>mkChip(t,false)).join('');
+    if(plat.length){
+      const extra=document.createElement('span');
+      extra.innerHTML=mkChip(plat[0],false);
+      const chipEl=extra.firstChild;
+      box.appendChild(chipEl);
+      if(box.scrollHeight>box.clientHeight+1)chipEl.remove();
+    }
+    box.onmouseenter=()=>{if(typeof showStmTip==='function')showStmTip(box,'<b style="color:#e2e8f0">Раздел трекера:</b><br>'+esc(rawCat));};
   }
-  let box=td.querySelector('.ftags-box');
-  if(!tags.length){if(box)box.remove();return;}
-  if(!box){
-    box=document.createElement('div');
-    box.className='ftags-box';
-    box.style.cssText='position:relative;display:flex;flex-wrap:wrap;gap:3px;max-height:36px;overflow:hidden;margin-top:3px;padding-right:18px;align-items:center';
-    td.appendChild(box);
-  }
-  box.innerHTML=tags.map(t=>'<span style="background:#1a293a;color:#66c0f4;border:1px solid #2a475e;border-radius:3px;padding:0 4px;font-size:10px;line-height:15px;white-space:nowrap">'+esc(t)+'</span>').join('');
-  box.onmouseenter=()=>{if(typeof showStmTip==='function')showStmTip(box,'<b style="color:#66c0f4">Популярные метки Steam:</b><br>'+tags.map(esc).join(', '));};
   box.onmouseleave=()=>{if(typeof hideStmTip==='function')hideStmTip();};
   requestAnimationFrame(()=>{
     if(box.scrollHeight>box.clientHeight+1&&!box.querySelector('.ftags-more')){
@@ -449,7 +465,7 @@ function _moveStmToStatusCol3(){
       }
     }
     const rq=tds[0].querySelector('span[data-rq]')||tds[2].querySelector('span[data-rq]');
-    if(rq&&rq.dataset.rq)_renderFldrTags3(tds[1],rq.dataset.rq);
+    _renderFldrTags3(tds[1],rq?rq.dataset.rq:'');
     const btn=tds[0].querySelector('button[data-sq]');
     if(!btn)return;
     const dst=tds[2].querySelector('.st-right')||tds[2];
