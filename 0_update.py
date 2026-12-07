@@ -1,13 +1,13 @@
-# BUILD: v5.7-fix-diagnostic-clipboard-and-width | DATE: 2026-12-06 22:48
+# BUILD: v5.8-sync-code-and-4-states | DATE: 2026-12-07 21:43
 # ENCODING: UTF-8 (no BOM)
-# CODE: (upd_0update_v57_fixes_diagnostic_clipboard_copy_u8) — Ensures 42_analyzer.py diagnostic output is always copied to clipboard when NEXT is [В ЧАТ] or on errors, and trims 81-char lines to 78
+# CODE: (upd_0update_v58_adds_sync_code_and_4_colored_states_u8) — Outputs #NN-CRC sync code with [Успех], [Обновление], [Проверить], or [Ошибка] and copies state/report to clipboard
 import contextlib, datetime, glob, hashlib, io as pyio, json, os, re, runpy, sys
 from importlib.util import spec_from_file_location, module_from_spec
 if hasattr(sys.stdout, 'reconfigure'): sys.stdout.reconfigure(encoding='utf-8')
 os.system('')
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-G, Y, R, B, D, Z = '\033[92m', '\033[93m', '\033[91m', '\033[96m', '\033[90m', '\033[0m'
+G, O, Y, R, B, D, Z = '\033[92m', '\033[38;5;208m', '\033[93m', '\033[91m', '\033[96m', '\033[90m', '\033[0m'
 SKIP_LOG = {'0_update.py', '42_analyzer.py', '0_map.py', '00_manifest.json'}
 
 def step_msg(txt): print(f"{D}[В РАБОТЕ] {txt}...{Z}", flush=True)
@@ -27,32 +27,32 @@ def log_ver_direct(fn, bn, desc):
     with open(vf + '.tmp', 'w', encoding='utf-8') as f: json.dump(data, f, ensure_ascii=False, indent=2)
     os.replace(vf + '.tmp', vf)
 
-def fmt_action(err_log, next_s):
-    if err_log: return f"{R}[В ЧАТ] Отдать отчёт — текст уже в буфере, вставьте в чат (Ctrl+V){Z}"
+def fmt_action(err_log, diag_log, next_s, step_s, sync_id):
     nx = (next_s or "").strip()
-    for pfx, col in (('[В ЧАТ]', R), ('[ЗАПУСТИТЬ]', B), ('[ПРОВЕРИТЬ]', Y), ('[ГОТОВО]', G)):
-        if nx.startswith(pfx): return f"{col}{nx}{Z}"
-    if '2' in nx and ('сервер' in nx.lower() or 'перезапуст' in nx.lower()):
-        return f"{B}[ЗАПУСТИТЬ] Сервер [2] — нажмите цифру 2 для перезапуска сервера{Z}"
-    return f"{G}[ГОТОВО] {nx or 'Задача выполнена — можно продолжать работу'}{Z}"
-
-c_fp = os.path.join(BASE, '1_console.py')
-if os.path.exists(c_fp):
-    ct = open(c_fp, encoding='utf-8').read()
-    ct2 = ct.replace('=' * 81, '=' * 78).replace('"-" * 81', '"-" * 78')
-    if ct2 != ct:
-        with open(c_fp + '.tmp', 'w', encoding='utf-8', newline='\n') as f: f.write(ct2)
-        os.replace(c_fp + '.tmp', c_fp)
+    m_fr = re.search(r'\b(\d+)/(\d+)\b', f"{step_s} {nx}")
+    frac = f" {m_fr.group(1)}/{m_fr.group(2)}" if m_fr else ""
+    is_partial = bool(m_fr and int(m_fr.group(1)) < int(m_fr.group(2)))
+    if err_log:
+        return "err", f"{sync_id} [Ошибка]", f"{R}{sync_id} [Ошибка]{Z}", "Отдайте отчёт в чат (Ctrl+V)"
+    if diag_log or is_partial or nx.startswith(('[В ЧАТ]', '[ОБНОВЛЕНИЕ]')):
+        lbl = f"{sync_id} [Обновление]{frac}"
+        return "upd", lbl, f"{O}{lbl}{Z}", "Вставьте отчёт/прогресс в чат (Ctrl+V)"
+    if nx.startswith(('[ЗАПУСТИТЬ]', '[ПРОВЕРИТЬ]')) or ('2' in nx and ('сервер' in nx.lower() or 'перезапуст' in nx.lower())):
+        lbl = f"{sync_id} [Проверить]"
+        return "chk", lbl, f"{Y}{lbl}{Z}", "Нажмите [2] в меню для перезапуска сервера и проверьте"
+    lbl = f"{sync_id} [Успех]"
+    return "ok", lbl, f"{G}{lbl}{Z}", ""
 
 io = load_mod('0_upd_io.py')
-print("=== МОДУЛЬНЫЙ ОБНОВЛЯТОР (0_update.py v5.7) ===", flush=True)
+print("=== МОДУЛЬНЫЙ ОБНОВЛЯТОР (0_update.py v5.8) ===", flush=True)
 if '--auto' not in sys.argv: io.wait_any_exit("Нажмите ПРОБЕЛ, ENTER или Ctrl+V...")
 
-err_log, ok_lbls, ok_msgs, last_crc, step_s, next_s = [], [], [], "", "", ""
+err_log, diag_log, ok_lbls, ok_msgs, last_crc, chk_tag, step_s, next_s = [], [], [], [], "", "", "", ""
 try:
     step_msg("Загрузка валидаторов"); meta = load_mod('0_chk_meta.py')
     chks = [load_mod(os.path.basename(p)) for p in sorted(glob.glob(os.path.join(glob.escape(BASE), '0_chk_*.py'))) if os.path.basename(p) != '0_chk_meta.py']
     step_msg("Чтение буфера обмена"); raw = io.get_clip().replace('\r\n', '\n').strip()
+    if m_ck := re.search(r'(?m)^#\s*\[КУСОК\s*#(\d+)\]', raw): chk_tag = f"#{m_ck.group(1)}"
     if m_st := re.search(r'(?m)^#\s*STEP:\s*([^\n|]+)(?:\|\s*NEXT:\s*(.+))?$', raw): step_s, next_s = m_st.group(1).strip(), (m_st.group(2) or '').strip()
     secs = [p.strip() for p in re.split(r'(?m)^(?=#\s*TARGET:\s*)', raw) if re.match(r'^#\s*TARGET:\s*', p.strip())] if raw else []
     if not secs: err_log.append("[ОШИБКА] Нет '# TARGET: ...'"); print(f"{R}{err_log[-1]}{Z}", flush=True)
@@ -92,9 +92,8 @@ try:
                     try: runpy.run_path(fp, run_name='__main__')
                     finally: sys.argv = old_argv
                 if out42 := buf.getvalue().strip():
-                    is_diag = next_s.startswith('[В ЧАТ]') or any(t in out42 for t in ('[ERR]', '[ОШИБКА]', 'Traceback'))
-                    if is_diag: err_log.append(out42)
-                    else: ok_msgs.append(f"{Y}{out42}{Z}")
+                    if any(t in out42 for t in ('[ERR]', '[ОШИБКА]', 'Traceback')): err_log.append(out42)
+                    else: diag_log.append(out42)
         finally:
             if is_s42:
                 os.makedirs(os.path.join(BASE, 'local_data'), exist_ok=True)
@@ -104,10 +103,18 @@ try:
 except Exception as e: err_log.append(f"[СБОЙ] {e}"); print(f"{R}[СБОЙ] {e}{Z}", flush=True)
 
 for om in ok_msgs: print(om, flush=True)
+sync_id = f"{chk_tag}-{last_crc}" if (chk_tag and last_crc) else (last_crc or chk_tag or "00000000")
 summary = ", ".join(ok_lbls) if len(ok_lbls) <= 2 else f"{ok_lbls[0]} (+{len(ok_lbls)-1})"
-act_line = fmt_action(err_log, next_s)
-if err_log:
-    full_e = "\n\n".join(err_log)[:4500]; io.to_clip(full_e)
-    io.save_st(False, summary, last_crc, step_s, "[В ЧАТ] Отдать отчёт — вставьте в чат (Ctrl+V)", err_log[0][:56], full_e)
-elif ok_lbls: io.save_st(True, summary, last_crc, step_s, re.sub(r'\033\[[0-9;]*m', '', act_line))
-print("\n" + act_line, flush=True); io.wait_any_exit("\nНажмите ПРОБЕЛ или ENTER, чтобы вернуться в меню...")
+kind, plain_act, color_act, hint = fmt_action(err_log, diag_log, next_s, step_s, sync_id)
+if kind == "err":
+    full_e = ("\n\n".join(err_log)[:4400] + f"\n\n{plain_act}").strip(); io.to_clip(full_e)
+    io.save_st(False, summary, last_crc, step_s, plain_act, err_log[0][:56], full_e)
+elif kind == "upd":
+    body_u = "\n\n".join(diag_log)[:4400]
+    full_u = (f"{body_u}\n\n{plain_act}" if body_u else plain_act).strip(); io.to_clip(full_u)
+    io.save_st(True, summary, last_crc, step_s, plain_act, "", full_u)
+else:
+    io.to_clip(plain_act)
+    if ok_lbls: io.save_st(True, summary, last_crc, step_s, plain_act)
+if hint: print(f"\n{D}{hint}{Z}", flush=True)
+print(("\n" if not hint else "") + color_act, flush=True); io.wait_any_exit("\nНажмите ПРОБЕЛ или ENTER, чтобы вернуться в меню...")
