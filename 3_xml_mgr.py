@@ -1,6 +1,6 @@
-# BUILD: v1.9-support-split-db-worker | DATE: 2026-12-07 22:32
+# BUILD: v2.0-separate-db-and-info-states | DATE: 2026-12-07 22:36
 # ENCODING: UTF-8 (no BOM)
-# CODE: (xml_3xmlmgr_v19_routes_split_db_mode_to_3_xml_split_u8) — Routes mode='split_db' to 3_xml_split.py without requiring source .xml.xz
+# CODE: (xml_3xmlmgr_v20_separates_modular_db_blue_and_info_green_states_u8) — Returns 'ok' (green) when Info .xml.xz exists and 'part' (blue) when modular .db exists, plus separate counts in get_status
 import ctypes, glob, json, os, re, shutil, subprocess, sys, time
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -78,13 +78,18 @@ def get_status():
         msg = 'Прерванный процесс очищен — можно запускать заново'
         write_stat(False, 0, msg, 0, True)
         st = {'busy': False, 'pct': 0, 'msg': msg, 'pid': 0, 'err': True}
-    ac = sum(len(fs) for _, _, fs in os.walk(ARC_DIR)) if os.path.isdir(ARC_DIR) else 0
+    xz_cnt = db_cnt = 0
+    if os.path.isdir(ARC_DIR):
+        for _, _, fs in os.walk(ARC_DIR):
+            for f in fs:
+                if f.endswith('.xml.xz'): xz_cnt += 1
+                elif f.endswith('.db'): db_cnt += 1
     return {
         'busy': st.get('busy', False), 'pct': st.get('pct', 0), 'msg': st.get('msg', 'Готов к работе'),
         'err': st.get('err', False),
         'arc': os.path.basename(arc) if arc else 'Не найден (положите *.xml.xz в local_data/xml/)',
         'has_arc': bool(arc), 'db': os.path.basename(db) if (db and os.path.exists(db)) else '',
-        'has_db': bool(db and os.path.exists(db)), 'ac': ac
+        'has_db': bool(db and os.path.exists(db)), 'ac': xz_cnt, 'mc': db_cnt
     }
 
 def slice_state(pl, sub_total=0):
@@ -92,10 +97,15 @@ def slice_state(pl, sub_total=0):
     cp = [cfn(p) for p in pl]; pd = os.path.join(ARC_DIR, *cp)
     pf_xz = os.path.join(ARC_DIR, *cp[:-1], f"{cp[-1]}.xml.xz") if len(cp) > 1 else os.path.join(ARC_DIR, cp[0], f"{cp[0]}.xml.xz")
     pf_db = os.path.join(ARC_DIR, *cp[:-1], f"{cp[-1]}.db") if len(cp) > 1 else os.path.join(ARC_DIR, cp[0], f"{cp[0]}.db")
-    if os.path.exists(pf_xz) or os.path.exists(pf_db): return 'full'
+    if os.path.exists(pf_xz): return 'full'
+    has_xz = has_db = False
     if os.path.isdir(pd):
-        cnt = sum(len(fs) for _, _, fs in os.walk(pd))
-        if cnt > 0: return 'full' if (sub_total > 0 and cnt >= sub_total) else 'part'
+        for _, _, fs in os.walk(pd):
+            for f in fs:
+                if f.endswith('.xml.xz'): has_xz = True
+                elif f.endswith('.db'): has_db = True
+    if has_xz: return 'full'
+    if has_db or os.path.exists(pf_db): return 'part'
     return ''
 
 def reset_xml_data():

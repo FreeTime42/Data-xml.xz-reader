@@ -1,8 +1,12 @@
-# BUILD: v1.7-sync-slot2-disabled-state | DATE: 2026-12-07 22:35
+# BUILD: v1.8-intuitive-color-legend-and-blue-checkbox | DATE: 2026-12-07 22:36
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_tab2_3_v17_syncs_button2_disabled_state_via_observer_u8) — Automatically enables/disables button 2 (2. Модули) based on database presence and busy state
+# CODE: (ui_tab2_3_v18_aligns_card_colors_and_checkbox_with_buttons_u8) — Aligns card colors with action buttons (blue = modular .db, green = Info, blue checkbox selection)
 
 HTML = r"""
+<style>
+#v2 .cat input[type="checkbox"]{accent-color:#3182ce;width:15px;height:15px}
+#v2 .cat.sel{border-color:#63b3ed !important;box-shadow:inset 0 0 0 1px #63b3ed,0 0 0 1px rgba(99,179,237,.25)}
+</style>
 <div id="v2" style="display:none">
   <div class="panel" style="margin-bottom:12px">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
@@ -44,11 +48,19 @@ function runTab2Slot2(){
   }
 }
 (function(){
-  const xst=document.getElementById('xst'),s2=document.getElementById('xb_slot2'),b1=document.getElementById('xb1');
+  const xst=document.getElementById('xst'),s2=document.getElementById('xb_slot2'),b1=document.getElementById('xb1'),cr=document.getElementById('crumb');
   if(!xst||!s2||!b1)return;
   const sync=()=>{s2.disabled=b1.disabled||xst.textContent.indexOf('SQLite: нет')>=0;};
   new MutationObserver(sync).observe(xst,{childList:true,subtree:true,characterData:true});
   new MutationObserver(sync).observe(b1,{attributes:true,attributeFilter:['disabled']});
+  if(cr){
+    new MutationObserver(()=>{
+      const h=cr.innerHTML;
+      if(h.indexOf('БД+Info')>=0){
+        cr.innerHTML=h.replace('● БД+Info','● Info скачаны').replace('● Частично','● Модули .db').replace('● Только БД','● Только общая БД');
+      }
+    }).observe(cr,{childList:true});
+  }
 })();
 </script>
 """
