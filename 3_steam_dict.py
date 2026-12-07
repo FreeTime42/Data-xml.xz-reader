@@ -1,6 +1,6 @@
-# BUILD: v2.4-coming-soon-flag-from-istorebrowse | DATE: 2026-12-06 10:26
+# BUILD: v2.5-normalize-possessive-apostrophe-in-norm-q | DATE: 2026-12-08 00:16
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_dict_3_v24_extracts_coming_soon_flag_from_istorebrowse_u8) — Extracts is_coming_soon flag from IStoreBrowseService so unreleased Steam games show a clean badge instead of 'Нет отзывов'
+# CODE: (steam_dict_3_v25_merges_possessive_apostrophe_s_in_norm_q_u8) — Merges possessive "'s" before tokenizing so 'Assassins Creed' matches "Assassin's Creed"
 import json, re, threading, urllib.parse, urllib.request
 
 REV_RU = dict(x.split(':') for x in "Overwhelmingly Positive:Крайне положительные,Very Positive:Очень положительные,Positive:Положительные,Mostly Positive:В основном положительные,Mixed:Смешанные,Mostly Negative:В основном отрицательные,Negative:Отрицательные,Very Negative:Очень отрицательные".split(','))
@@ -20,7 +20,8 @@ def strip_ed(s):
 
 def norm_q(s):
     s = strip_ed(s)
-    return ' '.join(ROM_MAP.get(t, t) for t in re.sub(r'[^a-zа-яё0-9]+', ' ', s.lower()).split())
+    s = re.sub(r"['’`´]s\b", 's', s.lower())
+    return ' '.join(ROM_MAP.get(t, t) for t in re.sub(r'[^a-zа-яё0-9]+', ' ', s).split())
 
 def is_good_match(item_name, q):
     if not JUNK_RX.search(q or '') and JUNK_RX.search(item_name or ''): return False
