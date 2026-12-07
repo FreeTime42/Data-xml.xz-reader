@@ -308,10 +308,10 @@ function mkSub3(it){
   const sr=document.createElement('tr'),rk=key3(it),au=it.author?'<div style="color:#b794f4;font-size:11px">Автор: '+esc(it.author)+'</div>':'';
   sr.className='sub open';sr.style.display='table-row';sr.style.background='#12161d';
   const kd=addonKind3(it);
-  const kdBdg=kd===1?'<span class="pack" style="background:#2b6cb0;color:#ebf8ff">РУС</span>':(kd===2?'<span class="pack" style="background:#553c9a;color:#e9d8fd">МОД</span>':(kd===3?'<span class="pack" style="background:#2c7a7b;color:#e6fffa">ГАЙД</span>':''));
-  const pk=it.is_pack?'<span class="pack">СБОРНИК</span>':'';
-  const rBtns='<div style="display:flex;align-items:center;gap:4px;flex-shrink:0">'+rowLinks3(it)+cpBtn3(it.full_title,'Скопировать название')+'</div>';
-  const tit='<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px"><div>'+kdBdg+pk+moveJunkEnd(it.full_title)+'</div>'+rBtns+'</div>';
+  const kdBdg=kd===1?'<span class="pack" style="background:#2b6cb0;color:#ebf8ff;margin-right:0">РУС</span>':(kd===2?'<span class="pack" style="background:#553c9a;color:#e9d8fd;margin-right:0">МОД</span>':(kd===3?'<span class="pack" style="background:#2c7a7b;color:#e6fffa;margin-right:0">ГАЙД</span>':''));
+  const pk=it.is_pack?'<span class="pack" style="margin-right:0">СБОРНИК</span>':'';
+  const rBtns='<div style="display:flex;align-items:center;gap:4px;flex-shrink:0">'+kdBdg+pk+rowLinks3(it)+cpBtn3(it.full_title,'Скопировать название')+'</div>';
+  const tit='<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px"><div>'+moveJunkEnd(it.full_title)+'</div>'+rBtns+'</div>';
   sr.innerHTML='<td style="padding-left:22px;box-shadow:inset 3px 0 0 #3182ce;color:#e2e8f0">'+tit+'</td><td class="fldr" title="'+esc(it.folder_cat)+'">'+esc(it.folder_cat)+au+'</td><td>'+stCell3(MRK.item_tags[rk]||[],rk,false,false)+'</td><td class="num">'+it.size+'</td><td class="num s">'+it.seeds+'</td><td class="num dl">'+it.downloads.toLocaleString()+'</td>';
   return sr;
 }
@@ -321,6 +321,9 @@ function _moveStmToStatusCol3(){
   tb.querySelectorAll('tr.grp').forEach(tr=>{
     const tds=tr.children;
     if(tds.length<3)return;
+    const pk=tds[0].querySelector('.gbox .pack');
+    const cp=tds[0].querySelector('button[data-cp]');
+    if(pk&&cp){pk.style.marginRight='0';cp.before(pk);}
     const btn=tds[0].querySelector('button[data-sq]');
     if(!btn)return;
     const rq=tds[0].querySelector('span[data-rq]');
