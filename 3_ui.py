@@ -1,6 +1,6 @@
-# BUILD: v4.4-move-search-to-pos4 | DATE: 2026-12-07 22:12
+# BUILD: v4.6-remove-top-db-badge | DATE: 2026-12-07 22:02
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_3_v44_places_poisk_tab_at_position_4_u8) — Sets tab order to Игры, Тест 1, Тест 2, Поиск, База XML / Поиск архива
+# CODE: (ui_3_v46_removes_dbbadge_from_top_bar_u8) — Removes #dbBadge status pill from the top tab bar in 3_ui.py
 import os
 from importlib.util import spec_from_file_location, module_from_spec
 
@@ -9,7 +9,7 @@ def _ld(fn):
     sp = spec_from_file_location(fn[:-3], os.path.join(BASE, fn))
     m = module_from_spec(sp); sp.loader.exec_module(m); return m
 
-css3, js3, gar3 = _ld("3_ui_css.py"), _ld("3_ui_js.py"), _ld("3_garage.py")
+css3, js3, slots3 = _ld("3_ui_css.py"), _ld("3_ui_js.py"), _ld("3_slots.py")
 spop, sidle = _ld("3_steam_pop.py"), _ld("3_steam_idle.py")
 t1, t2, t3, t4, t5 = _ld("3_ui_tab1.py"), _ld("3_ui_tab2.py"), _ld("3_ui_tab3.py"), _ld("3_ui_tab4.py"), _ld("3_ui_tab5.py")
 
@@ -23,12 +23,11 @@ HTML = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>А�
   <button id="t2" class="tab" onclick="sw(2)">База XML / Поиск архива</button>
   <div style="margin-left:auto;display:flex;gap:6px;align-items:center">
     <span id="stmLoad" class="pill pn" style="background:#141920;color:#fff;border:1px solid #2d3748;min-width:220px;text-align:center">❤ Steam: 200/200</span>
-    <span id="dbBadge" class="pill pn">Загрузка...</span>
   </div>
 </div>
 {t3.HTML}{t1.HTML}{t5.HTML}{t4.HTML}{t2.HTML}
 <script>{js3.JS}</script>
-<script>{gar3.JS}</script>
+<script>{slots3.JS}</script>
 <script>{spop.JS}</script>
 <script>{sidle.JS}</script>
 <script>{t3.JS}</script>

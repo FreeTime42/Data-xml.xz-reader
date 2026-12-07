@@ -146,18 +146,14 @@ function renderCMenu(){
   });
 }
 function loadMain(){
-  const hm=location.hash.match(/tab=([1234])/);
-  if(hm&&+hm[1]!==1)sw(+hm[1]);
+  const hm=location.hash.match(/tab=([12345])/);
+  if(hm&&+hm[1]!==3)sw(+hm[1]);
   const stEl=document.getElementById('st');
   if(stEl)stEl.textContent='Загрузка базы...';
   const sl=String.fromCharCode(47);
   fetch(['','api','data'].join(sl)).then(r=>r.json()).then(d=>{
     const seen=new Set();
     RAW=(d.items||[]).filter(x=>{const k=x.full_title+'|'+x.size;return seen.has(k)?false:(seen.add(k),true);});
-    const ts=d.updated_at?('Форум обновлён: '+d.updated_at+' • '):'';
-    const matched=RAW.filter(x=>x.hash).length.toLocaleString();
-    const dbEl=document.getElementById('dbBadge');
-    if(dbEl)dbEl.textContent=ts+(d.has_db?('В архиве SQLite: '+matched+' совп.'):'Архив SQLite не собран');
     if(document.getElementById('v3')?.style.display!=='none'&&typeof initTab3==='function')initTab3();
     if(document.getElementById('v4')?.style.display!=='none'&&typeof initTab4==='function')initTab4();
     try{render(true);}catch(err){void 0;}

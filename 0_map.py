@@ -1,12 +1,12 @@
-# BUILD: v3.9-sync-code-and-4-states-protocol | DATE: 2026-12-07 21:46
+# BUILD: v4.0-tab-slots-architecture-naming | DATE: 2026-12-07 22:00
 # ENCODING: UTF-8 (no BOM)
-# CODE: (map_0_v39_documents_sync_code_and_4_states_protocol_u8) — Documents #NN-CRC sync codes and 4 states ([Успех], [Обновление], [Проверить], [Ошибка]) in 0_map.py
+# CODE: (map_0_v40_updates_tab_slots_architecture_naming_u8) — Updates 0_map.py to reference 3_slots.py and the 5-tab layout (Игры, Тест 1, Тест 2, Поиск, База XML)
 import ast, glob, json, os, re, sys
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 
 PROJECT_MAP = (
-    "=== ГЛАВНЫЙ НАВИГАТОР ПРОЕКТА (0_map.py — АКТУАЛЬНАЯ ВЕРСИЯ v3.9) ===\n\n"
+    "=== ГЛАВНЫЙ НАВИГАТОР ПРОЕКТА (0_map.py — АКТУАЛЬНАЯ ВЕРСИЯ v4.0) ===\n\n"
     "[1. ЖЕЛЕЗНЫЕ ПРАВИЛА ПОВЕДЕНИЯ И РАЗРАБОТКИ]\n"
     "- ПРАВИЛО ЧЕСТНОЙ ДИАГНОСТИКИ (ОБЯЗАТЕЛЬНО): Никогда не обманывать пользователя, не придумывать оправданий и называть реальную причину сбоя. Строго запрещено сваливать вину на исправно работающие функции, модули или системные инструменты.\n"
     "- ПРАВИЛО СОХРАНЕНИЯ ФУНКЦИЙ: При обновлении файла или блока сохранять ВСЕ существующие функции и маршруты (`0_chk_meta.py` блокирует запись при потере `def`/`function` и даже при пометке `UNUSED`, если функция вызывается снаружи). Неиспользуемые функции помечать `# UNUSED: имя` / `// UNUSED: имя`.\n"
@@ -25,10 +25,10 @@ PROJECT_MAP = (
     "- ШАГ 2 — МИНИМАЛЬНЫЙ БЛОК (10–15 КБ): запросить ТОЛЬКО проблемный блок (`python 42_analyzer.py --show-block <имя_файла> <имя_блока>`).\n"
     "- ШАГ 3 — СВЯЗИ: если вызывается функция из соседнего блока (см. `00_manifest.json`), запросить только этот соседний блок.\n"
     "- ШАГ 4 — ГЛУБЖЕ: запросить точечный диапазон строк (`python 42_analyzer.py --show-lines <имя_файла> <от> <до>`), и только в крайнем случае — весь файл.\n\n"
-    "[3. АРХИТЕКТУРА ГАРАЖЕЙ, STEAM И ВКЛАДОК]\n"
+    "[3. АРХИТЕКТУРА ВКЛАДОК, ВИДЖЕТОВ И STEAM]\n"
     "- Живой манифест и журнал версий: `00_manifest.json` содержит реестр всех `.py` модулей, их ролей, блоков и Python/JS функций; `00_block_versions.json` хранит историю версий рабочих блоков (временные прогоны `42_analyzer.py` изолируются в `local_data/_last_42.py`).\n"
-    "- Архитектура «Гаражи и Машины» (`3_garage.py`): 5 вкладок (`1: Игры` `#v3`, `2: Тест 1` `#v1`, `3: Тест 2` `#v4`, `4: Тест 3` `#v5`, `5: База XML / Поиск архива` `#v2`), куда через `registerCar` / `parkCar` / `parkNested` можно парковать любые модули в нужной комплектации.\n"
-    "- Вкладка «База XML / Поиск архива» (`3_ui_tab2.py` + `3_xml_mgr.py` + `3_xml_work.py`): индексация `.xml.xz` в SQLite, массовое извлечение `Info` (`preset=0`, буфер 256 КБ) и поиск по архиву.\n"
+    "- Архитектура вкладок и виджетов (`3_slots.py`): 5 вкладок (`1: Игры` `#v3`, `2: Тест 1` `#v1`, `3: Тест 2` `#v5`, `4: Поиск` `#v4`, `5: База XML / Поиск архива` `#v2`), куда через `registerWidget` / `mountWidget` / `mountNested` можно подключать любые модули и виджеты с нужной конфигурацией.\n"
+    "- Вкладка «База XML / Поиск архива» (`3_ui_tab2.py` + `3_xml_mgr.py` + `3_xml_work.py`): индексация `.xml.xz` в SQLite и массовое извлечение `Info` (`preset=0`, буфер 256 КБ).\n"
     "- Интеграция со Steam (`3_steam.py` + `3_steam_dict.py` + `3_steam_pop.py` + `3_steam_idle.py`): отзывы `IStoreBrowseService`, русские метки `GetTagList`, перевод описаний `_tr_ru`, статус «Скоро в Steam», шкала `❤ Steam` и кнопки `Обн.: Синие | Красные | Зелёные`."
 )
 
@@ -56,7 +56,7 @@ def build_manifest():
     mp = os.path.join(BASE, '00_manifest.json')
     tmp = mp + '.tmp'
     with open(tmp, 'w', encoding='utf-8') as f:
-        json.dump({'version': '3.9', 'files': files_info}, f, ensure_ascii=False, indent=2)
+        json.dump({'version': '4.0', 'files': files_info}, f, ensure_ascii=False, indent=2)
     os.replace(tmp, mp)
     return mp
 

@@ -1,5 +1,5 @@
 {
-  "version": "3.8",
+  "version": "4.0",
   "files": {
     "000_Start_Gemini.py": {
       "role": "Cold-start bootstrap instructing Gemini to follow the 4-step Cascading Debugging protocol starting from 00_block_versions.json instead of requesting entire files",
@@ -44,7 +44,7 @@
       ]
     },
     "0_map.py": {
-      "role": "Documents color-coded bottom action line rules and server restart [2] requirement in 0_map.py",
+      "role": "Updates 0_map.py to reference 3_slots.py and the 5-tab layout (Игры, Тест 1, Тест 2, Поиск, База XML)",
       "blocks": [],
       "functions": [
         "build_manifest",
@@ -63,7 +63,7 @@
       ]
     },
     "0_update.py": {
-      "role": "Ensures 42_analyzer.py diagnostic output is always copied to clipboard when NEXT is [В ЧАТ] or on errors, and trims 81-char lines to 78",
+      "role": "Outputs #NN-CRC sync code with [Успех], [Обновление], [Проверить], or [Ошибка] and copies state/report to clipboard",
       "blocks": [],
       "functions": [
         "step_msg",
@@ -183,6 +183,19 @@
         "delete_save"
       ]
     },
+    "3_slots.py": {
+      "role": "Core JS registry for mounting configurable widgets into fixed tab containers and nesting widgets",
+      "blocks": [
+        "core"
+      ],
+      "functions": [
+        "registerWidget",
+        "_buildWidgetCtx",
+        "mountNested",
+        "mountWidget",
+        "getTabSlots"
+      ]
+    },
     "3_srv_exit.py": {
       "role": "Closes server 0.5s after tab unload beacon (POST /api/bye) or double Space/Enter, never killing server when browser freezes background tab",
       "blocks": [],
@@ -277,7 +290,7 @@
       ]
     },
     "3_ui.py": {
-      "role": "Renames tab 4 button and perf telemetry label from Steam to Тест",
+      "role": "Replaces 3_garage.py import with 3_slots.py in 3_ui.py",
       "blocks": [],
       "functions": [
         "_ld"
@@ -341,12 +354,15 @@
       ]
     },
     "3_ui_tab1.py": {
-      "role": "Fixes select id=\"sort\" expected by 3_ui_js.py while keeping the 32% title column width",
-      "blocks": [],
+      "role": "Empty garage v1 (Тест 1) ready for experiments",
+      "blocks": [
+        "html",
+        "main"
+      ],
       "functions": []
     },
     "3_ui_tab2.py": {
-      "role": "Adds vertical margins between panels so status text and section header do not merge",
+      "role": "Removes duplicate search panel from База XML after moving it to 3rd tab Поиск",
       "blocks": [],
       "functions": []
     },
@@ -415,7 +431,17 @@
       ]
     },
     "3_ui_tab4.py": {
-      "role": "Clears Steam showcase from Тест tab, leaving a clean sandbox panel for upcoming experiments",
+      "role": "Embeds SQLite archive search panel inside 3rd tab (#v4) renamed to Поиск",
+      "blocks": [
+        "html",
+        "main"
+      ],
+      "functions": [
+        "syncSearchScope"
+      ]
+    },
+    "3_ui_tab5.py": {
+      "role": "Updates placeholder text inside #v5 to Тест 2",
       "blocks": [
         "html",
         "main"
@@ -462,7 +488,7 @@
       ]
     },
     "42_analyzer.py": {
-      "role": "Updates 00_manifest.json, .gitignore, and README.md, checks git status, and copies git commit/push commands to clipboard",
+      "role": "Deletes 3_garage.py and refreshes 00_manifest.json silently",
       "blocks": [],
       "functions": []
     },
