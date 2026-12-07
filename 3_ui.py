@@ -1,6 +1,6 @@
-# BUILD: v4.8-steam-bar-only-on-games-tab | DATE: 2026-12-07 22:50
+# BUILD: v4.10-clean-gap-after-steam-gauge | DATE: 2026-12-07 23:36
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_3_v48_shows_steam_bar_only_on_games_tab_u8) — Shows Steam gauge and update buttons only when 1st tab Игры (n===3) is active
+# CODE: (ui_3_v410_keeps_open_space_between_steam_gauge_and_right_tools_u8) — Keeps Steam HP gauge on the left with wide open gap before right-aligned Filter and Update toolboxes
 import os
 from importlib.util import spec_from_file_location, module_from_spec
 
@@ -21,8 +21,16 @@ HTML = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>А�
   <button id="t5" class="tab" onclick="sw(5)">Тест 2</button>
   <button id="t4" class="tab" onclick="sw(4)">Поиск</button>
   <button id="t2" class="tab" onclick="sw(2)">База XML / Настройки</button>
-  <div id="stmTopWrap" style="margin-left:auto;display:flex;gap:6px;align-items:center">
-    <span id="stmLoad" class="pill pn" style="background:#141920;color:#fff;border:1px solid #2d3748;min-width:220px;text-align:center">❤ Steam: 200/200</span>
+  <div id="stmTopWrap" style="flex:1;display:flex;gap:8px;align-items:center;margin-left:10px;min-width:0">
+    <span id="stmLoad" class="pill pn" style="background:#141920;color:#fff;border:1px solid #2d3748;min-width:170px;text-align:center">❤ Steam: 200/200</span>
+    <div id="stmTopTools" style="margin-left:auto;display:flex;gap:6px;align-items:center;flex-shrink:0">
+      <div style="display:inline-flex;align-items:center;gap:3px;background:#141920;border:1px solid #2d3748;border-radius:6px;padding:2px 5px">
+        <span style="font-size:10px;color:#8f98a0;font-weight:700">Фильтр:</span>
+        <button id="stm_f_red3" class="btn" onclick="togStmOnly3('red')" title="Нет в Steam (проверены, не найдены)" style="padding:2px 6px;font-size:10.5px;background:#3b181c;color:#feb2b2;border:1px solid #9b2c2c">Steam</button>
+        <button id="stm_f_unk3" class="btn" onclick="togStmOnly3('unk')" title="Ещё не прогнаны через Steam" style="padding:2px 6px;font-size:10.5px;background:#142234;color:#66c0f4;border:1px solid #2a475e">Steam</button>
+        <button id="stm_f_blu3" class="btn" onclick="togStmOnly3('blu')" title="Есть в Steam (найдены и оценены)" style="padding:2px 6px;font-size:10.5px;background:#1b4d89;color:#fff;border:1px solid #4299e1">Steam</button>
+      </div>
+    </div>
   </div>
 </div>
 {t3.HTML}{t1.HTML}{t5.HTML}{t4.HTML}{t2.HTML}
@@ -36,6 +44,8 @@ HTML = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>А�
 <script>
 const _sw0=sw,TN={{3:'1: Игры',1:'2: Тест 1',5:'3: Тест 2',4:'4: Поиск',2:'5: База XML / Настройки'}};
 sw=function(n){{const t0=performance.now();_sw0(n);const stw=document.getElementById('stmTopWrap');if(stw)stw.style.display=(n===3?'flex':'none');requestAnimationFrame(()=>fetch('/api/perf',{{method:'POST',body:JSON.stringify({{tab:TN[n]||n,ms:Math.round(performance.now()-t0)}})}}));}};
+function _syncStmBox(){{const ub=document.getElementById('stm_upd_box'),tt=document.getElementById('stmTopTools');if(ub&&tt&&ub.parentElement!==tt)tt.appendChild(ub);}}
+setInterval(_syncStmBox,250);
 initColResize();sw(3);loadMain();
 </script>
 </body></html>"""

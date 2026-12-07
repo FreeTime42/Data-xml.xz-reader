@@ -11,10 +11,9 @@ r"""
       <button id="m3_hid" class="btn pn" onclick="setM3('hid')">Скрыто (<span id="c3_hid">0</span>)</button>
       <button id="m3_tag" class="btn pn" onclick="setM3('tag')">Мой список (<span id="c3_tag">0</span>)</button>
       <div id="t3_bar" style="display:inline-flex;gap:5px;flex-wrap:wrap;align-items:center"></div>
+      <button class="btn pn" onclick="openTagPop3(event,'')" title="Создать новый тег" style="padding:3px 8px;color:#fc8181;font-weight:700">+</button>
+      <button class="btn pn" onclick="openTagPop3(event,'')" title="Создать новый тег" style="padding:3px 8px;color:#fc8181;font-weight:700">+</button>
       <div style="margin-left:auto;display:flex;gap:6px;align-items:center">
-        <button id="stm_f_red3" class="btn" onclick="togStmOnly3('red')" title="Нет в Steam (проверены, не найдены)" style="padding:4px 8px;font-size:11.5px;background:#3b181c;color:#feb2b2;border:1px solid #9b2c2c">Steam</button>
-        <button id="stm_f_unk3" class="btn" onclick="togStmOnly3('unk')" title="Ещё не прогнаны через Steam" style="padding:4px 8px;font-size:11.5px;background:#142234;color:#66c0f4;border:1px solid #2a475e">Steam</button>
-        <button id="stm_f_blu3" class="btn" onclick="togStmOnly3('blu')" title="Есть в Steam (найдены и оценены)" style="padding:4px 8px;font-size:11.5px;background:#1b4d89;color:#fff;border:1px solid #4299e1;margin-right:48px">Steam</button>
         <button class="btn bb" onclick="openSaveDlg3()">Сохранить</button>
         <button class="btn bd" onclick="openLoadDlg3()">Загрузить</button>
         <button id="b_add_t3" class="btn bg" onclick="openTagPop3(event,'')">+ Тег</button>
