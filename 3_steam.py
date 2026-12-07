@@ -248,7 +248,7 @@ def quick_rev(q, cc='RU', mode='vis'):
     with _LOCK:
         pin = _c_get(f"pin:{nk}", 31536000)
         if not pin and (hit := _c_get(f"rv:{nk}", 1209600)) is not None: return {**hit, 'cached': True}
-    cap = 140 if mode == 'idle' else 185
+    cap = 5 if mode == 'idle' else 120
     if rate_stat()['used'] >= cap: return {'ok': False, 'cached': True, 'cap': True}
     aid = pin.get('id') if isinstance(pin, dict) else None
     if not aid:
