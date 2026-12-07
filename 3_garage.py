@@ -7,11 +7,11 @@ JS = r"""
 // EXPORTS: registerCar, parkCar, parkNested, getGarageState
 const GARAGE_CARS = {};
 const GARAGE_SLOTS = {
-  1: {addr: 'v1', owner: 'Тест 1', car: null},
-  2: {addr: 'v2', owner: 'База XML / Поиск архива', car: null},
-  3: {addr: 'v3', owner: 'Сортировка', car: null},
-  4: {addr: 'v4', owner: 'Тест 2', car: null},
-  5: {addr: 'v5', owner: 'Тест 3', car: null}
+  3: {pos: 1, addr: 'v3', owner: 'Игры', car: null},
+  1: {pos: 2, addr: 'v1', owner: 'Тест 1', car: null},
+  4: {pos: 3, addr: 'v4', owner: 'Тест 2', car: null},
+  5: {pos: 4, addr: 'v5', owner: 'Тест 3', car: null},
+  2: {pos: 5, addr: 'v2', owner: 'База XML / Поиск архива', car: null}
 };
 
 function registerCar(carId, defSpec, mountFn){
