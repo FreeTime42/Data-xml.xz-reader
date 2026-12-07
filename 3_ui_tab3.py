@@ -275,7 +275,8 @@ function cpRow3(btn){
 function addonKind3(it){
   const f=((it.folder_cat||'')+' '+(it.full_title||'')).toLowerCase();
   if(f.includes('русификатор'))return 1;
-  if(f.includes('модификац')||f.includes('моды'))return 2;
+  if(/(?:\bvr\b|\[vr\]|\(vr\))/.test(f))return 4;
+  if(/модификац|\bмод(?:ы|пак)?\b|карты|скины|сценарии|столы/.test(f))return 2;
   if(f.includes('руководств')||f.includes('патч'))return 3;
   return 0;
 }
@@ -307,7 +308,7 @@ function mkSub3(it){
   const sr=document.createElement('tr'),rk=key3(it),au=it.author?'<div style="color:#b794f4;font-size:11px">Автор: '+esc(it.author)+'</div>':'';
   sr.className='sub open';sr.style.display='table-row';sr.style.background='#12161d';
   const kd=addonKind3(it);
-  const kdBdg=kd===1?'<span class="pack" style="background:#2b6cb0;color:#ebf8ff;margin-right:0">РУС</span>':(kd===2?'<span class="pack" style="background:#553c9a;color:#e9d8fd;margin-right:0">МОД</span>':(kd===3?'<span class="pack" style="background:#2c7a7b;color:#e6fffa;margin-right:0">ГАЙД</span>':''));
+  const kdBdg=kd===1?'<span class="pack" style="background:#2b6cb0;color:#ebf8ff;margin-right:0">РУС</span>':(kd===2?'<span class="pack" style="background:#553c9a;color:#e9d8fd;margin-right:0">МОД</span>':(kd===3?'<span class="pack" style="background:#2c7a7b;color:#e6fffa;margin-right:0">ГАЙД</span>':(kd===4?'<span class="pack" style="background:#0987a0;color:#e6fffa;margin-right:0">VR</span>':'')));
   const pk=it.is_pack?'<span class="pack" style="margin-right:0">СБОРНИК</span>':'';
   const rBtns='<div style="display:flex;align-items:center;gap:4px;flex-shrink:0">'+kdBdg+pk+rowLinks3(it)+cpBtn3(it.full_title,'Скопировать название')+'</div>';
   const tit='<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px"><div>'+moveJunkEnd(it.full_title)+'</div>'+rBtns+'</div>';

@@ -1,14 +1,21 @@
-# BUILD: v1.9-addon-franchise-prefix-matching | DATE: 2026-12-06 21:44
+# BUILD: v2.0-bind-all-mods-maps-vr-to-games | DATE: 2026-12-07 23:45
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_2_v19_adds_franchise_prefix_to_addon_subgames_u8) — Attaches parent franchise prefix (e.g. 'Half Life: Opposing Force') when a translation pack lists a base game followed by expansions
+# CODE: (br_2_v20_binds_mods_maps_skins_vr_to_parent_games_u8) — Attaches mods, maps, skins, tables, scenarios, guides, translations, and VR builds to their parent game branches
 import re
 
 RE_PREFIX = re.compile(r'^(?:[»√*!?#TТ]\s*·\s*|[^A-Za-zА-Яа-яЁё0-9\[(]+)+')
 RE_ED = re.compile(r'\b(?:definitive|enhanced|remastered|redux|goty|complete|gold|deluxe|anniversary|classic|collection|edition|director\'?s\s*cut)\b', re.I)
 RE_LEAD_TAGS = re.compile(r'^(?:\[[^\]]+\]\s*)+')
 RE_SEP = re.compile(r'\s*(?:\+|,(?!\d{3}\b))\s*')
-RE_ADDON_HEAD = re.compile(r'^(?:Русификатор(?:\s+(?:текста|звука|озвучки|текста\s+и\s+звука))?|Модификация|Мод(?:ы|пак)?|Сборка\s+модов|Руководство|Патч|Дополнение)\b', re.I)
+RE_ADDON_HEAD = re.compile(
+    r'^(?:Все\s+)?(?:Русификатор(?:\s+(?:текста|звука|озвучки|текста\s+и\s+звука))?|'
+    r'Модификаци[яи]|Мод(?:ы|пак)?|Сборник(?:и)?\s+(?:модов|карт|чартов|песен|кампаний|дополнений)|'
+    r'Сборка\s+(?:модов|дополнений)|Дополнительн(?:ые|ая|ый)\s+(?:карты|моды|сценарии|миссии)|'
+    r'Карты|Скины|4К\s+HD\s+скины|Сценарии|Столы|Руководство|Патч|Дополнение)\b',
+    re.I
+)
 RE_ADDON_TAIL = re.compile(r'\s+[-–—]\s+(?:Пакет|Русификатор|Озвучка|Перевод|Текст|Звук|Мод|Сборка|Версия|Адаптация|v?\d|от\s)\b', re.I)
+RE_TECH_TAG = re.compile(r'^(?:RUS|ENG|MULTI|P|L|DL|P2P|GOG|Steam|Portable|Repack|Demo|Alpha|Beta|Звук|Текст|Нейросеть|Озвучка|VR|All\s+In\s+One|Online\s+Ready)\b', re.I)
 
 def clean_b(s):
     s = RE_ED.sub('', s.split(' / ')[0])
@@ -22,17 +29,38 @@ def get_franchise(p0):
     if m_num and m_num != c0: return m_num
     return re.sub(r'^(?:The\s+)?Ultimate\s+', '', c0, flags=re.I).strip() or c0
 
+def _pick_bracket_games(txt):
+    out = []
+    for m in re.finditer(r'\[([^\]]{2,180})\]', txt):
+        inner = m.group(1).strip()
+        if RE_TECH_TAG.match(inner) or re.match(r'^\d', inner):
+            continue
+        g_part = re.split(r'\s*,\s*(?=\d|v?\d|build|upd|патч)', inner, maxsplit=1, flags=re.I)[0]
+        for seg in re.split(r'\s*[,/]\s*', g_part):
+            seg = seg.strip()
+            if len(seg) < 2 or RE_TECH_TAG.match(seg) or re.match(r'^[\d.]+$', seg):
+                continue
+            cb = clean_b(seg) or seg
+            if cb and cb not in out:
+                out.append(cb)
+    return out[:6]
+
 def _extract_addon_game(clean):
     no_lead = RE_LEAD_TAGS.sub('', clean).strip()
-    if not RE_ADDON_HEAD.match(no_lead):
+    has_vr = bool(re.search(r'(?:\bVR\b|\[VR\]|\(VR\))', no_lead, re.I))
+    is_addon = bool(RE_ADDON_HEAD.match(no_lead)) or bool(re.search(r'\b(?:мод|моды|модификация|русификатор|сборка\s+модов|патч|руководство)\b', no_lead, re.I))
+    if not is_addon and not has_vr:
         return []
-    m_br = re.search(r'\[([A-Za-z0-9][^\]]{2,70})\]', no_lead)
-    if m_br and not re.match(r'^(?:RUS|ENG|P|L|DL|P2P|GOG|Steam|Portable|Repack|Demo|Alpha|Beta|Звук|Текст|Нейросеть|Озвучка)\b', m_br.group(1), re.I):
-        g = m_br.group(1).split('/')[0].strip()
-        res = clean_b(g) or g
-        return [res] if res else []
+    b_games = _pick_bracket_games(no_lead)
+    if b_games:
+        return b_games
+    if has_vr and not is_addon:
+        base_vr = re.sub(r'(?:\[VR\]|\(VR\)|\bVR\s*(?:Mod|Edition|Версия)?\b)', ' ', no_lead, flags=re.I)
+        base_vr = re.split(r'\s*(?:\(|\[)', base_vr, maxsplit=1)[0].strip()
+        cb = clean_b(base_vr)
+        return [cb] if cb and cb.lower() != clean_b(no_lead).lower() else []
     rest = RE_ADDON_HEAD.sub('', no_lead).strip(' -—:–')
-    rest = re.sub(r'^(?:текста|звука|озвучки|и\s+звука|для|на|к|по)\b\s*', '', rest, flags=re.I).strip()
+    rest = re.sub(r'^(?:текста|звука|озвучки|и\s+звука|для|на|к|по|из)\b\s*', '', rest, flags=re.I).strip()
     rest = re.split(r'\s*(?:\(|\[)', rest, maxsplit=1)[0].strip()
     rest = RE_ADDON_TAIL.split(rest, maxsplit=1)[0].strip()
     if len(rest) < 2:
@@ -79,10 +107,10 @@ def extract_branches(raw):
             if i > 0 and pref and pref.lower() not in cb.lower():
                 sep = ' ' if re.match(r'^(?:\d+|I{1,3}|IV|V)(?:\s+(?:\d+|I{1,3}|IV|V))*$', cb) else ': '
                 cb = f"{pref}{sep}{cb}"
-            if re.match(r'^.+\s+1$', cb): br.append(re.sub(r'\s+1$', '', cb))
             br.append(cb)
     seen, out = set(), []
-    for b in br:
-        k = re.sub(r'[^a-zа-яё0-9]+', '', b.lower())
-        if k and k not in seen: seen.add(k); out.append(b)
-    return (out or [base]), True
+    for x in br:
+        k = x.lower()
+        if x and k not in seen:
+            seen.add(k); out.append(x)
+    return out or [base], True
