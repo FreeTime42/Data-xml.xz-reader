@@ -1,6 +1,6 @@
-# BUILD: v4.6-remove-top-db-badge | DATE: 2026-12-07 22:02
+# BUILD: v4.7-rename-tab5-to-xml-settings | DATE: 2026-12-07 22:08
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_3_v46_removes_dbbadge_from_top_bar_u8) — Removes #dbBadge status pill from the top tab bar in 3_ui.py
+# CODE: (ui_3_v47_renames_tab5_to_baza_xml_settings_u8) — Renames 5th tab button and telemetry label to База XML / Настройки
 import os
 from importlib.util import spec_from_file_location, module_from_spec
 
@@ -20,7 +20,7 @@ HTML = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>А�
   <button id="t1" class="tab" onclick="sw(1)">Тест 1</button>
   <button id="t5" class="tab" onclick="sw(5)">Тест 2</button>
   <button id="t4" class="tab" onclick="sw(4)">Поиск</button>
-  <button id="t2" class="tab" onclick="sw(2)">База XML / Поиск архива</button>
+  <button id="t2" class="tab" onclick="sw(2)">База XML / Настройки</button>
   <div style="margin-left:auto;display:flex;gap:6px;align-items:center">
     <span id="stmLoad" class="pill pn" style="background:#141920;color:#fff;border:1px solid #2d3748;min-width:220px;text-align:center">❤ Steam: 200/200</span>
   </div>
@@ -34,7 +34,7 @@ HTML = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>А�
 <script>{t5.JS}</script>
 <script>{t4.JS}</script>
 <script>
-const _sw0=sw,TN={{3:'1: Игры',1:'2: Тест 1',5:'3: Тест 2',4:'4: Поиск',2:'5: База XML'}};
+const _sw0=sw,TN={{3:'1: Игры',1:'2: Тест 1',5:'3: Тест 2',4:'4: Поиск',2:'5: База XML / Настройки'}};
 sw=function(n){{const t0=performance.now();_sw0(n);requestAnimationFrame(()=>fetch('/api/perf',{{method:'POST',body:JSON.stringify({{tab:TN[n]||n,ms:Math.round(performance.now()-t0)}})}}));}};
 initColResize();sw(3);loadMain();
 </script>

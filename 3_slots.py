@@ -11,7 +11,7 @@ const TAB_SLOTS = {
   1: {pos: 2, addr: 'v1', title: 'Тест 1', widget: null},
   5: {pos: 3, addr: 'v5', title: 'Тест 2', widget: null},
   4: {pos: 4, addr: 'v4', title: 'Поиск', widget: null},
-  2: {pos: 5, addr: 'v2', title: 'База XML / Поиск архива', widget: null}
+  2: {pos: 5, addr: 'v2', title: 'База XML / Настройки', widget: null}
 };
 
 function registerWidget(widgetId, defOpts, mountFn){
