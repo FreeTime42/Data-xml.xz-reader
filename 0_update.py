@@ -1,6 +1,6 @@
-# BUILD: v5.8-sync-code-and-4-states | DATE: 2026-12-07 21:43
+# BUILD: v5.9-fix-false-red-on-code-slice | DATE: 2026-12-07 22:28
 # ENCODING: UTF-8 (no BOM)
-# CODE: (upd_0update_v58_adds_sync_code_and_4_colored_states_u8) — Outputs #NN-CRC sync code with [Успех], [Обновление], [Проверить], or [Ошибка] and copies state/report to clipboard
+# CODE: (upd_0update_v59_matches_error_tokens_only_at_line_start_u8) — Checks [ERR]/[ОШИБКА]/Traceback only at line start so printing source code does not trigger false red status
 import contextlib, datetime, glob, hashlib, io as pyio, json, os, re, runpy, sys
 from importlib.util import spec_from_file_location, module_from_spec
 if hasattr(sys.stdout, 'reconfigure'): sys.stdout.reconfigure(encoding='utf-8')
@@ -44,7 +44,7 @@ def fmt_action(err_log, diag_log, next_s, step_s, sync_id):
     return "ok", lbl, f"{G}{lbl}{Z}", ""
 
 io = load_mod('0_upd_io.py')
-print("=== МОДУЛЬНЫЙ ОБНОВЛЯТОР (0_update.py v5.8) ===", flush=True)
+print("=== МОДУЛЬНЫЙ ОБНОВЛЯТОР (0_update.py v5.9) ===", flush=True)
 if '--auto' not in sys.argv: io.wait_any_exit("Нажмите ПРОБЕЛ, ENTER или Ctrl+V...")
 
 err_log, diag_log, ok_lbls, ok_msgs, last_crc, chk_tag, step_s, next_s = [], [], [], [], "", "", "", ""
@@ -92,7 +92,7 @@ try:
                     try: runpy.run_path(fp, run_name='__main__')
                     finally: sys.argv = old_argv
                 if out42 := buf.getvalue().strip():
-                    if any(t in out42 for t in ('[ERR]', '[ОШИБКА]', 'Traceback')): err_log.append(out42)
+                    if re.search(r'(?m)^(?:\[ERR\]|\[ОШИБКА\]|Traceback)', out42): err_log.append(out42)
                     else: diag_log.append(out42)
         finally:
             if is_s42:

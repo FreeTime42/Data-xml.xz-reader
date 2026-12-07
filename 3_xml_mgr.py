@@ -1,6 +1,6 @@
-# BUILD: v1.8-retry-safe-write-stat-winerror5 | DATE: 2026-12-06 11:41
+# BUILD: v1.9-support-split-db-worker | DATE: 2026-12-07 22:32
 # ENCODING: UTF-8 (no BOM)
-# CODE: (xml_3xmlmgr_v18_adds_retry_safe_write_stat_against_winerror5_u8) — Adds PermissionError retry loop to write_stat so concurrent browser polling never raises WinError 5
+# CODE: (xml_3xmlmgr_v19_routes_split_db_mode_to_3_xml_split_u8) — Routes mode='split_db' to 3_xml_split.py without requiring source .xml.xz
 import ctypes, glob, json, os, re, shutil, subprocess, sys, time
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -42,9 +42,9 @@ def get_paths():
     xzs = glob.glob(os.path.join(ESC_XML, '*.xml.xz'))
     arc = max(xzs, key=os.path.getmtime) if xzs else ''
     db = os.path.join(XML_DIR, f"{os.path.splitext(os.path.splitext(os.path.basename(arc))[0])[0]}.db") if arc else ''
-    if not db:
+    if not db or not os.path.exists(db):
         dbs = glob.glob(os.path.join(ESC_XML, '*.db'))
-        db = max(dbs, key=os.path.getmtime) if dbs else ''
+        if dbs: db = max(dbs, key=os.path.getmtime)
     return arc, db
 
 def read_stat():
@@ -90,8 +90,9 @@ def get_status():
 def slice_state(pl, sub_total=0):
     if not pl: return ''
     cp = [cfn(p) for p in pl]; pd = os.path.join(ARC_DIR, *cp)
-    pf = os.path.join(ARC_DIR, *cp[:-1], f"{cp[-1]}.xml.xz") if len(cp) > 1 else os.path.join(ARC_DIR, cp[0], f"{cp[0]}.xml.xz")
-    if os.path.exists(pf): return 'full'
+    pf_xz = os.path.join(ARC_DIR, *cp[:-1], f"{cp[-1]}.xml.xz") if len(cp) > 1 else os.path.join(ARC_DIR, cp[0], f"{cp[0]}.xml.xz")
+    pf_db = os.path.join(ARC_DIR, *cp[:-1], f"{cp[-1]}.db") if len(cp) > 1 else os.path.join(ARC_DIR, cp[0], f"{cp[0]}.db")
+    if os.path.exists(pf_xz) or os.path.exists(pf_db): return 'full'
     if os.path.isdir(pd):
         cnt = sum(len(fs) for _, _, fs in os.walk(pd))
         if cnt > 0: return 'full' if (sub_total > 0 and cnt >= sub_total) else 'part'
@@ -112,15 +113,21 @@ def reset_xml_data():
     write_stat(False, 0, 'Остановлено и сброшено: .db и archives/ очищены', 0, False)
     return True
 
+# MODES: 'db', 'arc', 'info', 'split_db'
 def start_build(mode, targets):
     if get_status().get('busy'): return False
     arc, db = get_paths()
-    if not arc: return False
+    if mode == 'split_db':
+        if not db or not os.path.exists(db): return False
+    elif not arc:
+        return False
     clean_tmp()
     cfg_f = os.path.join(XML_DIR, '_cfg.json')
-    with open(cfg_f, 'w', encoding='utf-8') as f:
-        json.dump({'arc': arc, 'db': db, 'arc_dir': ARC_DIR, 'stat_f': STAT_F, 'mode': mode, 'targets': targets}, f)
-    write_stat(True, 0, 'Запуск распаковки...', 0, False)
-    p = subprocess.Popen([sys.executable, os.path.join(BASE, '3_xml_work.py'), cfg_f])
-    write_stat(True, 0, 'Запуск распаковки...', p.pid, False)
+    cfg_data = {'arc': arc, 'db': db, 'arc_dir': ARC_DIR, 'stat_f': STAT_F, 'mode': mode, 'targets': targets}
+    with open(cfg_f, 'w', encoding='utf-8') as f: json.dump(cfg_data, f)
+    worker = '3_xml_split.py' if mode == 'split_db' else '3_xml_work.py'
+    start_msg = 'Запуск нарезки модульных .db...' if mode == 'split_db' else 'Запуск распаковки...'
+    write_stat(True, 0, start_msg, 0, False)
+    p = subprocess.Popen([sys.executable, os.path.join(BASE, worker), cfg_f])
+    write_stat(True, 0, start_msg, p.pid, False)
     return True
