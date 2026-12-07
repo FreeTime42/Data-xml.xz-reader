@@ -129,16 +129,12 @@ _good_ru_desc = lambda d: _has_cyr(d.get('short_description', '')) and len((d.ge
 def _tr_ru(txt):
     s = " ".join((txt or '').split())
     if not s or _has_cyr(s): return s
-    hdr = {'User-Agent': 'Mozilla/5.0'}
     for u, parse in [
-        ("https://googleapis.com" + quote(s[:900]),
-         lambda d: "".join(p[0] for p in (d[0] or []) if p and p[0])),
-        ("https://translated.net|ru&q=" + quote(s[:480]),
-         lambda d: (d.get('responseData') or {}).get('translatedText', '')),
+        ("https://googleapis.com" + quote(s[:900]), lambda d: "".join(p[0] for p in (d[0] or []) if p and p[0])),
+        ("https://translated.net|ru&q=" + quote(s[:480]), lambda d: (d.get('responseData') or {}).get('translatedText', '')),
     ]:
         try:
-            raw = urlopen(Request(u, headers=hdr), timeout=2.5).read().decode('utf-8', 'replace')
-            out = parse(json.loads(raw)).strip()
+            out = parse(json.loads(urlopen(Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=2.5).read().decode('utf-8', 'replace'))).strip()
             if out and _has_cyr(out) and 'MYMEMORY WARNING' not in out.upper(): return out
         except Exception: pass
     return s
@@ -147,19 +143,21 @@ def _find_app_cand(qn, cc, sd, force=False):
     qs = [qn]
     base_q = sd.strip_ed(qn)
     if base_q and base_q.lower() != qn.lower(): qs.append(base_q)
+    for qx in list(qs):
+        if re.search(r'(?:\band\b|&)', qx, re.I):
+            no_and = " ".join(re.sub(r'(?:\band\b|&)', ' ', qx, flags=re.I).split()).strip()
+            if no_and and no_and.lower() not in [x.lower() for x in qs]: qs.append(no_and)
     for sq in qs:
         for reg in _regs(cc):
             sr = search_raw(sq, reg, force)
             if not sr.get('ok'): continue
             cand = sd.pick_main(json.loads(sr.get('raw', '{}')).get('items', []), sq)
-            if cand and sd.is_good_match(cand.get('name', ''), sq):
-                return cand, sr.get('cc', reg), bool(sr.get('fallback'))
+            if cand and sd.is_good_match(cand.get('name', ''), sq): return cand, sr.get('cc', reg), bool(sr.get('fallback'))
     return None, cc, False
 
 def get_all_cached_revs():
     with _LOCK:
-        _c_get('_init')
-        now, out = time.time(), {}
+        _c_get('_init'); now, out = time.time(), {}
         for k, v in (_MEM or {}).items():
             if k.startswith('rv:') and isinstance(v, dict) and now - v.get('ts', 0) < 1209600:
                 val = dict(v.get('val') or {})
@@ -170,8 +168,7 @@ def get_all_cached_revs():
 def purge_revs(kind='red'):
     global _BG_Q
     with _LOCK:
-        _BG_Q = None
-        _c_get('_init')
+        _BG_Q = None; _c_get('_init')
         if not isinstance(_MEM, dict): return {'ok': True, 'cnt': 0}
         del_k = []
         if kind == 'green':
@@ -198,9 +195,7 @@ def purge_revs(kind='red'):
         return {'ok': True, 'cnt': len(del_k)}
 
 def search_raw(q, cc='RU', force=False):
-    qn, cc = q.strip(), _cc(cc)
-    lng = 'russian' if _has_cyr(qn) else 'english'
-    ck = f"s:{cc}:{lng}:{qn.lower()}"
+    qn, cc = q.strip(), _cc(cc); lng = 'russian' if _has_cyr(qn) else 'english'; ck = f"s:{cc}:{lng}:{qn.lower()}"
     if not qn: return {'ok': False, 'cc': cc, 'raw': ''}
     if not force:
         with _LOCK:
@@ -236,8 +231,7 @@ def app_details(appid, cc='RU', force=False):
                 if _good_ru_desc(best['data']): break
         except Exception: pass
     if best:
-        if not _has_cyr(best['data'].get('short_description', '')):
-            best['data']['short_description'] = _tr_ru(best['data'].get('short_description', ''))
+        if not _has_cyr(best['data'].get('short_description', '')): best['data']['short_description'] = _tr_ru(best['data'].get('short_description', ''))
         with _LOCK: _c_set(ck, best)
         return {**best, 'fx': _get_fx()}
     return {'ok': False, 'error': 'Нет данных'}
@@ -248,8 +242,7 @@ def quick_rev(q, cc='RU', mode='vis'):
     with _LOCK:
         pin = _c_get(f"pin:{nk}", 31536000)
         if not pin and (hit := _c_get(f"rv:{nk}", 1209600)) is not None: return {**hit, 'cached': True}
-    cap = 5 if mode == 'idle' else 120
-    if rate_stat()['used'] >= cap: return {'ok': False, 'cached': True, 'cap': True}
+    if rate_stat()['used'] >= (5 if mode == 'idle' else 120): return {'ok': False, 'cached': True, 'cap': True}
     aid = pin.get('id') if isinstance(pin, dict) else None
     if not aid:
         cand, _, _ = _find_app_cand(qn, 'US', sd, False)
@@ -287,11 +280,9 @@ def main_game_card(q, cc='RU', force=False, pin_id=''):
     sp = sd.fetch_store_page(pick['id'], DOM)
     revs = {'all': sp['rev']} if sp.get('rev') else {}
     tags = sp.get('tags') or [g.get('description', '') for g in (det['data'].get('genres') or []) if g.get('description')][:6]
-    is_pin = bool(pid)
-    res = {'ok': True, 'cc': det['cc'], 'fallback': is_fb or det.get('fallback', False), 'pinned': is_pin, 'soon': bool(sp.get('soon')), 'data': det['data'], 'reviews': revs, 'tags': tags}
+    res = {'ok': True, 'cc': det['cc'], 'fallback': is_fb or det.get('fallback', False), 'pinned': bool(pid), 'soon': bool(sp.get('soon')), 'data': det['data'], 'reviews': revs, 'tags': tags}
     with _LOCK:
-        _c_set(ck, res)
-        _c_set(f"rv:{nk}", {'ok': True, 'id': pick['id'], 'all': revs.get('all'), 'soon': bool(sp.get('soon')), 'pinned': is_pin})
+        _c_set(ck, res); _c_set(f"rv:{nk}", {'ok': True, 'id': pick['id'], 'all': revs.get('all'), 'soon': bool(sp.get('soon')), 'pinned': bool(pid)})
     return {**res, 'fx': _get_fx(), 'ms': int((time.time()-t0)*1000), 'cached': False}
 
 def _build_bg_queue():
@@ -299,21 +290,13 @@ def _build_bg_queue():
     if not os.path.exists(db_fp): return []
     try: items = json.load(open(db_fp, encoding='utf-8')).get('items', [])
     except Exception: return []
-    games = [x for x in items if str(x.get('folder_cat', '')).strip().lower().startswith('игры >') and 'антологии и сборники' not in str(x.get('folder_cat', '')).strip().lower()]
+    games = [x for x in items if str(x.get('folder_cat', '')).strip().lower().startswith('игры >') and not any(w in str(x.get('folder_cat', '')).lower() for w in ('антологии и сборники', 'прочее для windows-игр'))]
     games.sort(key=lambda x: (-int(x.get('seeds') or 0), -int(x.get('downloads') or 0)))
-    sd = _sd()
-    rx_brk = re.compile(r'\[[^\]]*\]|\([^)]*\)')
+    sd, rx_brk = _sd(), re.compile(r'\[[^\]]*\]|\([^)]*\)')
     rx_tail = re.compile(r'\b(v\d+[\.\d\w-]*|build\s*\d+|repack|portable|gog|steam-rip|steamrip|edition|goty|complete|definitive|remastered)\b.*$', re.I)
     with _LOCK:
-        _c_get('_init')
-        mem = _MEM or {}
-        seen, q_out = set(), []
+        _c_get('_init'); mem = _MEM or {}; seen, q_out = set(), []
         for it in games:
-            raw = str(it.get('name') or it.get('title') or '').strip()
-            s = rx_tail.sub('', rx_brk.sub(' ', raw)).strip()
-            for sep in (' [P]', ' [L]', ' [RUS', ' [ENG', ' | ', ' / '):
-                p = s.find(sep)
-                if p > 0: s = s[:p]
-            s = " ".join(s.split()).strip()
-            nk = sd.norm_q(s)
+            s = re.split(r'\s*(?:\[P\]|\[L\]|\[RUS|\[ENG|\||/)', rx_tail.sub('', rx_brk.sub(' ', str(it.get('name') or it.get('title') or '').strip())))[0].strip()
+            s = " ".join(s.split()).strip(); nk = sd.norm_q(s)
 # === END BLOCK: api ===

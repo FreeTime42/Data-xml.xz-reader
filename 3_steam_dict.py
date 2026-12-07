@@ -1,6 +1,6 @@
-# BUILD: v2.8-global-reviews-with-ru-labels-and-tags | DATE: 2026-12-08 00:42
+# BUILD: v2.9-normalize-and-ampersand-in-norm-q | DATE: 2026-12-08 00:46
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_dict_3_v28_uses_global_review_summary_with_russian_labels_and_tags_u8) — Fetches global all-language review summary from IStoreBrowseService while translating status labels and tags to Russian
+# CODE: (steam_dict_3_v29_normalizes_and_ampersand_tokens_u8) — Treats 'and' and '&' as equivalent optional connectors in norm_q so 'Hela of Mice and Magic' matches 'Hela: of Mice & Magic'
 import json, re, threading, urllib.parse, urllib.request
 
 REV_RU = dict(x.split(':') for x in "Overwhelmingly Positive:Крайне положительные,Very Positive:Очень положительные,Positive:Положительные,Mostly Positive:В основном положительные,Mixed:Смешанные,Mostly Negative:В основном отрицательные,Negative:Отрицательные,Very Negative:Очень отрицательные".split(','))
@@ -34,7 +34,8 @@ def norm_q(s):
     s = strip_ed(s)
     s = re.sub(r"['’`´]s\b", 's', s.lower())
     s = re.sub(r'\bthe\s*$', '', s).strip()
-    return ' '.join(ROM_MAP.get(t, t) for t in re.sub(r'[^a-zа-яё0-9]+', ' ', s).split())
+    toks = [ROM_MAP.get(t, t) for t in re.sub(r'[^a-zа-яё0-9]+', ' ', s).split() if t != 'and']
+    return ' '.join(toks)
 
 def is_good_match(item_name, q):
     if not JUNK_RX.search(q or '') and JUNK_RX.search(item_name or ''): return False
