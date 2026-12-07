@@ -363,10 +363,11 @@ function stCell3(tids,rawK,multi,st,allKs){
     act='<button class="btn bg" style="padding:1px 6px;font-size:10.5px" data-ks="'+esc(JSON.stringify(allKs||[]))+'" onclick="event.stopPropagation();unhideGrp3(this.dataset.ks)">'+(multi?'Вернуть все':'Вернуть')+'</button>';
   }
   const pls=st?'':'<span style="color:#63b3ed;cursor:pointer;font-weight:700;font-size:12px;line-height:1;padding:0 5px;display:inline-flex;align-items:center;justify-content:center;border:1px dashed #2d3748;border-radius:4px" data-k="'+esc(rawK)+'" onclick="event.stopPropagation();openTagPop3(event,this.dataset.k)" title="Добавить или изменить тег">+</span>';
-  const gridCss='display:flex;flex-wrap:wrap;gap:2px 3px;align-items:center;width:100%';
-  const left='<div style="flex:1;min-width:0"><div style="'+gridCss+'">'+badgesHtml3(tids,st?'':esc(rawK))+pls+'</div></div>';
-  const right='<div class="st-right" style="flex-shrink:0;display:flex;align-items:center;justify-content:flex-end;gap:5px">'+act+'</div>';
-  return '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%">'+left+right+'</div>';
+  const hasTags=(tids&&tids.length)||!st;
+  const tagBox=hasTags?'<div style="display:flex;flex-wrap:wrap;gap:2px 3px;align-items:center">'+badgesHtml3(tids,st?'':esc(rawK))+pls+'</div>':'';
+  const left='<div class="st-left" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0;flex:1">'+tagBox+'</div>';
+  const right='<div class="st-right" style="margin-left:auto;flex-shrink:0;display:flex;align-items:center;justify-content:flex-end;gap:5px">'+act+'</div>';
+  return '<div style="display:flex;align-items:center;gap:4px;width:100%">'+left+right+'</div>';
 }
 function setGrpStyle3(tr,opn){
   const ic=tr.querySelector('.ico');
@@ -443,14 +444,24 @@ function _moveStmToStatusCol3(){
   const tb=document.getElementById('tb3');
   if(!tb)return;
   const tbl=tb.closest('table');
-  if(tbl&&!tbl.dataset.hdrTags){
-    tbl.querySelectorAll('th').forEach(th=>{if(th.textContent.trim()==='Раздел')th.textContent='Метки';});
-    tbl.dataset.hdrTags='1';
+  if(tbl){
+    const ths=tbl.querySelectorAll('th'),cols=tbl.querySelectorAll('col');
+    ths.forEach((th,idx)=>{
+      const tx=th.textContent.trim();
+      if(tx==='Раздел')th.textContent='Метки';
+      if(tx.startsWith('Статус')){
+        th.style.cssText+=';width:215px!important;min-width:215px!important;max-width:215px!important';
+        if(cols[idx])cols[idx].style.cssText+=';width:215px!important;min-width:215px!important;max-width:215px!important';
+        const hp=th.querySelector('#stm_tbl_hp');
+        if(hp){hp.style.minWidth='132px';hp.style.fontSize='10px';hp.style.padding='2px 5px';}
+      }
+    });
   }
   tb.querySelectorAll('tr.grp').forEach(tr=>{
     const tds=tr.children;
     if(tds.length<3)return;
     for(let i=0;i<tds.length;i++){tds[i].style.paddingTop='2px';tds[i].style.paddingBottom='2px';}
+    tds[2].style.cssText+=';width:215px!important;min-width:215px!important;max-width:215px!important';
     const cp=tds[0].querySelector('button[data-cp]');
     const pk=tds[0].querySelector('.gbox .pack');
     if(pk&&cp){pk.style.marginRight='0';cp.before(pk);}

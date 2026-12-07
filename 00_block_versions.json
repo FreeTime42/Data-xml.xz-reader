@@ -28,9 +28,9 @@
       "desc": "Строгое разделение red / unk / blu в passStmFlt3"
     },
     "helpers_tbl_status": {
-      "version": "v1.11",
-      "date": "2026-12-08 01:34",
-      "desc": "Делаем 2 тонких ряда меток Steam (max-height: 27px, line-height: 11px) и ужимаем верхние/нижние отступы строк таблицы в 3_ui_tab3.py"
+      "version": "v1.16",
+      "date": "2026-12-08 01:41",
+      "desc": "Прижимаем оценки и кнопку Steam вплотную к правой границе колонки «Статус» и ужимаем ширину столбца до 215px с сохранением HP в 3_ui_tab3.py"
     },
     "helpers_tbl_actions": {
       "version": "v1.5",
