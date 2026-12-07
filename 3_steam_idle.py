@@ -1,12 +1,20 @@
-# BUILD: v3.8-cleanstm-strip-ru-franchise-prefix | DATE: 2026-12-08 00:22
+# BUILD: v4.0-sync-js-normstmk-with-python-rom-map | DATE: 2026-12-08 00:26
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_idle_3_v38_strips_russian_franchise_prefix_in_cleanstm_u8) — Extracts English game title after Russian franchise prefix before querying Steam
+# CODE: (steam_idle_3_v40_syncs_js_normstmk_with_python_roman_numerals_u8) — Aligns JS normStmK with Python norm_q (II/III/IV/V -> 2/3/4/5 and edition stripping) so cached reviews persist across reloads
 
 JS = r"""
 let STM_FX={RUB:1,USD:92,KZT:0.19,EUR:100};
+const _ROM_JS={ii:'2',iii:'3',iv:'4',v:'5',vi:'6',vii:'7',viii:'8',ix:'9',x:'10'};
+const _ED_JS=/(?:[:\-–—.]\s*)?\b(hd edition|remastered|warmastered|enchanted edition|enchanted|definitive edition|game of the year|goty|complete edition|komplete edition|enhanced edition|directors cut|anniversary edition|ultimate edition|gold edition|deluxe edition|legendary edition|special edition|royal edition|premium edition|collectors edition|editors choice|prepare to die edition|prepare to die|campaign remastered|campaign|uncensored|legacy|digital|premium|collectors|ultimate|complete|komplete|definitive|deluxe|gold|legendary|enhanced|icon|black|season\s*\d*)\b\s*$/i;
+function normStmK(s){
+  let t=String(s||'').trim();
+  for(let i=0;i<2;i++){const nt=t.replace(_ED_JS,'').replace(/[\s:\-–—.]+$/,'');if(nt.length>=3&&nt!==t)t=nt;else break;}
+  t=t.toLowerCase().replace(/['’`´]s\b/g,'s').replace(/\bthe\s*$/,'').trim();
+  return t.replace(/[^a-zа-яё0-9]+/g,' ').trim().split(/\s+/).filter(Boolean).map(w=>_ROM_JS[w]||w).join(' ');
+}
 function isGameCat(c){
   const s=String(c||'').trim().toLowerCase();
-  return s.startsWith('игры >')&&!s.includes('антологии и сборники');
+  return s.startsWith('игры >')&&!s.includes('антологии и сборники')&&!s.includes('прочее для windows-игр');
 }
 function cleanStm(raw){
   let s=String(raw||'').trim();
@@ -14,16 +22,23 @@ function cleanStm(raw){
   for(const sep of [' [P]',' [L]',' [RUS',' [ENG',' | ',' (19',' (20']){
     const p=s.indexOf(sep);if(p>0)s=s.slice(0,p);
   }
+  s=s.replace(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+/g,' ').trim();
   const hasCyr=t=>/[а-яё]/i.test(t),hasLat=t=>/[a-z]{3,}/i.test(t);
   if(s.includes(': ')){
     const [L,R]=s.split(/:\s+/,2);
     if(hasCyr(L)&&!hasCyr(R)&&hasLat(R))s=R;
+    else if(!hasCyr(L)&&!hasCyr(R)&&L.split(/\s+/).length>=3&&R.split(/\s+/).length>=3)s=L;
+    else if(!hasCyr(L)&&!hasCyr(R))s=L+' '+R;
   }
   if(s.includes(' / ')){
     const parts=s.split(' / ').map(x=>x.trim()).filter(Boolean);
     s=parts.find(x=>!hasCyr(x)&&hasLat(x))||parts[0];
   }
-  return s.replace(/[()\[\]]+/g,' ').replace(/\s{2,}/g,' ').trim();
+  if(hasCyr(s)&&hasLat(s)){
+    const latOnly=s.replace(/[а-яё«»„“]+/gi,' ').replace(/\s{2,}/g,' ').trim();
+    if(latOnly.length>=4)s=latOnly;
+  }
+  return s.replace(/[()\[\]]+/g,' ').replace(/\bThe\s*$/i,'').replace(/\s{2,}/g,' ').trim();
 }
 function schedRevVis(){
   if(!REV_BOOT)return;
@@ -34,7 +49,7 @@ function schedRevVis(){
     const h=window.innerHeight||900,vis=[],near=[];
     document.querySelectorAll('span[data-rq]').forEach(el=>{
       const q=cleanStm(el.dataset.rq),nk=normStmK(q);
-      if(!q||REV_M.has(q)||REV_M.has(nk)||REV_IN.has(nk))return;
+      if(!q||q.length<3||REV_M.has(q)||REV_M.has(nk)||REV_IN.has(nk))return;
       const rc=(el.closest('tr')||el).getBoundingClientRect();
       if(rc.bottom>=40&&rc.top<=h)vis.push({q:q,nk:nk,y:rc.top,vis:true});
       else if(rc.top>h&&rc.top<=h+400&&STM_USED<5)near.push({q:q,nk:nk,y:rc.top,vis:false});
@@ -112,7 +127,7 @@ function bootCachedRevs(){
     if(d&&d.fx)STM_FX=Object.assign(STM_FX,d.fx);
     if(mp&&typeof mp==='object'){
       let okCnt=0;
-      Object.keys(mp).forEach(k=>{if(mp[k]){REV_M.set(k,mp[k]);if(mp[k].ok)okCnt++;}});
+      Object.keys(mp).forEach(k=>{if(mp[k]){REV_M.set(k,mp[k]);const nk=normStmK(k);if(nk)REV_M.set(nk,mp[k]);if(mp[k].ok)okCnt++;}});
       STM_CACHE=okCnt;
     }
     REV_BOOT=true;updStmGauge();

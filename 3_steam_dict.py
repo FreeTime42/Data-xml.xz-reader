@@ -1,11 +1,18 @@
-# BUILD: v2.5-normalize-possessive-apostrophe-in-norm-q | DATE: 2026-12-08 00:16
+# BUILD: v2.6-expanded-editions-and-trailing-the | DATE: 2026-12-08 00:22
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_dict_3_v25_merges_possessive_apostrophe_s_in_norm_q_u8) — Merges possessive "'s" before tokenizing so 'Assassins Creed' matches "Assassin's Creed"
+# CODE: (steam_dict_3_v26_strips_extra_editions_and_trailing_the_u8) — Adds Premium/Digital/Warmastered/Enchanted/Campaign/Uncensored to ED_RX and strips trailing 'The' in norm_q
 import json, re, threading, urllib.parse, urllib.request
 
 REV_RU = dict(x.split(':') for x in "Overwhelmingly Positive:Крайне положительные,Very Positive:Очень положительные,Positive:Положительные,Mostly Positive:В основном положительные,Mixed:Смешанные,Mostly Negative:В основном отрицательные,Negative:Отрицательные,Very Negative:Очень отрицательные".split(','))
 JUNK_RX = re.compile(r'\b(demo|prologue|playtest|soundtrack|ost|artbook|dlc|season pass|expansion|bundle|pack|stuff|kit|trial|benchmark|skin|costume|демо|пролог)\b', re.I)
-ED_RX = re.compile(r'(?:[:\-–—]\s*)?\b(hd edition|remastered|definitive edition|game of the year|goty|complete edition|komplete edition|enhanced edition|directors cut|anniversary edition|ultimate edition|gold edition|deluxe edition|legendary edition|special edition|royal edition|ultimate|complete|komplete|definitive|deluxe|gold|legendary|enhanced)\b\s*$', re.I)
+ED_RX = re.compile(
+    r'(?:[:\-–—.]\s*)?\b(hd edition|remastered|warmastered|enchanted edition|enchanted|definitive edition|game of the year|goty|'
+    r'complete edition|komplete edition|enhanced edition|directors cut|anniversary edition|ultimate edition|gold edition|'
+    r'deluxe edition|legendary edition|special edition|royal edition|premium edition|collectors edition|editors choice|'
+    r'prepare to die edition|prepare to die|campaign remastered|campaign|uncensored|legacy|digital|premium|collectors|'
+    r'ultimate|complete|komplete|definitive|deluxe|gold|legendary|enhanced|icon|black|season\s*\d*)\b\s*$',
+    re.I
+)
 SUB_RX = re.compile(r'(:|\s[-–—]\s)')
 ROM_MAP = {'ii': '2', 'iii': '3', 'iv': '4', 'v': '5', 'vi': '6', 'vii': '7', 'viii': '8', 'ix': '9', 'x': '10'}
 _TAG_LOCK, _TAG_MAP = threading.Lock(), None
@@ -15,12 +22,18 @@ def strip_ed(s):
     t = (s or '').strip()
     if re.search(r'\bxl\s*$', t, re.I):
         t = re.sub(r'\bxl\s*$', 'X', t, flags=re.I)
-    res = ED_RX.sub('', t).strip(' :-–—')
-    return res if len(res) >= 3 else t
+    for _ in range(2):
+        nt = ED_RX.sub('', t).strip(' :-–—.')
+        if len(nt) >= 3 and nt != t:
+            t = nt
+        else:
+            break
+    return t
 
 def norm_q(s):
     s = strip_ed(s)
     s = re.sub(r"['’`´]s\b", 's', s.lower())
+    s = re.sub(r'\bthe\s*$', '', s).strip()
     return ' '.join(ROM_MAP.get(t, t) for t in re.sub(r'[^a-zа-яё0-9]+', ' ', s).split())
 
 def is_good_match(item_name, q):

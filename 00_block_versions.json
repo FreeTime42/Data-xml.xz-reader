@@ -74,9 +74,9 @@
       "desc": "Троттлинг полной синхронизации кэша раз в 20с"
     },
     "full": {
-      "version": "v1.2",
-      "date": "2026-12-08 00:15",
-      "desc": "Записываем компактный 3_steam_idle.py (v3.8) с очисткой русского префикса в cleanStm"
+      "version": "v1.4",
+      "date": "2026-12-08 00:23",
+      "desc": "Синхронизируем normStmK в JS с Python norm_q (конвертация римских цифр II/III/IV/V -> 2/3/4/5) в 3_steam_idle.py 2/2"
     }
   },
   "3_ui.py": {
@@ -197,9 +197,9 @@
   },
   "3_steam_dict.py": {
     "full": {
-      "version": "v1.0",
-      "date": "2026-12-08 00:13",
-      "desc": "Склеиваем притяжательный апостроф 's в norm_q (3_steam_dict.py v2.5), чтобы находились Assassin's Creed, Baldur's Gate, Tom Clancy's и Marvel's 3/3"
+      "version": "v1.1",
+      "date": "2026-12-08 00:19",
+      "desc": "Расширяем очистку изданий/артиклей в 3_steam_dict.py (v2.6) и отсекаем «Прочее для Windows-игр» + двуязычные хвосты в 3_steam_idle.py (v3.9) 1/2"
     }
   }
 }
