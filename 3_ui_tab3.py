@@ -252,6 +252,35 @@ async function openLoadDlg3(){
 function cpBtn3(txt,tip){
   return '<button class="btn pn" style="padding:1px 5px;font-size:11px;flex-shrink:0" data-cp="'+esc(txt)+'" onclick="event.stopPropagation();cpRow3(this)" title="'+esc(tip||'Скопировать')+'">⧉</button>';
 }
+function isGameCat(c){
+  const s=String(c||'').trim().toLowerCase();
+  return s.startsWith('игры >')&&!s.includes('антологии и сборники')&&!s.includes('прочее для windows-игр');
+}
+function cleanStm(raw){
+  let s=String(raw||'').trim();
+  while(s.startsWith('[')){const e=s.indexOf(']');if(e<0)break;s=s.slice(e+1).trim();}
+  for(const sep of [' [P]',' [L]',' [RUS',' [ENG',' | ',' (19',' (20']){
+    const p=s.indexOf(sep);if(p>0)s=s.slice(0,p);
+  }
+  const hasCyr=t=>/[а-яё]/i.test(t),hasLat=t=>/[a-z]{3,}/i.test(t);
+  if(s.includes(' / ')){
+    const parts=s.split(' / ').map(x=>x.trim()).filter(Boolean);
+    s=parts.find(x=>!hasCyr(x)&&!/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(x)&&hasLat(x))||parts[0];
+  }
+  s=s.replace(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af®™©！，。]+/g,' ').trim();
+  s=s.replace(/^Антология:\s*/i,'').replace(/^Half\s*Life:\s*(Episode\s+(?:One|Two))/i,'Half Life 2 $1');
+  if(s.includes(': ')){
+    const [L,R]=s.split(/:\s+/,2);
+    if(hasCyr(L)&&!hasCyr(R)&&hasLat(R))s=R;
+    else if(!hasCyr(L)&&!hasCyr(R)&&L.split(/\s+/).length>=3&&R.split(/\s+/).length>=3)s=L;
+    else if(!hasCyr(L)&&!hasCyr(R))s=L+' '+R;
+  }
+  if(hasCyr(s)&&hasLat(s)){
+    const latOnly=s.replace(/[а-яё«»„“]+/gi,' ').replace(/\s{2,}/g,' ').trim();
+    if(latOnly.length>=4)s=latOnly;
+  }
+  return s.replace(/[()\[\].]+/g,' ').replace(/\bThe\s*$/i,'').replace(/\s{2,}/g,' ').trim();
+}
 function actPair3(cpTxt,stmQ,tip,cat){
   const sq=cleanStm(stmQ),nk=normStmK(sq);
   const cached=REV_M.get(sq)||REV_M.get(nk);
@@ -284,6 +313,7 @@ function addonKind3(it){
 }
 function isMmo3(it){
   const f=((it.folder_cat||'')+' '+(it.full_title||'')).toLowerCase();
+  if(f.includes('peggle'))return false;
   return /(?:\bmmorpg\b|\bmmo\b|\[mmo\]|\(mmo\)|онлайн-игр|онлайн игр|сервер\s+аллод|world\s+of\s+warcraft|lineage\s*ii|genshin\s+impact|honkai:\s*star\s+rail)/.test(f);
 }
 function moveJunkEnd(ft){
