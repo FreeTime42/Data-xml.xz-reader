@@ -110,7 +110,8 @@ async function runTab4Search(){
       if(st)st.textContent='Поиск: '+(b/1024).toFixed(1)+' КБ • '+sec+' с...';
     });
     const srcTag=d.src?(' ['+d.src+']'):'';
-    if(st)st.textContent='Найдено: '+d.rows.length+srcTag+' ('+(JSON.stringify(d).length/1024).toFixed(1)+' КБ за '+d.ms+' мс)';
+    const vol=d.read_txt||((JSON.stringify(d).length/1024).toFixed(1)+' КБ');
+    if(st)st.textContent='Найдено: '+d.rows.length+srcTag+' • прочитано: '+vol+' за '+d.ms+' мс';
     box.innerHTML='';
     d.rows.forEach(function(x){
       const div=document.createElement('div');

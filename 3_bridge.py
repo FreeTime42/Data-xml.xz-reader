@@ -271,6 +271,11 @@ def _mod_dbs_for(path):
                     if fp not in res: res.append(fp)
     return res
 
+def _fmt_read_vol(n_bytes):
+    mb = n_bytes / (1024 ** 2)
+    gb = n_bytes / (1024 ** 3)
+    return f"{mb:.1f} МБ ({gb:.3f} ГБ)"
+
 def api_cats(path, state_fn=None):
     dbp = get_db_path()
     if not dbp: return {'items': [], 'has_db': False}
@@ -283,13 +288,14 @@ def api_cats(path, state_fn=None):
 
 def api_search(q, path):
     words = [w for w in norm_words(q).split() if w]
-    if not words: return {'rows': [], 'ms': 0, 'src': ''}
+    if not words: return {'rows': [], 'ms': 0, 'src': '', 'read_txt': '0.0 МБ (0.000 ГБ)'}
     t0 = time.time(); anchor = max(words, key=len)
     mod_dbs = _mod_dbs_for(path)
-    rows = []
+    rows, read_b, opened = [], 0, 0
     if mod_dbs:
         for mdb in mod_dbs:
             try:
+                read_b += os.path.getsize(mdb); opened += 1
                 c = sqlite3.connect(mdb, timeout=2.0); cur = c.cursor()
                 cur.execute("SELECT title, forum, size, hash FROM torrents WHERE title_lower LIKE ?", (f"%{anchor}%",))
                 for r in cur:
@@ -300,9 +306,10 @@ def api_search(q, path):
             except Exception as e:
                 print(f"[ERR] api_search mod {os.path.basename(mdb)}: {e}")
             if len(rows) >= 400: break
-        return {'rows': rows, 'ms': int((time.time() - t0) * 1000), 'src': f"модули: {len(mod_dbs)} .db"}
+        return {'rows': rows, 'ms': int((time.time() - t0) * 1000), 'src': f"модули: {opened}/{len(mod_dbs)} .db", 'read_txt': _fmt_read_vol(read_b)}
     dbp = get_db_path()
-    if not dbp: return {'rows': [], 'ms': 0, 'src': 'нет БД'}
+    if not dbp: return {'rows': [], 'ms': 0, 'src': 'нет БД', 'read_txt': '0.0 МБ (0.000 ГБ)'}
+    read_b = os.path.getsize(dbp)
     conds, params = ["title_lower LIKE ?"], [f"%{anchor}%"]
     if path:
         conds.append("main_cat = ?"); params.append(path[0])
@@ -314,5 +321,5 @@ def api_search(q, path):
             rows.append({'title': r[0], 'forum': r[1], 'size': f"{r[2]/(1024**3):.2f} ГБ" if r[2] else "0 ГБ", 'hash': r[3], 'info_ready': os.path.exists(arc_path_for(r[1]))})
             if len(rows) >= 400: break
     c.close()
-    return {'rows': rows, 'ms': int((time.time() - t0) * 1000), 'src': 'основная БД'}
+    return {'rows': rows, 'ms': int((time.time() - t0) * 1000), 'src': 'основная БД', 'read_txt': _fmt_read_vol(read_b)}
 # === END BLOCK: search ===
