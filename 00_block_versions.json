@@ -197,9 +197,9 @@
   },
   "3_steam_dict.py": {
     "full": {
-      "version": "v1.2",
-      "date": "2026-12-08 00:36",
-      "desc": "Добавляем Director's Cut, Special, Definitive Edition, Pack, Deluxe и стоп-слово Creations в 3_steam_dict.py (v2.7) и 3_steam_idle.py (v4.1)"
+      "version": "v1.3",
+      "date": "2026-12-08 00:42",
+      "desc": "Берём глобальную (английскую) статистику отзывов в fetch_store_page при сохранении русских тегов и перевода статуса (3_steam_dict.py v2.8)"
     }
   }
 }

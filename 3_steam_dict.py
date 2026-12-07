@@ -1,6 +1,6 @@
-# BUILD: v2.7-selected-edition-words-and-creations-junk | DATE: 2026-12-08 00:38
+# BUILD: v2.8-global-reviews-with-ru-labels-and-tags | DATE: 2026-12-08 00:42
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_dict_3_v27_adds_selected_edition_words_and_creations_filter_u8) — Adds Director's Cut, Special, Definitive Edition, Pack, Deluxe to ED_RX and Creations to JUNK_RX
+# CODE: (steam_dict_3_v28_uses_global_review_summary_with_russian_labels_and_tags_u8) — Fetches global all-language review summary from IStoreBrowseService while translating status labels and tags to Russian
 import json, re, threading, urllib.parse, urllib.request
 
 REV_RU = dict(x.split(':') for x in "Overwhelmingly Positive:Крайне положительные,Very Positive:Очень положительные,Positive:Положительные,Mostly Positive:В основном положительные,Mixed:Смешанные,Mostly Negative:В основном отрицательные,Negative:Отрицательные,Very Negative:Очень отрицательные".split(','))
@@ -80,11 +80,12 @@ def _get_tag_map():
 
 def fetch_store_page(aid, dom):
     try:
-        inp = json.dumps({"ids": [{"appid": int(aid)}], "context": {"language": "russian", "country_code": "US"}, "data_request": {"include_reviews": True, "include_tag_count": 10, "include_release": True}})
+        inp = json.dumps({"ids": [{"appid": int(aid)}], "context": {"language": "english", "country_code": "US"}, "data_request": {"include_reviews": True, "include_tag_count": 10, "include_release": True}})
         u = f"https://{_API_HOST}/IStoreBrowseService/GetItems/v1/?input_json=" + urllib.parse.quote(inp)
         data = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=6).read().decode('utf-8'))
         it = (data.get('response', {}).get('store_items') or [{}])[0]
-        sf = (it.get('reviews') or {}).get('summary_filtered') or {}
+        rvs = it.get('reviews') or {}
+        sf = rvs.get('summary') or rvs.get('summary_filtered') or {}
         tot = int(sf.get('review_count') or 0)
         pct = int(sf.get('percent_positive') or 0)
         desc = sf.get('review_score_label') or (tier_ru(tot, pct) if tot else '')
