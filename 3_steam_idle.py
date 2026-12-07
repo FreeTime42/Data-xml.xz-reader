@@ -1,9 +1,13 @@
-# BUILD: v3.3-compact-top-update-buttons | DATE: 2026-12-06 11:10
+# BUILD: v3.4-exclude-anthologies-from-steam-updates | DATE: 2026-12-07 23:25
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_idle_3_v33_compacts_top_update_buttons_u8) — Compacts top bar gauge and Синие/Красные/Зелёные buttons so they never clip on narrow screens
+# CODE: (steam_idle_3_v34_excludes_anthologies_from_steam_queue_and_unk_filter_u8) — Overrides isGameCat to exclude 'Антологии и сборники игр' from background Steam queue and 'not scanned yet' filter
 
 JS = r"""
 let STM_FX={RUB:1,USD:92,KZT:0.19,EUR:100};
+function isGameCat(c){
+  const s=String(c||'').trim().toLowerCase();
+  return s.startsWith('игры >')&&!s.includes('антологии и сборники');
+}
 function showStmTip(el,html){
   let t=document.getElementById('stm_hover_tip');
   if(!t){t=document.createElement('div');t.id='stm_hover_tip';t.style.cssText='position:fixed;z-index:2000;background:#161b22;border:1px solid #4299e1;border-radius:8px;padding:9px 12px;max-width:320px;font-size:12px;line-height:1.45;color:#e2e8f0;box-shadow:0 8px 24px rgba(0,0,0,.75);pointer-events:none';document.body.appendChild(t);}
