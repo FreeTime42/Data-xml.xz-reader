@@ -358,12 +358,12 @@ function stCell3(tids,rawK,multi,st,allKs){
   let act='';
   if(!st){
     const isH=MRK.hidden.includes(rawK);
-    act='<button class="btn '+(isH?'bg':'bd')+'" style="padding:2px 6px;font-size:10.5px" data-k="'+esc(rawK)+'" onclick="event.stopPropagation();togHide3(this.dataset.k)">'+(isH?'Вернуть':'Скрыть')+'</button>';
+    act='<button class="btn '+(isH?'bg':'bd')+'" style="padding:1px 6px;font-size:10.5px" data-k="'+esc(rawK)+'" onclick="event.stopPropagation();togHide3(this.dataset.k)">'+(isH?'Вернуть':'Скрыть')+'</button>';
   }else if(M3==='hid'||((allKs||[]).length&&allKs.every(function(x){return MRK.hidden.includes(x);}))){
-    act='<button class="btn bg" style="padding:2px 6px;font-size:10.5px" data-ks="'+esc(JSON.stringify(allKs||[]))+'" onclick="event.stopPropagation();unhideGrp3(this.dataset.ks)">'+(multi?'Вернуть все':'Вернуть')+'</button>';
+    act='<button class="btn bg" style="padding:1px 6px;font-size:10.5px" data-ks="'+esc(JSON.stringify(allKs||[]))+'" onclick="event.stopPropagation();unhideGrp3(this.dataset.ks)">'+(multi?'Вернуть все':'Вернуть')+'</button>';
   }
-  const pls=st?'':'<span style="color:#63b3ed;cursor:pointer;font-weight:700;font-size:13px;line-height:1;padding:1px 6px;display:inline-flex;align-items:center;justify-content:center;border:1px dashed #2d3748;border-radius:4px" data-k="'+esc(rawK)+'" onclick="event.stopPropagation();openTagPop3(event,this.dataset.k)" title="Добавить или изменить тег">+</span>';
-  const gridCss='display:grid;grid-template-rows:repeat(3,auto);grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:column;gap:3px 5px;align-items:center;justify-items:stretch;width:100%';
+  const pls=st?'':'<span style="color:#63b3ed;cursor:pointer;font-weight:700;font-size:12px;line-height:1;padding:0 5px;display:inline-flex;align-items:center;justify-content:center;border:1px dashed #2d3748;border-radius:4px" data-k="'+esc(rawK)+'" onclick="event.stopPropagation();openTagPop3(event,this.dataset.k)" title="Добавить или изменить тег">+</span>';
+  const gridCss='display:flex;flex-wrap:wrap;gap:2px 3px;align-items:center;width:100%';
   const left='<div style="flex:1;min-width:0"><div style="'+gridCss+'">'+badgesHtml3(tids,st?'':esc(rawK))+pls+'</div></div>';
   const right='<div class="st-right" style="flex-shrink:0;display:flex;align-items:center;justify-content:flex-end;gap:5px">'+act+'</div>';
   return '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%">'+left+right+'</div>';
@@ -382,7 +382,7 @@ function mkSub3(it){
   const pk=it.is_pack?'<span class="pack" style="margin-right:0">СБОРНИК</span>':'';
   const rBtns='<div style="display:flex;align-items:center;gap:4px;flex-shrink:0">'+mmoBdg+kdBdg+pk+rowLinks3(it)+cpBtn3(it.full_title,'Скопировать название')+'</div>';
   const tit='<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px"><div>'+moveJunkEnd(it.full_title)+'</div>'+rBtns+'</div>';
-  sr.innerHTML='<td style="padding-left:22px;box-shadow:inset 3px 0 0 #3182ce;color:#e2e8f0">'+tit+'</td><td class="fldr" title="'+esc(it.folder_cat)+'">'+esc(it.folder_cat)+au+'</td><td>'+stCell3(MRK.item_tags[rk]||[],rk,false,false)+'</td><td class="num">'+it.size+'</td><td class="num s">'+it.seeds+'</td><td class="num dl">'+it.downloads.toLocaleString()+'</td>';
+  sr.innerHTML='<td style="padding:2px 6px 2px 22px;box-shadow:inset 3px 0 0 #3182ce;color:#e2e8f0">'+tit+'</td><td class="fldr" style="padding-top:2px;padding-bottom:2px" title="'+esc(it.folder_cat)+'">'+esc(it.folder_cat)+au+'</td><td style="padding-top:2px;padding-bottom:2px">'+stCell3(MRK.item_tags[rk]||[],rk,false,false)+'</td><td class="num" style="padding-top:2px;padding-bottom:2px">'+it.size+'</td><td class="num s" style="padding-top:2px;padding-bottom:2px">'+it.seeds+'</td><td class="num dl" style="padding-top:2px;padding-bottom:2px">'+it.downloads.toLocaleString()+'</td>';
   return sr;
 }
 function _parseFldrChips3(raw){
@@ -410,9 +410,9 @@ function _renderFldrTags3(td,sq){
   td.textContent='';
   const box=document.createElement('div');
   box.className='ftags-box';
-  box.style.cssText='position:relative;display:flex;flex-wrap:wrap;gap:3px;max-height:36px;overflow:hidden;padding-right:18px;align-items:center';
+  box.style.cssText='position:relative;display:flex;flex-wrap:wrap;gap:2px 3px;max-height:27px;overflow:hidden;padding-right:15px;align-items:center';
   td.appendChild(box);
-  const mkChip=(txt,isStm)=>'<span style="background:'+(isStm?'#1a293a':'#1e2430')+';color:'+(isStm?'#66c0f4':'#cbd5e0')+';border:1px solid '+(isStm?'#2a475e':'#374151')+';border-radius:3px;padding:0 5px;font-size:10.5px;line-height:15px;white-space:nowrap">'+esc(txt)+'</span>';
+  const mkChip=(txt,isStm)=>'<span style="background:'+(isStm?'#1a293a':'#1e2430')+';color:'+(isStm?'#66c0f4':'#cbd5e0')+';border:1px solid '+(isStm?'#2a475e':'#374151')+';border-radius:3px;padding:0 4px;font-size:9.5px;line-height:11px;white-space:nowrap">'+esc(txt)+'</span>';
   if(stmTags.length){
     box.innerHTML=stmTags.map(t=>mkChip(t,true)).join('');
     box.onmouseenter=()=>{if(typeof showStmTip==='function')showStmTip(box,'<b style="color:#66c0f4">Метки Steam:</b><br>'+stmTags.map(esc).join(', ')+'<div style="margin-top:5px;padding-top:4px;border-top:1px solid #2d3748;color:#8b95a5;font-size:11px">'+esc(rawCat)+'</div>');};
@@ -434,7 +434,7 @@ function _renderFldrTags3(td,sq){
       const d=document.createElement('span');
       d.className='ftags-more';
       d.textContent='...';
-      d.style.cssText='position:absolute;right:0;bottom:0;background:#1a293a;color:#90cdf4;border:1px solid #2a475e;border-radius:3px;padding:0 4px;font-size:10px;line-height:15px;font-weight:700';
+      d.style.cssText='position:absolute;right:0;bottom:0;background:#1a293a;color:#90cdf4;border:1px solid #2a475e;border-radius:3px;padding:0 3px;font-size:9.5px;line-height:11px;font-weight:700';
       box.appendChild(d);
     }
   });
@@ -450,6 +450,7 @@ function _moveStmToStatusCol3(){
   tb.querySelectorAll('tr.grp').forEach(tr=>{
     const tds=tr.children;
     if(tds.length<3)return;
+    for(let i=0;i<tds.length;i++){tds[i].style.paddingTop='2px';tds[i].style.paddingBottom='2px';}
     const cp=tds[0].querySelector('button[data-cp]');
     const pk=tds[0].querySelector('.gbox .pack');
     if(pk&&cp){pk.style.marginRight='0';cp.before(pk);}
