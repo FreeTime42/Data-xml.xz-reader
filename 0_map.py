@@ -1,14 +1,18 @@
-# BUILD: v4.2-feature-dirs-manifest-and-naming-std | DATE: 2026-12-08 11:44
+# BUILD: v4.3-deterministic-recovery-rule-in-map | DATE: 2026-12-08 11:53
 # ENCODING: UTF-8 (no BOM)
-# CODE: (map_0_v42_scans_feature_subfolders_and_documents_naming_std_u8) — Scans both root .py files and kebab-case feature subdirectories when building 00_manifest.json and documents the AI-Optimized Naming Convention
+# CODE: (map_0_v43_syncs_deterministic_blackbox_recovery_rule_u8) — Embeds the deterministic NO_HALLUCINATION_AND_FAST_RECOVERY rule and 3-tier blackbox protocol into 0_map.py
 import ast, glob, json, os, re, sys
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 
 PROJECT_MAP = (
-    "=== ГЛАВНЫЙ НАВИГАТОР ПРОЕКТА (0_map.py — v4.2) ===\n\n"
-    "[1. ЖЕЛЕЗНЫЕ ПРАВИЛА РАЗРАБОТКИ]\n"
-    "- ЧЕСТНАЯ ДИАГНОСТИКА: Никогда не придумывать оправданий и называть реальную причину сбоя.\n"
+    "=== ГЛАВНЫЙ НАВИГАТОР ПРОЕКТА (0_map.py — v4.3) ===\n\n"
+    "[1. ПРОТОКОЛ ДЕТЕРМИНИРОВАННОГО ВОССТАНОВЛЕНИЯ (RULE: NO_HALLUCINATION_AND_FAST_RECOVERY)]\n"
+    "- IF (контекст_неполный) OR (причина_сбоя_не_подтверждена_данными) OR (неудачных_патчей_подряд >= 2):\n"
+    "  * STRICT_FORBIDDEN: генерация кода по предположениям, обход ошибок костылями, удаление/подмена рабочих функций.\n"
+    "  * MANDATORY_ACTION: запросить уточнение у пользователя через bootstrap/project_report_generator.py -> 000_Start_log/ (level='basic' | 'medium' | 'large', focus=[...]).\n"
+    "- OPTIMIZATION_TARGET: минимизация времени устранения дефекта (MTTR -> min) за счёт точных данных чёрного ящика.\n\n"
+    "[2. ЖЕЛЕЗНЫЕ ПРАВИЛА РАЗРАБОТКИ]\n"
     "- СТАНДАРТ ИМЁН (AI-Optimized Naming Convention): новый код -> snake_case без сокращений (data_processor.py), папки и .md -> kebab-case, отчёты -> ГГГГ-ММ-ДД_категория_суть.md. Существующие 0_..99_ — легаси-ядро.\n"
     "- СОХРАНЕНИЕ ФУНКЦИЙ: При правке сохранять ВСЕ существующие def/function (неиспользуемые помечать # UNUSED: имя).\n"
     "- ЕДИНЫЙ СТИЛЬ JS: Объявлять функции верхнего уровня только через function name(...) (не более 150 строк, вложенность <= 5).\n"
@@ -16,9 +20,6 @@ PROJECT_MAP = (
     "- ВИДИМОСТЬ ОШИБОК: Запрещён глухой except Exception: pass — писать print(f'[ERR] fn: {e}') или [DEBUG].\n"
     "- ПЕРЕЗАПУСК СЕРВЕРА: После любой правки .py в # NEXT: писать [ЗАПУСТИТЬ] Сервер [2] (не F5).\n"
     "- ЛИМИТ БУФЕРА: Один # [КУСОК #NN] строго <= 5.5 КБ (жёсткий потолок 0_update.py = 16.5 КБ).\n\n"
-    "[2. ХОЛОДНЫЙ СТАРТ И КАСКАДНАЯ ДИАГНОСТИКА]\n"
-    "- Старт нового чата: 000_Start_Gemini.py -> 1_console.py -> bootstrap/project_report_generator.py -> тома по 8-10 КБ в 000_Start_log/.\n"
-    "- Каскадная диагностика: 1) 00_block_versions.json (--report) -> 2) --show-block -> 3) связи в 00_manifest.json -> 4) --show-lines через 42_analyzer.py.\n\n"
     "[3. КАРТА ВКЛАДОК И СЕРВЕРА]\n"
     "- Вкладки (3_ui.py): 1: Игры (3_ui_tab3.py), 2: Тест 1 (3_ui_tab1.py), 3: Тест 2 (3_ui_tab5.py), 4: Поиск (3_ui_tab4.py), 5: База XML / Настройки (3_ui_tab2.py).\n"
     "- Сервер: 3_viewer.py + 3_bridge.py; Steam: 3_steam.py + 3_steam_dict.py + 3_steam_idle.py + 3_steam_pop.py.\n"
@@ -57,7 +58,7 @@ def build_manifest():
     mp = os.path.join(BASE, '00_manifest.json')
     tmp = mp + '.tmp'
     with open(tmp, 'w', encoding='utf-8') as f:
-        json.dump({'version': '4.2', 'files': files_info}, f, ensure_ascii=False, indent=2)
+        json.dump({'version': '4.3', 'files': files_info}, f, ensure_ascii=False, indent=2)
     os.replace(tmp, mp)
     return mp
 

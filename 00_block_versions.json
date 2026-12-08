@@ -1,9 +1,9 @@
 {
   "000_Start_Gemini.py": {
     "full": {
-      "version": "v1.3",
-      "date": "2026-12-08 11:27",
-      "desc": "Записываем финальный «Букварь» 000_Start_Gemini.py (v5.0) с точным конвейером Ctrl+V -> 0_update.py -> 42_analyzer.py -> 000_Start_log/"
+      "version": "v1.6",
+      "date": "2026-12-08 12:03",
+      "desc": "Обновляем версию генератора на v1.5 в шаблоне # [КУСОК #1] внутри 000_Start_Gemini.py (v6.2) 2/2"
     }
   },
   "3_ui_tab3.py": {
@@ -228,9 +228,9 @@
   },
   "bootstrap/project_report_generator.py": {
     "full": {
-      "version": "v1.2",
-      "date": "2026-12-08 11:46",
-      "desc": "Обновляем bootstrap/project_report_generator.py (v1.2): читаем актуальное назначение модуля напрямую из шапки '# CODE:' самого .py-файла 2/4"
+      "version": "v1.5",
+      "date": "2026-12-08 12:03",
+      "desc": "Убираем лишний обратный слэш перед '\\$' в регулярках _live_role, _sigs_in_chunk и _calls_and_apis в bootstrap/project_report_generator.py (v1.5) 1/2"
     }
   },
   ".gitignore": {
