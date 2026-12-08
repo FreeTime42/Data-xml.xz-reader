@@ -104,12 +104,12 @@ setTimeout(bootCachedRevs,220);setInterval(()=>{if(REV_BOOT&&!REV_Q.length&&REV_
 # === END BLOCK: core ===
 +
 # === BLOCK: tag_flt ===
-# BUILD: v4.6-compact-scrollable-tag-dropdown-20 | DATE: 2026-12-08 20:52
+# BUILD: v4.7-exact-unique-tag-counts-and-sort | DATE: 2026-12-08 20:55
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_idle_3_v46_limits_tag_dropdown_to_20_items_with_scroll_u8) — Limits tag dropdown to max 20 items with compact scrollable container inside tag_flt block
+# CODE: (steam_idle_3_v47_dedups_tag_counts_by_appid_and_adds_asc_sort_u8) — Counts unique games per tag by appid (no double counting) and adds toggle to inspect rare artifact tags (count=1)
 
 r"""
-let STM_TAG_Q='',STM_TAGS_ALL=[];
+let STM_TAG_Q='',STM_TAGS_ALL=[],STM_TAG_ASC=false;
 function setTagFlt3(val){
   STM_TAG_Q=String(val||'').trim();
   const inp=document.getElementById('stm_tag_inp'),clr=document.getElementById('stm_tag_clr');
@@ -118,27 +118,36 @@ function setTagFlt3(val){
   if(typeof render3==='function')render3(true);
 }
 function syncTagList3(){
-  const cnt=new Map();
-  REV_M.forEach(v=>{if(v&&Array.isArray(v.tags))v.tags.forEach(t=>cnt.set(t,(cnt.get(t)||0)+1));});
-  STM_TAGS_ALL=[...cnt.entries()].sort((a,b)=>b[1]-a[1]);
+  const cnt=new Map(),seen=new Set();
+  REV_M.forEach((v,k)=>{
+    if(!v||!v.ok||!Array.isArray(v.tags)||!v.tags.length)return;
+    const uid=v.appid?('id:'+v.appid):('k:'+normStmK(k));
+    if(seen.has(uid))return;seen.add(uid);
+    v.tags.forEach(t=>cnt.set(t,(cnt.get(t)||0)+1));
+  });
+  STM_TAGS_ALL=[...cnt.entries()].sort((a,b)=>STM_TAG_ASC?(a[1]-b[1]||a[0].localeCompare(b[0])):(b[1]-a[1]||a[0].localeCompare(b[0])));
 }
 function renderTagDd3(open){
   const inp=document.getElementById('stm_tag_inp');if(!inp)return;
   let dd=document.getElementById('stm_tag_dd');
   if(!open){if(dd)dd.style.display='none';return;}
-  if(!STM_TAGS_ALL.length)syncTagList3();
+  syncTagList3();
   const q=inp.value.trim().toLowerCase();
   const list=q?STM_TAGS_ALL.filter(([t])=>t.toLowerCase().includes(q)):STM_TAGS_ALL;
   if(!list.length){if(dd)dd.style.display='none';return;}
   if(!dd){
     dd=document.createElement('div');dd.id='stm_tag_dd';
-    dd.style.cssText='position:fixed;z-index:2100;background:#161b22;border:1px solid #3b4454;border-radius:6px;max-height:240px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,.8);font-size:12px;color:#e2e8f0';
+    dd.style.cssText='position:fixed;z-index:2100;background:#161b22;border:1px solid #3b4454;border-radius:6px;max-height:265px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,.8);font-size:12px;color:#e2e8f0';
     document.body.appendChild(dd);
     document.addEventListener('click',e=>{if(e.target!==inp&&!dd.contains(e.target))dd.style.display='none';});
   }
   const r=inp.getBoundingClientRect();
-  dd.style.left=r.left+'px';dd.style.top=(r.bottom+3)+'px';dd.style.width=Math.max(190,r.width)+'px';
-  dd.innerHTML=list.slice(0,20).map(([t,n])=>'<div class="tdd-it" data-v="'+esc(t)+'" style="display:flex;justify-content:space-between;gap:8px;padding:5px 9px;cursor:pointer;border-bottom:1px solid #21262d"><span>'+esc(t)+'</span><span style="color:#718096;font-size:10.5px">'+n+'</span></div>').join('');
+  dd.style.left=r.left+'px';dd.style.top=(r.bottom+3)+'px';dd.style.width=Math.max(210,r.width)+'px';
+  const hd='<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 9px;background:#1d222b;border-bottom:1px solid #303744;font-size:10.5px;color:#8f98a0"><span>Всего меток: <b>'+list.length+'</b></span><span id="tdd_srt" style="color:#63b3ed;cursor:pointer;font-weight:600">'+(STM_TAG_ASC?'Редкие ↑':'Частые ↓')+'</span></div>';
+  const rows=list.slice(0,20).map(([t,n])=>'<div class="tdd-it" data-v="'+esc(t)+'" style="display:flex;justify-content:space-between;gap:8px;padding:5px 9px;cursor:pointer;border-bottom:1px solid #21262d"><span>'+esc(t)+'</span><span style="color:#718096;font-size:10.5px">'+n+'</span></div>').join('');
+  dd.innerHTML=hd+rows;
+  const srt=document.getElementById('tdd_srt');
+  if(srt)srt.onmousedown=e=>{e.preventDefault();e.stopPropagation();STM_TAG_ASC=!STM_TAG_ASC;renderTagDd3(true);};
   dd.querySelectorAll('.tdd-it').forEach(el=>{
     el.onmouseenter=()=>el.style.background='#242b38';
     el.onmouseleave=()=>el.style.background='';
