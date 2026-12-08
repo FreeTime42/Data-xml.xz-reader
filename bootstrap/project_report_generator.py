@@ -1,12 +1,11 @@
-# BUILD: v1.1-block-mapped-sigs-and-data-contracts | DATE: 2026-12-08 11:25
+# BUILD: v1.2-live-code-header-roles | DATE: 2026-12-08 11:46
 # ENCODING: UTF-8 (no BOM)
-# CODE: (bootstrap_project_report_generator_v11_maps_funcs_to_blocks_and_contracts_u8) — Maps functions to their exact BLOCK sections and embeds data/JS-state contracts into 000_Start_log reports
-import ast, datetime, glob, json, os, re
+# CODE: (bootstrap_project_report_generator_v12_reads_live_code_header_roles_u8) — Extracts live module descriptions directly from each file's # CODE: header instead of stale manifest entries
+import datetime, glob, json, os, re
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOG_DIR = os.path.join(BASE, '000_Start_log')
 SOFT_BYTES = 8192
-HARD_BYTES = 10240
 
 def _sigs_in_chunk(chunk):
     out = []
@@ -25,8 +24,12 @@ def _parse_blocks_and_sigs(txt):
         blk_map.append((m.group(1), _sigs_in_chunk(m.group(2))))
         pos = m.end()
     outside.append(txt[pos:])
-    top_sigs = _sigs_in_chunk("\n".join(outside))
-    return blk_map, top_sigs
+    return blk_map, _sigs_in_chunk("\n".join(outside))
+
+def _live_role(txt, fallback=''):
+    m_code = re.search(r'(?m)^#\s*CODE:\s*(?:[^\n—]+—\s*)?(.+)$', txt[:600])
+    if m_code: return m_code.group(1).strip()
+    return fallback
 
 def _module_entries(manifest):
     m_files = (manifest or {}).get('files') or {}
@@ -43,7 +46,8 @@ def _module_entries(manifest):
         kb = round(os.path.getsize(fp) / 1024, 1)
         mb = re.search(r'(?m)^#\s*BUILD:\s*([^\s|]+)', txt)
         ver = mb.group(1) if mb else 'no-build'
-        role = (m_files.get(rel) or m_files.get(os.path.basename(rel)) or {}).get('role', '')
+        fb = (m_files.get(rel) or m_files.get(os.path.basename(rel)) or {}).get('role', '')
+        role = _live_role(txt, fb)
         blk_map, top_sigs = _parse_blocks_and_sigs(txt)
         lines = [f"### `{rel}` ({ver} | {kb} КБ)"]
         if role: lines.append(f"- Назначение: {role}")
@@ -55,9 +59,7 @@ def _module_entries(manifest):
 
 def _header_sections():
     ld = os.path.join(BASE, 'local_data')
-    db_fp = os.path.join(ld, 'data', 'database.json')
-    sc_fp = os.path.join(ld, 'steam_cache.json')
-    sr_fp = os.path.join(ld, 'steam_rate.json')
+    db_fp, sc_fp, sr_fp = os.path.join(ld, 'data', 'database.json'), os.path.join(ld, 'steam_cache.json'), os.path.join(ld, 'steam_rate.json')
     db_info = "нет"
     if os.path.exists(db_fp):
         try: cnt = len(json.load(open(db_fp, encoding='utf-8')).get('items') or [])
@@ -75,13 +77,9 @@ def _header_sections():
     if os.path.exists(sr_fp):
         try: hp_info = f"hp={json.load(open(sr_fp, encoding='utf-8')).get('hp')} (пороги 15/80/190)"
         except Exception: pass
-    vf = os.path.join(BASE, '00_block_versions.json')
-    hist = []
+    vf, hist = os.path.join(BASE, '00_block_versions.json'), []
     if os.path.exists(vf):
-        flat = []
-        for fn, blks in json.load(open(vf, encoding='utf-8')).items():
-            for bn, inf in (blks or {}).items():
-                flat.append((inf.get('date', ''), fn, bn, inf.get('version', ''), inf.get('desc', '')))
+        flat = [(inf.get('date', ''), fn, bn, inf.get('version', ''), inf.get('desc', '')) for fn, blks in json.load(open(vf, encoding='utf-8')).items() for bn, inf in (blks or {}).items()]
         flat.sort(key=lambda x: x[0], reverse=True)
         hist = [f"- `{dt}` **{fn}** [{bn}] ({ver}): {desc}" for dt, fn, bn, ver, desc in flat[:10]]
     s1 = "\n".join([
@@ -98,24 +96,21 @@ def _header_sections():
         "- **Схема `steam_cache.json['rv:<norm_q>']`:** `{ts, val: {ok, id, all:{desc,total,pct}, tags[], soon, pinned}}`.",
         "- **JS-глобалы:** `RAW[]` (все раздачи), `GPS3[]` (ветки вкладки 1), `REV_M` (Map кэша Steam), `MRK` (`{tags,hidden,item_tags}`), `STM_USED` (`200 - hp`).",
     ])
-    s2 = "## 3. Последние 10 изменений (`00_block_versions.json`)\n" + ("\n".join(hist) if hist else "- нет записей")
-    return [s1, s2]
+    return [s1, "## 3. Последние 10 изменений (`00_block_versions.json`)\n" + ("\n".join(hist) if hist else "- нет записей")]
 
-def generate_start_reports(ver_tag="v1.1"):
+def generate_start_reports(ver_tag="v1.2"):
     os.makedirs(LOG_DIR, exist_ok=True)
     for old in glob.glob(os.path.join(LOG_DIR, '*')):
         if os.path.isfile(old): os.remove(old)
     mf = os.path.join(BASE, '00_manifest.json')
     manifest = json.load(open(mf, encoding='utf-8')) if os.path.exists(mf) else {}
     blocks = _header_sections() + ["## 4. Реестр модулей, блоков и сигнатур функций"] + _module_entries(manifest)
-    now = datetime.datetime.now()
-    iso_d = now.strftime('%Y-%m-%d')
+    now, iso_d = datetime.datetime.now(), datetime.datetime.now().strftime('%Y-%m-%d')
     parts, cur, cur_sz = [], [], 0
     for blk in blocks:
         b_sz = len(blk.encode('utf-8')) + 2
         if cur and cur_sz >= SOFT_BYTES:
-            parts.append("\n\n".join(cur))
-            cur, cur_sz = [blk], b_sz
+            parts.append("\n\n".join(cur)); cur, cur_sz = [blk], b_sz
         else:
             cur.append(blk); cur_sz += b_sz
     if cur: parts.append("\n\n".join(cur))
@@ -123,8 +118,7 @@ def generate_start_reports(ver_tag="v1.1"):
     for idx, body in enumerate(parts, 1):
         fn = f"{iso_d}_report_start-context-{ver_tag}-part-{idx}-of-{tot}.md"
         fp = os.path.join(LOG_DIR, fn)
-        hdr = f"# Стартовый отчёт проекта ({now.strftime('%Y-%m-%d %H:%M')}) | {ver_tag} | Часть {idx}/{tot}\n\n"
-        full = hdr + body.strip() + f"\n\n[END OF PART {idx}/{tot}]\n"
+        full = f"# Стартовый отчёт проекта ({now.strftime('%Y-%m-%d %H:%M')}) | {ver_tag} | Часть {idx}/{tot}\n\n" + body.strip() + f"\n\n[END OF PART {idx}/{tot}]\n"
         with open(fp + '.tmp', 'w', encoding='utf-8', newline='\n') as f: f.write(full)
         os.replace(fp + '.tmp', fp)
         saved.append((fn, round(len(full.encode('utf-8')) / 1024, 2)))

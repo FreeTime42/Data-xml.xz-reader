@@ -1,7 +1,7 @@
-# BUILD: v1.7-ignore-start-log-and-allow-feature-dirs | DATE: 2026-12-08 11:29
+# BUILD: v1.8-auto-untrack-start-log-and-release-msg | DATE: 2026-12-08 11:46
 # ENCODING: UTF-8 (no BOM)
-# CODE: (github_prep_98_v17_ignores_000_Start_log_and_keeps_feature_dirs_u8) — Adds 000_Start_log/ to .gitignore and keeps valid kebab-case feature folders like bootstrap/ during GitHub preparation
-import importlib.util, msvcrt, os, re, shutil, sys
+# CODE: (github_prep_98_v18_auto_untracks_start_log_and_prints_commit_u8) — Automatically untracks 000_Start_log/ from Git index and prints up-to-date release commit command
+import datetime, importlib.util, msvcrt, os, re, shutil, subprocess, sys
 if hasattr(sys.stdout, 'reconfigure'): sys.stdout.reconfigure(encoding='utf-8')
 os.system('')
 
@@ -29,7 +29,7 @@ Thumbs.db
 ALLOWED_FIXED = {'README.md', 'START.bat', '.gitignore', 'LICENSE', '00_manifest.json', '00_block_versions.json'}
 _KEBAB_DIR = re.compile(r'^[a-z0-9]+(?:-[a-z0-9]+)*$')
 
-print("=== ПОДГОТОВКА ПРОЕКТА К ВЫКЛАДКЕ НА GITHUB (v1.7) ===\n")
+print("=== ПОДГОТОВКА ПРОЕКТА К ВЫКЛАДКЕ НА GITHUB (v1.8) ===\n")
 
 try:
     sp = importlib.util.spec_from_file_location("map0", os.path.join(BASE, "0_map.py"))
@@ -43,6 +43,11 @@ gi_path = os.path.join(BASE, '.gitignore')
 with open(gi_path, 'w', encoding='utf-8', newline='\n') as f:
     f.write(GITIGNORE_TXT)
 print(f"{G}[✔] Файл .gitignore обновлён (local_data/ и 000_Start_log/ надёжно исключены).{Z}")
+
+if os.path.exists(os.path.join(BASE, '.git')):
+    r = subprocess.run(['git', 'rm', '-r', '--cached', '--ignore-unmatch', '000_Start_log'], cwd=BASE, capture_output=True, text=True)
+    if r.stdout.strip():
+        print(f"{Y}[!] Снята с отслеживания Git папка 000_Start_log/{Z}")
 
 moved = []
 for nm in sorted(os.listdir(BASE)):
@@ -69,10 +74,11 @@ pub_files = [nm for nm in sorted(os.listdir(BASE)) if os.path.isfile(os.path.joi
 print(f"\nГотово к публикации файлов в корне: {len(pub_files)} шт.")
 print("  " + ", ".join(pub_files))
 
+today = datetime.datetime.now().strftime('%Y-%m-%d')
 print(f"\n{G}--- Команды для загрузки на GitHub ---{Z}")
 print("  git status")
 print("  git add .")
-print('  git commit -m "Release v4.0: XML SQLite, Steam Store, 3x2 tag grid & manifest"')
+print(f'  git commit -m "Release {today}: Steam background pump, AI naming standard & bootstrap logs"')
 print("  git push")
 
 while msvcrt.kbhit(): msvcrt.getch()

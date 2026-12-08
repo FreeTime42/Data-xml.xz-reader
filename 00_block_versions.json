@@ -86,9 +86,9 @@
   },
   "3_ui.py": {
     "full": {
-      "version": "v1.30",
-      "date": "2026-12-08 10:47",
-      "desc": "Убираем дробные доли HP из подсказки в 3_ui.py (v4.24) — режем строго вниз Math.floor (199.60 -> 199) для отображения, оставляя точное число в данных"
+      "version": "v1.31",
+      "date": "2026-12-08 11:46",
+      "desc": "Добавляем авто-подхват свежих оценок Steam (bootCachedRevs) при возврате с других вкладок на вкладку «Игры» в 3_ui.py (v4.25) 4/4"
     }
   },
   "0_upd_io.py": {
@@ -228,9 +228,9 @@
   },
   "bootstrap/project_report_generator.py": {
     "full": {
-      "version": "v1.1",
-      "date": "2026-12-08 11:22",
-      "desc": "Дорабатываем bootstrap/project_report_generator.py (v1.1): привязываем функции к конкретным блокам (BLOCK -> функции), добавляем контракты структур данных (database.json, steam_cache.json, JS globals) и чистим ложные сигнатуры 1/2"
+      "version": "v1.2",
+      "date": "2026-12-08 11:46",
+      "desc": "Обновляем bootstrap/project_report_generator.py (v1.2): читаем актуальное назначение модуля напрямую из шапки '# CODE:' самого .py-файла 2/4"
     }
   },
   ".gitignore": {
@@ -242,9 +242,9 @@
   },
   "98_github_prep.py": {
     "full": {
-      "version": "v1.0",
-      "date": "2026-12-08 11:29",
-      "desc": "Исключаем 000_Start_log/ из GitHub в .gitignore и 98_github_prep.py (v1.7), а также разрешаем новые доменные папки (bootstrap/ и kebab-case) при публикации 2/2"
+      "version": "v1.1",
+      "date": "2026-12-08 11:46",
+      "desc": "Обновляем 98_github_prep.py (v1.8): добавляем авто-очистку индекса Git от 000_Start_log/ и актуальную команду git commit 3/4"
     }
   },
   "96_sys_info.py": {
@@ -252,6 +252,13 @@
       "version": "v1.0",
       "date": "2026-12-08 11:43",
       "desc": "Обновляем 96_sys_info.py (v1.6): сворачиваем служебное дерево local_data/textData/ в одну строку и включаем новые доменные папки (bootstrap/) в раздел [МОДУЛИ] 4/5"
+    }
+  },
+  "4_clean.py": {
+    "full": {
+      "version": "v1.0",
+      "date": "2026-12-08 11:46",
+      "desc": "Исправляем путь к local_data/steam_cache.json и local_data/steam_rate.json в 4_clean.py (v1.5) 1/4"
     }
   }
 }
