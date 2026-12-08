@@ -1,6 +1,6 @@
-# BUILD: v2.5-fix-lies-of-p-qmarks-and-dup-prefix | DATE: 2026-12-08 19:50
+# BUILD: v2.6-cjk-latin-and-vr-only-logic | DATE: 2026-12-08 20:16
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_2_v25_protects_lies_of_p_strips_qmarks_and_dedups_prefix_u8) — Prevents stripping 'P' after 'of' (Lies of P), removes '????' encoding artifacts, and collapses duplicated leading tokens
+# CODE: (br_2_v26_handles_cjk_latin_and_separates_vr_only_from_vr_mod_u8) — Picks Latin title over CJK characters and treats 'VR Only' as standalone game while keeping '[VR]'/'VR Mod' linked to base game
 import re
 
 RE_PREFIX = re.compile(r'^(?:[»√*!?#TТ]\s*·\s*|[^A-Za-zА-Яа-яЁё0-9\[(]+)+')
@@ -9,6 +9,8 @@ RE_LEAD_TAGS = re.compile(r'^(?:\[[^\]]+\]\s*)+')
 RE_SEP = re.compile(r'\s*(?:\+|,(?!\d{3}\b))\s*')
 RE_TAIL_VER = re.compile(r'(?:\s+(?:v?\d+\.\d+(?:[\.\d\w-]*)?|build\s*\d+|gog|steam))+$', re.I)
 RE_TAIL_LET = re.compile(r'(?<!\bof)\s+[RCLPG]$', re.I)
+RE_CJK = re.compile(r'[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+')
+RE_VR_ONLY = re.compile(r'(?:\bvr\s*only\b|\bonly\s*vr\b|только\s*vr)', re.I)
 RE_ADDON_HEAD = re.compile(
     r'^(?:Все\s+)?(?:Русификатор(?:\s+(?:текста|звука|озвучки|текста\s+и\s+звука))?|'
     r'Озвучка(?:\s+от)?|Модификаци[яи]|Мод(?:ы|пак)?|Сборник(?:и)?\s+(?:модов|карт|чартов|песен|треков|кампаний|дополнений)|'
@@ -18,17 +20,27 @@ RE_ADDON_HEAD = re.compile(
 )
 RE_ADDON_TAIL = re.compile(r'\s+[-–—]\s+(?:Пакет|Русификатор|Озвучка|Перевод|Текст|Звук|Мод|Сборка|Версия|Адаптация|v?\d|от\s)\b', re.I)
 RE_TECH_TAG = re.compile(
-    r'^(?:RUS|ENG|MULTI|JPN|FRA|GER|SPA|ITA|P|L|DL|P2P|GOG|Steam|Origin|Uplay|Epic|EGS|'
+    r'^(?:RUS|ENG|MULTI|JPN|CHI|KOR|ZHS|ZHT|FRA|GER|SPA|ITA|P|L|DL|P2P|GOG|Steam|Origin|Uplay|Epic|EGS|'
     r'Portable|Repack|Demo|Alpha|Beta|Звук|Текст|Нейросеть|Озвучка|VR|All\s+In\s+One|Online\s+Ready|'
     r'Лицензия|Пиратка|Таблетка|Кряк|Crack|NoDVD|NoCD|Update|Patch|DLC|PS3|PS4|PS5|Switch|Xbox)\b',
     re.I
 )
 
+def _pick_prim(head):
+    pts = [p.strip() for p in head.split(' / ') if p.strip()]
+    if not pts: return head.strip()
+    if len(pts) > 1 and RE_CJK.search(pts[0]):
+        lat = next((p for p in pts[1:] if not RE_CJK.search(p) and re.search(r'[A-Za-z]{3,}', p)), '')
+        if lat: return lat
+    return pts[0]
+
 def clean_b(s):
-    s = RE_ED.sub('', s.split(' / ')[0])
+    s = RE_ED.sub('', _pick_prim(s))
+    if RE_CJK.search(s) and re.search(r'[A-Za-z]{3,}', s):
+        s = RE_CJK.sub(' ', s)
     s = re.sub(r'\?{2,}', ' ', s)
     s = re.sub(r'\(\d{1,2}\)', ' ', s).strip()
-    s = re.sub(r'[()\[\]]+', ' ', s)
+    s = re.sub(r'[()\[\]~～]+', ' ', s)
     s = re.sub(r'\s*[-—:]+\s*', ' ', s).strip(' -—:,+')
     s = RE_TAIL_VER.sub('', s).strip(' -—:,+')
     s = RE_TAIL_LET.sub('', s).strip(' -—:,+')
@@ -59,7 +71,8 @@ def _pick_bracket_games(txt):
 
 def _extract_addon_game(clean):
     no_lead = RE_LEAD_TAGS.sub('', clean).strip()
-    has_vr = bool(re.search(r'(?:\bVR\b|\[VR\]|\(VR\))', no_lead, re.I))
+    is_vr_only = bool(RE_VR_ONLY.search(no_lead))
+    has_vr = (not is_vr_only) and bool(re.search(r'(?:\bVR\b|\[VR\]|\(VR\))', no_lead, re.I))
     is_addon = bool(RE_ADDON_HEAD.match(no_lead)) or bool(re.search(r'\b(?:мод|моды|модификация|русификатор|сборка\s+модов|патч|руководство|дополнение|треков\s+для|карт\s+с|компаний\s+для|кампаний\s+для)\b', no_lead, re.I))
     if not is_addon and not has_vr: return []
     b_games = _pick_bracket_games(no_lead)
@@ -91,7 +104,7 @@ def extract_branches(raw):
     if is_anth:
         head = RE_LEAD_TAGS.sub('', clean).strip()
         head = re.split(r'\s*(?:\(|\[P\]|\[L\]|\[RUS|\[ENG|\(\d{4})', head, maxsplit=1)[0].strip()
-        prim = head.split(' / ')[0].strip()
+        prim = _pick_prim(head)
         if ':' in prim:
             fran = get_franchise(prim)
             if len(fran) >= 3: return [f"Антология: {fran}"], False
@@ -102,7 +115,7 @@ def extract_branches(raw):
     is_pack = bool(re.search(r'\[(?:Сборник|Trilogy|Collection)\]', clean, re.I))
     head = RE_LEAD_TAGS.sub('', clean).strip()
     head = re.split(r'\s*(?:\[P\]|\[L\]|\[RUS|\[ENG|\(\d{4})', head, maxsplit=1)[0].strip()
-    prim = head.split(' / ')[0].strip()
+    prim = _pick_prim(head)
     base = clean_b(prim) or prim
     if not is_pack and not re.search(r'(?:\d\s*(?:\+|,(?!\d{3}\b))\s*\d|\+\s*[A-ZА-ЯЁ0-9])', prim):
         return [base], False
