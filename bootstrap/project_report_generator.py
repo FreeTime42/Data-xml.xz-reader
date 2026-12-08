@@ -1,6 +1,6 @@
-# BUILD: v1.5-clean-regex-anchors | DATE: 2026-12-08 12:03
+# BUILD: v1.6-clean-code-header-text | DATE: 2026-12-08 15:36
 # ENCODING: UTF-8 (no BOM)
-# CODE: (bootstrap_project_report_generator_v15_fixes_regex_end_anchor_u8) — Removes backslash before '\$' in regex patterns so _live_role and JS function scanners match properly
+# CODE: (bootstrap_project_report_generator_v16_clean_header_u8) — Generates 3-tier blackbox reports (basic, medium, large) into 000_Start_log/
 import datetime, glob, json, os, re
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -35,8 +35,9 @@ def _parse_blocks_and_sigs(txt):
     return blk_map, out_txt, _sigs_in_chunk(out_txt)
 
 def _live_role(txt, fallback=''):
+    if fallback: return fallback
     m_code = re.search(r'(?m)^#\s*CODE:\s*(?:[^\n—]+—\s*)?(.+)\$', txt[:600])
-    return m_code.group(1).strip() if m_code else fallback
+    return m_code.group(1).strip() if m_code else ''
 
 def _recent_files(lim=5):
     vf = os.path.join(BASE, '00_block_versions.json')
@@ -113,7 +114,7 @@ def _header_sections(level='basic'):
     ])
     return [s1, "## 2. Последние 10 изменений\n" + ("\n".join(hist) if hist else "- нет")]
 
-def generate_start_reports(ver_tag="v1.5", level="basic", focus=None):
+def generate_start_reports(ver_tag="v1.6", level="basic", focus=None):
     os.makedirs(LOG_DIR, exist_ok=True)
     for old in glob.glob(os.path.join(LOG_DIR, '*')):
         if os.path.isfile(old): os.remove(old)

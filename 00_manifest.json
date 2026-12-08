@@ -1,13 +1,13 @@
 {
-  "version": "4.4",
+  "version": "4.5",
   "files": {
     "000_Start_Gemini.py": {
-      "role": "Updates the verbatim # [КУСОК #1] call in 000_Start_Gemini.py to v1.5",
+      "role": "Холодный старт ИИ-ассистента, правила среды и 3-уровневый протокол чёрного ящика",
       "blocks": [],
       "functions": []
     },
     "000_help.py": {
-      "role": "Protected standalone recovery script: checks all .py files, restores 1_console.py if broken, clears stale server locks, and copies diagnostics",
+      "role": "Автономный аварийный спасатель: проверка синтаксиса, сброс блокировок и восстановление 1_console.py",
       "blocks": [
         "helpers",
         "menu"
@@ -17,7 +17,7 @@
       ]
     },
     "0_chk_js.py": {
-      "role": "Blocks JS functions >150 lines, warns on >75 lines or >5 curly nesting levels, and checks bracket/quote balance",
+      "role": "Валидатор JS: проверка длины функций (<=150 стр.), вложенности (<=5) и баланса скобок/кавычек",
       "blocks": [],
       "functions": [
         "_scan_js",
@@ -25,7 +25,7 @@
       ]
     },
     "0_chk_meta.py": {
-      "role": "Allows 000_Start_log alongside local_data in check_naming while enforcing kebab-case for new feature directories",
+      "role": "Валидатор метаданных, лимитов размера, стандарта имён (snake_case/kebab-case) и сохранности функций",
       "blocks": [],
       "functions": [
         "check_naming",
@@ -36,14 +36,14 @@
       ]
     },
     "0_chk_py.py": {
-      "role": "External validator module checking Python syntax before disk write",
+      "role": "Валидатор синтаксиса Python через compile() перед записью на диск",
       "blocks": [],
       "functions": [
         "check_code"
       ]
     },
     "0_map.py": {
-      "role": "Scans JS functions strictly inside JS = \"\"\"...\"\"\" blocks so prose examples like function name(...) never pollute 00_manifest.json",
+      "role": "Навигатор проекта и генератор живого манифеста 00_manifest.json (модули, блоки, функции)",
       "blocks": [],
       "functions": [
         "_iter_py_files",
@@ -53,7 +53,7 @@
       ]
     },
     "0_upd_io.py": {
-      "role": "Passes GetConsoleWindow() to Win32 OpenClipboard and flushes getwch buffer cleanly on paste",
+      "role": "Работа с буфером обмена Win32 (GetConsoleWindow) и журналом обновлений last_update.json",
       "blocks": [],
       "functions": [
         "save_st",
@@ -63,7 +63,7 @@
       ]
     },
     "0_update.py": {
-      "role": "Preserves relative directory paths in # TARGET: (e.g. steam-core/review_cache.py) so new feature modules can be created inside kebab-case folders",
+      "role": "Модульный обновлятор кода из буфера обмена (Ctrl+V) с валидаторами и авто-запуском 42_analyzer.py",
       "blocks": [],
       "functions": [
         "step_msg",
@@ -73,7 +73,7 @@
       ]
     },
     "1_console.py": {
-      "role": "Restores seamless os.execv process replacement and clears screen before menu",
+      "role": "Главная консоль управления: меню команд, статус баз, управление сервером и авто-вставка Ctrl+V",
       "blocks": [
         "helpers",
         "menu"
@@ -86,13 +86,12 @@
         "db_status_line",
         "stop_server",
         "run_py",
-        "run_py",
         "pause",
         "read_cmd"
       ]
     },
     "2_branches.py": {
-      "role": "Prevents splitting [Антология] / Anthology releases by parentheses or commas so each anthology stays in one consolidated branch",
+      "role": "Нормализация названий раздач, выделение базовых игр, франшиз и объединение антологий в ветки",
       "blocks": [],
       "functions": [
         "clean_b",
@@ -103,7 +102,7 @@
       ]
     },
     "2_grab.py": {
-      "role": "Modular skeleton + clip/worker blocks (<3.5KB each) with tab-splitting for breadcrumbs",
+      "role": "Полуавтоматический сборщик страниц форума из буфера обмена с разбивкой по разделам",
       "blocks": [
         "clip",
         "worker"
@@ -118,7 +117,7 @@
       ]
     },
     "2_grab_diff.py": {
-      "role": "Tracks folder_cat per (full_title, size) so topics moved out of Novinki update their forum category instead of being skipped as duplicates",
+      "role": "Отслеживание перемещений раздач между разделами форума (из Новинок в целевые ветки)",
       "blocks": [],
       "functions": [
         "load_state",
@@ -126,7 +125,7 @@
       ]
     },
     "2_test_parse.py": {
-      "role": "Modular parser/builder blocks (<5KB), allows 2-char titles, uses with-open",
+      "role": "Парсер сохранённых страниц textData в структурированную базу database.json",
       "blocks": [
         "parser",
         "builder"
@@ -140,7 +139,7 @@
       ]
     },
     "3_bridge.py": {
-      "role": "Fixes os.path.getmtime typo and splits file into named blocks",
+      "role": "Мост данных сервера: поиск по SQLite/XML, обогащение карточек, генерация Magnet и слайдов",
       "blocks": [
         "helpers",
         "enrich",
@@ -175,7 +174,7 @@
       ]
     },
     "3_marks.py": {
-      "role": "Stores original tag names in local_data/saves/*.json and falls back to colored stubs only for unnamed or missing tags",
+      "role": "Хранение и управление пользовательскими тегами, скрытыми группами и пресетами local_data/saves/",
       "blocks": [],
       "functions": [
         "_safe_name",
@@ -189,7 +188,7 @@
       ]
     },
     "3_slots.py": {
-      "role": "Core JS registry for mounting configurable widgets into fixed tab containers and nesting widgets",
+      "role": "Реестр и движок монтирования вложенных виджетов в слоты тестовых вкладок",
       "blocks": [
         "core"
       ],
@@ -202,7 +201,7 @@
       ]
     },
     "3_srv_exit.py": {
-      "role": "Closes server 0.5s after tab unload beacon (POST /api/bye) or double Space/Enter, never killing server when browser freezes background tab",
+      "role": "Безопасное авто-завершение HTTP-сервера при закрытии вкладки браузера (/api/bye)",
       "blocks": [],
       "functions": [
         "touch_ping",
@@ -212,7 +211,7 @@
       ]
     },
     "3_steam.py": {
-      "role": "Restores cache block and api block markers in 3_steam.py",
+      "role": "Ядро Steam Store API: кэш steam_cache.json, лимитер запросов (200 HP) и карточки игр",
       "blocks": [
         "cache",
         "api"
@@ -237,7 +236,7 @@
       ]
     },
     "3_steam_dict.py": {
-      "role": "Calls quick_rev with mode='vis' whenever rem >= 191 so it is never blocked by the old 195 HP idle cap while strictly respecting the 190 HP floor",
+      "role": "Фоновый воркер Steam Store, нормализация названий и парсинг обзоров/жанров",
       "blocks": [],
       "functions": [
         "strip_ed",
@@ -253,7 +252,7 @@
       ]
     },
     "3_steam_idle.py": {
-      "role": "Adds Director's Cut, Special, Definitive Edition, Pack, Deluxe to JS _ED_JS so frontend cache keys match Python norm_q",
+      "role": "Клиентский контроллер очереди Steam, индикатор запаса запросов (HP) и синхронизация кэша",
       "blocks": [],
       "functions": [
         "isGameCat",
@@ -271,7 +270,7 @@
       ]
     },
     "3_steam_pop.py": {
-      "role": "Splits dual Steam popup (Block 2 left + Block 1 right) into core, left, and right blocks (<4.5KB total)",
+      "role": "Двухпанельное всплывающее окно карточки Steam (обзоры, цена, скриншоты, выбор AppID)",
       "blocks": [
         "core",
         "left",
@@ -299,14 +298,14 @@
       ]
     },
     "3_ui.py": {
-      "role": "Calls bootCachedRevs() when switching back to tab 3 (Игры) so background-scanned ratings appear immediately",
+      "role": "Главный сборщик HTML/JS веб-оболочки на 5 вкладок и переключение режимов",
       "blocks": [],
       "functions": [
         "_ld"
       ]
     },
     "3_ui_css.py": {
-      "role": "Uses # === BLOCK: markers in 3_ui_css.py so 0_chk_meta.py recognizes all 4 CSS sections",
+      "role": "Стили веб-оболочки (базовая разметка, вкладки, виртуализированная таблица, дерево XML)",
       "blocks": [
         "base",
         "tabs",
@@ -316,7 +315,7 @@
       "functions": []
     },
     "3_ui_js.py": {
-      "role": "Splits col_res from helpers so every block is <4.3KB and adds copy buttons to tab 1",
+      "role": "Общая клиентская логика: ресайз колонок, фильтрация веток, API выбора категорий XML",
       "blocks": [
         "helpers",
         "col_res",
@@ -329,7 +328,7 @@
       ]
     },
     "3_ui_tab1.py": {
-      "role": "Empty garage v1 (Тест 1) ready for experiments",
+      "role": "Вкладка 2 (Тест 1): изолированный слот для экспериментов и новых виджетов",
       "blocks": [
         "html",
         "main"
@@ -337,12 +336,12 @@
       "functions": []
     },
     "3_ui_tab2.py": {
-      "role": "Restores clean База XML / Настройки layout without column width controls",
+      "role": "Вкладка 5 (База XML / Настройки): управление индексацией XML-дампов и пересборкой баз",
       "blocks": [],
       "functions": []
     },
     "3_ui_tab3.py": {
-      "role": "Splits tag_dlg (<2KB) and save_dlg (<2.3KB) into independent blocks",
+      "role": "Вкладка 1 (Игры): главная таблица веток, сортировка, теги 3x2, статусы Steam и экспорт списков",
       "blocks": [
         "html",
         "tags",
@@ -392,7 +391,7 @@
       ]
     },
     "3_ui_tab4.py": {
-      "role": "Removes percentage progress bar and DB elapsed time badge from Поиск category tree header",
+      "role": "Вкладка 4 (Поиск): дерево категорий и полнотекстовый поиск по модульным базам SQLite",
       "blocks": [
         "html",
         "main"
@@ -412,7 +411,7 @@
       ]
     },
     "3_ui_tab5.py": {
-      "role": "Updates placeholder text inside #v5 to Тест 2",
+      "role": "Вкладка 3 (Тест 2): второй изолированный слот для проверки модулей",
       "blocks": [
         "html",
         "main"
@@ -420,7 +419,7 @@
       "functions": []
     },
     "3_viewer.py": {
-      "role": "Restores background watch_double_key thread in 3_viewer.py so server saves cache and exits 0.5s after browser tab closes",
+      "role": "Локальный HTTP-сервер веб-оболочки и маршрутизатор /api/* запросов",
       "blocks": [
         "diag",
         "routes"
@@ -432,7 +431,7 @@
       ]
     },
     "3_xml_mgr.py": {
-      "role": "Returns 'ok' (green) when Info .xml.xz exists and 'part' (blue) when modular .db exists, plus separate counts in get_status",
+      "role": "Менеджер фоновой индексации архивов *.xml.xz в SQLite и справочники Info",
       "blocks": [],
       "functions": [
         "cfn",
@@ -449,7 +448,7 @@
       ]
     },
     "3_xml_split.py": {
-      "role": "Splits forum column by ' - ' so modular .db paths in archives/ match 3_bridge.py category tree",
+      "role": "Потоковая нарезка XML-дампов по категориям форума в модульные базы SQLite (.db)",
       "blocks": [],
       "functions": [
         "cfn",
@@ -460,7 +459,7 @@
       ]
     },
     "3_xml_work.py": {
-      "role": "Uses preset=0, 256KB per-file write buffers, and periodic gc.collect so extracting 500k+ records never hangs or spikes RAM",
+      "role": "Быстрая потоковая упаковка справочников Info (.xml.xz) с контролем памяти",
       "blocks": [],
       "functions": [
         "cfn",
@@ -470,22 +469,22 @@
       ]
     },
     "42_analyzer.py": {
-      "role": "Updates 00_manifest.json, verifies .gitignore excludes local_data and 000_Start_log, checks Python syntax, and prints git status",
+      "role": "Исполнитель одноразовых диагностических и сервисных скриптов через 0_update.py",
       "blocks": [],
       "functions": []
     },
     "4_clean.py": {
-      "role": "Points cleanup targets to local_data/steam_cache.json and steam_rate.json while preserving saves and user_marks.json",
+      "role": "Очистка кэша, временных отчётов и баз с защитой пользовательских меток и сохранений",
       "blocks": [],
       "functions": []
     },
     "5_stats.py": {
-      "role": "Wraps database.json read in with-open/try-except and shows clear messages when folders are empty",
+      "role": "Консольная сводка статистики по database.json и собранным разделам textData",
       "blocks": [],
       "functions": []
     },
     "96_sys_info.py": {
-      "role": "Summarizes local_data/textData/ in one line without expanding 30+ genre subfolders and includes kebab-case feature modules in [МОДУЛИ]",
+      "role": "Генератор компактного технического отчёта о состоянии модулей и баз проекта",
       "blocks": [],
       "functions": [
         "safe_sz",
@@ -496,7 +495,7 @@
       ]
     },
     "97_health_check.py": {
-      "role": "Implements Level 1 dead-code scan, Level 2 0_map.py --check integrity verification, Level 3 broken imports/onclick check, and Anti-Lie red flag alert",
+      "role": "Трёхуровневый аудит целостности проекта: мёртвый код, манифест и связи HTML/JS/Python",
       "blocks": [],
       "functions": [
         "_count_funcs",
@@ -507,19 +506,19 @@
       ]
     },
     "98_github_prep.py": {
-      "role": "Automatically untracks 000_Start_log/ from Git index and prints up-to-date release commit command",
+      "role": "Подготовка репозитория к публикации на GitHub: обновление манифеста, .gitignore и очистка корня",
       "blocks": [],
       "functions": []
     },
     "99_help.py": {
-      "role": "Updates 99_help.py console guide for 4 tabs, Steam integration, modal Info, and column sorting",
+      "role": "Консольная справка по горячим клавишам и возможностям программы",
       "blocks": [],
       "functions": [
         "show_help"
       ]
     },
     "bootstrap/project_report_generator.py": {
-      "role": "Removes backslash before '\\$' in regex patterns so _live_role and JS function scanners match properly",
+      "role": "Генератор 3-уровневых отчётов чёрного ящика (basic/medium/large) в папку 000_Start_log/",
       "blocks": [],
       "functions": [
         "_sigs_in_chunk",

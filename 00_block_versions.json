@@ -1,9 +1,9 @@
 {
   "000_Start_Gemini.py": {
     "full": {
-      "version": "v1.6",
-      "date": "2026-12-08 12:03",
-      "desc": "Обновляем версию генератора на v1.5 в шаблоне # [КУСОК #1] внутри 000_Start_Gemini.py (v6.2) 2/2"
+      "version": "v1.7",
+      "date": "2026-12-08 15:46",
+      "desc": "Фиксируем финальную версию 000_Start_Gemini.py (v6.3) с жёстким порядком заголовков (# STEP -> # TARGET -> # BUILD) и вызовом генератора v1.6"
     }
   },
   "3_ui_tab3.py": {
@@ -228,9 +228,9 @@
   },
   "bootstrap/project_report_generator.py": {
     "full": {
-      "version": "v1.5",
-      "date": "2026-12-08 12:03",
-      "desc": "Убираем лишний обратный слэш перед '\\$' в регулярках _live_role, _sigs_in_chunk и _calls_and_apis в bootstrap/project_report_generator.py (v1.5) 1/2"
+      "version": "v1.6",
+      "date": "2026-12-08 15:34",
+      "desc": "Убираем спецсимвол доллара из шапки # CODE: в bootstrap/project_report_generator.py (v1.6) и закрепляем 000_Start_Gemini.py (v6.3)"
     }
   },
   ".gitignore": {
