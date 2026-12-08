@@ -1,6 +1,6 @@
-# BUILD: v4.26-include-3-preview-module | DATE: 2026-12-08 22:18
+# BUILD: v4.28-mount-3-stats-pill | DATE: 2026-12-08 22:55
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_3_v426_loads_and_embeds_3_preview_js_u8) — Loads 3_preview.py and embeds its JS script in HTML template
+# CODE: (ui_3_v428_mounts_3_stats_pill_and_removes_old_db_pill_u8) — Loads 3_stats_pill.py and removes legacy _mountDbPill() from _syncStmBox()
 
 import os
 from importlib.util import spec_from_file_location, module_from_spec
@@ -11,7 +11,7 @@ def _ld(fn):
     m = module_from_spec(sp); sp.loader.exec_module(m); return m
 
 css3, js3, slots3 = _ld("3_ui_css.py"), _ld("3_ui_js.py"), _ld("3_slots.py")
-spop, sidle, prv3 = _ld("3_steam_pop.py"), _ld("3_steam_idle.py"), _ld("3_preview.py")
+spop, sidle, prv3, stats3 = _ld("3_steam_pop.py"), _ld("3_steam_idle.py"), _ld("3_preview.py"), _ld("3_stats_pill.py")
 t1, t2, t3, t4, t5 = _ld("3_ui_tab1.py"), _ld("3_ui_tab2.py"), _ld("3_ui_tab3.py"), _ld("3_ui_tab4.py"), _ld("3_ui_tab5.py")
 
 HTML = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Анализатор раздач</title>
@@ -40,6 +40,7 @@ HTML = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>А�
 <script>{spop.JS}</script>
 <script>{sidle.JS}</script>
 <script>{prv3.JS}</script>
+<script>{stats3.JS}</script>
 <script>{t3.JS}</script>
 <script>{t5.JS}</script>
 <script>{t4.JS}</script>
@@ -47,8 +48,7 @@ HTML = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>А�
 const _sw0=sw,TN={{3:'1: Игры',1:'2: Тест 1',5:'3: Тест 2',4:'4: Поиск',2:'5: База XML / Настройки'}};
 sw=function(n){{const t0=performance.now();_sw0(n);const stw=document.getElementById('stmTopWrap');if(stw)stw.style.display=(n===3?'flex':'none');if(n===3&&typeof bootCachedRevs==='function'&&typeof REV_BOOT!=='undefined'&&REV_BOOT)bootCachedRevs();requestAnimationFrame(()=>fetch('/api/perf',{{method:'POST',body:JSON.stringify({{tab:TN[n]||n,ms:Math.round(performance.now()-t0)}})}}));}};
 function _bindHpTip(id){{const e=document.getElementById(id);if(!e||e.dataset.hpTip)return;e.dataset.hpTip='1';e.style.cursor='help';e.onmouseenter=function(){{const u=(typeof STM_USED!=='undefined'?STM_USED:0),cur=Math.floor(Math.max(15,200-u));showStmTip(e,'<b style="color:#68d391">Запас запросов к Steam ('+cur+' / 200)</b><br>Пороги работы <b>15 / 80 / 190</b>:<br>• <b>190–200:</b> работает глубокий фон и предзагрузка.<br>• <b>80–190:</b> грузятся только видимые на экране игры.<br>• <b>15–80:</b> авто-очередь на паузе, резерв только для ваших кликов.<br>• <b>Восстановление:</b> +0.62/с');const tip=document.getElementById('stm_hover_tip');if(tip){{tip.style.setProperty('max-width','none','important');tip.style.whiteSpace='nowrap';const r=e.getBoundingClientRect(),w=tip.offsetWidth||480;tip.style.left=Math.max(8,Math.min(window.innerWidth-w-8,r.left+(r.width-w)/2))+'px';}}}};e.onmouseleave=function(){{const tip=document.getElementById('stm_hover_tip');if(tip){{tip.style.setProperty('max-width','340px','important');tip.style.whiteSpace='';}}hideStmTip();}};}}
-function _mountDbPill(){{const hp=document.getElementById('stm_tbl_hp');if(!hp)return;let b=document.getElementById('stm_db_cnt');if(!b){{b=document.createElement('button');b.id='stm_db_cnt';b.className='btn';b.style.cssText='margin-left:auto;margin-right:6px;padding:2px 8px;font-size:11px;background:#142234;color:#90cdf4;border:1px solid #2a475e;border-radius:6px;font-weight:600;white-space:nowrap';b.onclick=()=>{{if(typeof togStmOnly3==='function')togStmOnly3('blu');}};b.onmouseenter=()=>{{const rec=(typeof REV_M!=='undefined'?[...REV_M.entries()].filter(([,v])=>v&&v.ok).slice(-6).reverse():[]);const rows=rec.map(([k,v])=>'• <b style="color:#e2e8f0">'+k+'</b>'+(v.all?' <span style="color:#68d391">('+v.all.pct+'%)</span>':'')).join('<br>');showStmTip(b,'<b style="color:#63b3ed">Найдено в Steam: '+(typeof STM_CACHE!=='undefined'?STM_CACHE:0)+' игр</b><br><span style="color:#8b95a5;font-size:11px">Нажмите, чтобы показать все найденные</span>'+(rows?'<div style="margin-top:5px;padding-top:4px;border-top:1px solid #2d3748">'+rows+'</div>':''));}};b.onmouseleave=hideStmTip;hp.before(b);}}const c=(typeof STM_CACHE!=='undefined'?STM_CACHE:0);if(b.dataset.c!==String(c)){{b.dataset.c=String(c);b.textContent='В базе: '+c+' игр.';}}}}
-function _syncStmBox(){{const ub=document.getElementById('stm_upd_box'),tt=document.getElementById('stmTopTools');if(ub&&tt&&ub.parentElement!==tt)tt.appendChild(ub);_bindHpTip('stmLoad');_bindHpTip('stm_tbl_hp');_mountDbPill();}}
+function _syncStmBox(){{const ub=document.getElementById('stm_upd_box'),tt=document.getElementById('stmTopTools');if(ub&&tt&&ub.parentElement!==tt)tt.appendChild(ub);_bindHpTip('stmLoad');_bindHpTip('stm_tbl_hp');}}
 setInterval(_syncStmBox,250);
 setInterval(()=>{{if(typeof STM_USED!=='undefined'&&STM_USED>0){{STM_USED=Math.round(Math.max(0,STM_USED-0.308)*100)/100;if(typeof updStmGauge==='function')updStmGauge();}}}},500);
 let _BG_POOL3=null;
