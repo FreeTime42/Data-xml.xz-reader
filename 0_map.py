@@ -1,36 +1,38 @@
-# BUILD: v4.1-rename-tab5-to-xml-settings | DATE: 2026-12-07 22:08
+# BUILD: v4.2-feature-dirs-manifest-and-naming-std | DATE: 2026-12-08 11:44
 # ENCODING: UTF-8 (no BOM)
-# CODE: (map_0_v41_updates_tab5_title_to_baza_xml_settings_u8) — Updates 0_map.py documentation for 5th tab База XML / Настройки
+# CODE: (map_0_v42_scans_feature_subfolders_and_documents_naming_std_u8) — Scans both root .py files and kebab-case feature subdirectories when building 00_manifest.json and documents the AI-Optimized Naming Convention
 import ast, glob, json, os, re, sys
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 
 PROJECT_MAP = (
-    "=== ГЛАВНЫЙ НАВИГАТОР ПРОЕКТА (0_map.py — АКТУАЛЬНАЯ ВЕРСИЯ v4.1) ===\n\n"
-    "[1. ЖЕЛЕЗНЫЕ ПРАВИЛА ПОВЕДЕНИЯ И РАЗРАБОТКИ]\n"
-    "- ПРАВИЛО ЧЕСТНОЙ ДИАГНОСТИКИ (ОБЯЗАТЕЛЬНО): Никогда не обманывать пользователя, не придумывать оправданий и называть реальную причину сбоя. Строго запрещено сваливать вину на исправно работающие функции, модули или системные инструменты.\n"
-    "- ПРАВИЛО СОХРАНЕНИЯ ФУНКЦИЙ: При обновлении файла или блока сохранять ВСЕ существующие функции и маршруты (`0_chk_meta.py` блокирует запись при потере `def`/`function` и даже при пометке `UNUSED`, если функция вызывается снаружи). Неиспользуемые функции помечать `# UNUSED: имя` / `// UNUSED: имя`.\n"
-    "- ЕДИНЫЙ СТИЛЬ JS-ФУНКЦИЙ: Для объявления JS-функций верхнего уровня использовать только `function name(...)` (для однострочных хелперов допустим `const name = ... =>`). Не использовать `const name = function(...)` и `obj.method = function(...)`.\n"
-    "- ПРАВИЛО ПЕРЕКРЁСТНЫХ СВЯЗЕЙ (CROSS-BLOCK DEPENDENCIES): Перед правкой блока проверять в `00_manifest.json`, какие функции вызываются из соседних блоков, и указывать их в `// EXPORTS: fn1, fn2`. Разделять вёрстку и логику на независимые блоки.\n"
-    "- ПРАВИЛО ДРОБЛЕНИЯ JS: JS-функция не должна превышать **150 строк** (`0_chk_js.py` блокирует >150 строк, предупреждает на >75 строк или при глубине `{` > 5). Крупные функции дробить на подфункции по 30–50 строк.\n"
-    "- ПРАВИЛО РЕЖИМОВ: Если в функции есть параметр `mode`, перед функцией обязательно перечислить все допустимые значения: `# MODES: 'db', 'arc', 'info'`.\n"
-    "- ПРАВИЛО АТОМАРНОЙ ЗАПИСИ: На Windows запись критичных JSON/DB файлов выполнять через `tmp` + `os.replace(tmp, final)` с ретраем от `PermissionError` (`WinError 5`).\n"
-    "- ВИДИМОСТЬ ОШИБОК И КОНТРАКТЫ: Запрещён глухой `except Exception: pass` — в критичной логике писать `print(f\"[ERR] fn: {e}\")`, в некритичной — `print(f\"[DEBUG] fn: {e}\")`. Исключение допускается только для обработчиков завершения/сокетов (`stop_server`, `graceful_stop`, `_send`, `clean_tmp`).\n"
-    "- ПРАВИЛО ПЕРЕЗАПУСКА СЕРВЕРА (БЕЗ ВРЕДНОГО F5): Веб-сервер (`3_viewer.py`) кэширует `.py`-модули в памяти — простой `F5` в браузере НЕ подхватывает правки! После любого изменения `.py`-файла в `# NEXT:` всегда писать: `[ЗАПУСТИТЬ] Сервер [2]`.\n"
-    "- ПРОТОКОЛ СИНХРОНИЗАЦИИ И 4 СОСТОЯНИЙ (`0_update.py`): В самом низу консоли выводится код синхронизации `#NN-CRC` и одно из 4 состояний: `[Успех]` (зелёный), `[Обновление] 1/3` (оранжевый — часть серии или диагностический срез), `[Проверить]` (жёлтый — перезапуск сервера `[2]` / проверка), `[Ошибка]` (красный — сбой). При `[Обновление]` и `[Ошибка]` код синхронизации дописывается в самый конец отчёта в буфере обмена; при `[Успех]` и `[Проверить]` в буфер кладётся сам код `#NN-CRC [Статус]` для быстрой синхронизации в чате.\n"
-    "- Как править код: Всегда выдавать патчи с заголовком TARGET (или TARGET | BLOCK) с меткой `# [КУСОК #NN]`, `# STEP:` (с дробью `1/3`, `2/3` для серий) и `# NEXT:` для вставки через Ctrl+V в консоль (`1_console.py` -> `0_update.py`). Мягкий лимит блока = **15.00 КБ**, жёсткий = **16.50 КБ**. Файл `000_help.py` защищён от перезаписи.\n\n"
-    "[2. ПРОТОКОЛ КАСКАДНОЙ ДИАГНОСТИКИ (CASCADING DEBUGGING — 4 ШАГА)]\n"
-    "Когда пользователь присылает ошибку, НЕ просить весь файл целиком. Действовать по каскаду:\n"
-    "- ШАГ 1 — ЧЁРНЫЙ ЯЩИК (`00_block_versions.json`): запросить историю версий блоков (`python 42_analyzer.py --report <имя_файла>`).\n"
-    "- ШАГ 2 — МИНИМАЛЬНЫЙ БЛОК (10–15 КБ): запросить ТОЛЬКО проблемный блок (`python 42_analyzer.py --show-block <имя_файла> <имя_блока>`).\n"
-    "- ШАГ 3 — СВЯЗИ: если вызывается функция из соседнего блока (см. `00_manifest.json`), запросить только этот соседний блок.\n"
-    "- ШАГ 4 — ГЛУБЖЕ: запросить точечный диапазон строк (`python 42_analyzer.py --show-lines <имя_файла> <от> <до>`), и только в крайнем случае — весь файл.\n\n"
-    "[3. АРХИТЕКТУРА ВКЛАДОК, ВИДЖЕТОВ И STEAM]\n"
-    "- Живой манифест и журнал версий: `00_manifest.json` содержит реестр всех `.py` модулей, их ролей, блоков и Python/JS функций; `00_block_versions.json` хранит историю версий рабочих блоков (временные прогоны `42_analyzer.py` изолируются в `local_data/_last_42.py`).\n"
-    "- Архитектура вкладок и виджетов (`3_slots.py`): 5 вкладок (`1: Игры` `#v3`, `2: Тест 1` `#v1`, `3: Тест 2` `#v5`, `4: Поиск` `#v4`, `5: База XML / Настройки` `#v2`), куда через `registerWidget` / `mountWidget` / `mountNested` можно подключать любые модули и виджеты с нужной конфигурацией.\n"
-    "- Вкладка «База XML / Настройки» (`3_ui_tab2.py` + `3_xml_mgr.py` + `3_xml_work.py`): индексация `.xml.xz` в SQLite, массовое извлечение `Info` (`preset=0`, буфер 256 КБ) и системные настройки.\n"
-    "- Интеграция со Steam (`3_steam.py` + `3_steam_dict.py` + `3_steam_pop.py` + `3_steam_idle.py`): отзывы `IStoreBrowseService`, русские метки `GetTagList`, перевод описаний `_tr_ru`, статус «Скоро в Steam», шкала `❤ Steam` и кнопки `Обн.: Синие | Красные | Зелёные`."
+    "=== ГЛАВНЫЙ НАВИГАТОР ПРОЕКТА (0_map.py — v4.2) ===\n\n"
+    "[1. ЖЕЛЕЗНЫЕ ПРАВИЛА РАЗРАБОТКИ]\n"
+    "- ЧЕСТНАЯ ДИАГНОСТИКА: Никогда не придумывать оправданий и называть реальную причину сбоя.\n"
+    "- СТАНДАРТ ИМЁН (AI-Optimized Naming Convention): новый код -> snake_case без сокращений (data_processor.py), папки и .md -> kebab-case, отчёты -> ГГГГ-ММ-ДД_категория_суть.md. Существующие 0_..99_ — легаси-ядро.\n"
+    "- СОХРАНЕНИЕ ФУНКЦИЙ: При правке сохранять ВСЕ существующие def/function (неиспользуемые помечать # UNUSED: имя).\n"
+    "- ЕДИНЫЙ СТИЛЬ JS: Объявлять функции верхнего уровня только через function name(...) (не более 150 строк, вложенность <= 5).\n"
+    "- АТОМАРНАЯ ЗАПИСЬ: Критичные JSON/DB писать через .tmp + os.replace(tmp, final).\n"
+    "- ВИДИМОСТЬ ОШИБОК: Запрещён глухой except Exception: pass — писать print(f'[ERR] fn: {e}') или [DEBUG].\n"
+    "- ПЕРЕЗАПУСК СЕРВЕРА: После любой правки .py в # NEXT: писать [ЗАПУСТИТЬ] Сервер [2] (не F5).\n"
+    "- ЛИМИТ БУФЕРА: Один # [КУСОК #NN] строго <= 5.5 КБ (жёсткий потолок 0_update.py = 16.5 КБ).\n\n"
+    "[2. ХОЛОДНЫЙ СТАРТ И КАСКАДНАЯ ДИАГНОСТИКА]\n"
+    "- Старт нового чата: 000_Start_Gemini.py -> 1_console.py -> bootstrap/project_report_generator.py -> тома по 8-10 КБ в 000_Start_log/.\n"
+    "- Каскадная диагностика: 1) 00_block_versions.json (--report) -> 2) --show-block -> 3) связи в 00_manifest.json -> 4) --show-lines через 42_analyzer.py.\n\n"
+    "[3. КАРТА ВКЛАДОК И СЕРВЕРА]\n"
+    "- Вкладки (3_ui.py): 1: Игры (3_ui_tab3.py), 2: Тест 1 (3_ui_tab1.py), 3: Тест 2 (3_ui_tab5.py), 4: Поиск (3_ui_tab4.py), 5: База XML / Настройки (3_ui_tab2.py).\n"
+    "- Сервер: 3_viewer.py + 3_bridge.py; Steam: 3_steam.py + 3_steam_dict.py + 3_steam_idle.py + 3_steam_pop.py.\n"
 )
+
+def _iter_py_files():
+    out = sorted(glob.glob(os.path.join(glob.escape(BASE), '*.py')))
+    for root, dirs, files in os.walk(BASE):
+        dirs[:] = [d for d in sorted(dirs) if not d.startswith('.') and d not in ('__pycache__', 'local_data', '000_Start_log')]
+        if root == BASE: continue
+        for fn in sorted(files):
+            if fn.endswith('.py'):
+                out.append(os.path.join(root, fn))
+    return out
 
 def _scan_one(fp):
     txt = open(fp, 'r', encoding='utf-8', errors='replace').read()
@@ -42,7 +44,8 @@ def _scan_one(fp):
     except Exception as e:
         print(f"[ERR] _scan_one: {e}")
         funcs = []
-    js_f = re.findall(r'(?:function\s+([A-Za-z0-9_$]+)\s*\(|const\s+([A-Za-z0-9_$]+)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z0-9_$]+)\s*=>)', txt)
+    clean_js = re.sub(r"'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"", '""', txt)
+    js_f = re.findall(r'(?:function\s+([A-Za-z0-9_$]+)\s*\(|const\s+([A-Za-z0-9_$]+)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z0-9_$]+)\s*=>)', clean_js)
     for a, b in js_f:
         nm = a or b
         if nm and nm not in funcs:
@@ -50,17 +53,17 @@ def _scan_one(fp):
     return {'role': role, 'blocks': blocks, 'functions': funcs}
 
 def build_manifest():
-    files_info = {os.path.basename(fp): _scan_one(fp) for fp in sorted(glob.glob(os.path.join(glob.escape(BASE), '*.py')))}
+    files_info = {os.path.relpath(fp, BASE).replace('\\', '/'): _scan_one(fp) for fp in _iter_py_files()}
     mp = os.path.join(BASE, '00_manifest.json')
     tmp = mp + '.tmp'
     with open(tmp, 'w', encoding='utf-8') as f:
-        json.dump({'version': '4.1', 'files': files_info}, f, ensure_ascii=False, indent=2)
+        json.dump({'version': '4.2', 'files': files_info}, f, ensure_ascii=False, indent=2)
     os.replace(tmp, mp)
     return mp
 
 def show_map():
     mp = build_manifest()
-    files = sorted(os.path.basename(p) for p in glob.glob(os.path.join(glob.escape(BASE), '*.py')))
+    files = _iter_py_files()
     print(PROJECT_MAP.strip())
     print(f"\n[МАНИФЕСТ ОБНОВЛЁН]: {os.path.basename(mp)} ({len(files)} модулей)")
 

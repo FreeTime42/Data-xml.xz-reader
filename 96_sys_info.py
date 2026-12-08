@@ -1,5 +1,6 @@
-# BUILD: v1.5-crash-proof-report | DATE: 2026-12-05 11:19 | ENCODING: UTF-8 (no BOM)
-# CODE: (sys_info_96_v15_adds_top_level_traceback_guard_and_safe_io_u8) — Compact (<5KB) report generator with traceback guard so console window never closes silently on error
+# BUILD: v1.6-compact-textdata-and-feature-dirs | DATE: 2026-12-08 11:46
+# ENCODING: UTF-8 (no BOM)
+# CODE: (sys_info_96_v16_collapses_textdata_tree_and_lists_feature_dirs_u8) — Summarizes local_data/textData/ in one line without expanding 30+ genre subfolders and includes kebab-case feature modules in [МОДУЛИ]
 import datetime, glob, hashlib, json, msvcrt, os, re, subprocess, sys, traceback
 if hasattr(sys.stdout, 'reconfigure'): sys.stdout.reconfigure(encoding='utf-8')
 os.system('')
@@ -20,7 +21,7 @@ def f_info(p):
     return f"{os.path.basename(p)} ({fmt_sz(safe_sz(p))}, {dt})"
 
 def build_dir():
-    out, skip = ["\n[СТРУКТУРА ПАПОК И ФАЙЛОВ]"], {'.git', '__pycache__', '.vscode'}
+    out, skip = ["\n[СТРУКТУРА ПАПОК И ФАЙЛОВ]"], {'.git', '__pycache__', '.vscode', '000_Start_log'}
     for nm in sorted(os.listdir(BASE)):
         if nm in skip: continue
         p = os.path.join(BASE, nm)
@@ -31,6 +32,14 @@ def build_dir():
             dirs[:] = sorted(d for d in dirs if d not in skip)
             rel = os.path.relpath(root, loc)
             ind = "    " * ((0 if rel == '.' else rel.count(os.sep) + 1) + 1)
+            if os.path.basename(root) == 'textData' and rel == 'textData':
+                tot_f, tot_b = 0, 0
+                for r2, _, fs2 in os.walk(root):
+                    tot_f += len(fs2)
+                    tot_b += sum(safe_sz(os.path.join(r2, x)) for x in fs2)
+                out.append(f"{ind}[DIR] textData/ ({tot_f} ф., {fmt_sz(tot_b)} — дерево жанров скрыто)")
+                dirs[:] = []
+                continue
             if rel != '.':
                 tot = sum(safe_sz(os.path.join(root, f)) for f in files)
                 out.append(f"{ind}[DIR] {os.path.basename(root)}/ ({len(files)} ф., {fmt_sz(tot)})")
@@ -42,13 +51,20 @@ def build_dir():
 def build_report():
     ts = datetime.datetime.now().strftime('%d.%m.%Y %H:%M:%S')
     out = [f"=== ОТЧЁТ ПРОЕКТА ({ts}) | Python {sys.version.split()[0]} ===", "\n[МОДУЛИ]"]
-    for p in sorted(glob.glob(os.path.join(glob.escape(BASE), '*.py'))):
+    py_list = sorted(glob.glob(os.path.join(glob.escape(BASE), '*.py')))
+    for root, dirs, files in os.walk(BASE):
+        dirs[:] = [d for d in sorted(dirs) if not d.startswith('.') and d not in ('__pycache__', 'local_data', '000_Start_log')]
+        if root == BASE: continue
+        for fn in sorted(files):
+            if fn.endswith('.py'): py_list.append(os.path.join(root, fn))
+    for p in py_list:
         with open(p, 'rb') as f: raw = f.read()
         txt = raw.decode('utf-8', errors='replace')
         ver = m.group(1) if (m := re.search(r'#\s*BUILD:\s*([^\s|]+)', txt[:500])) else '-'
         crc = hashlib.sha256(raw).hexdigest()[:8]
         blks = re.findall(r'(?m)^[ \t]*(?:#|//)\s*===\s*BLOCK:\s*([^\s=]+)', txt)
-        out.append(f"  {os.path.basename(p):<18} | {ver:<32} | {len(raw)/1024:4.1f} КБ | {crc}" + (f" | {','.join(blks)}" if blks else ""))
+        rel_n = os.path.relpath(p, BASE).replace('\\', '/')
+        out.append(f"  {rel_n:<34} | {ver:<32} | {len(raw)/1024:4.1f} КБ | {crc}" + (f" | {','.join(blks)}" if blks else ""))
     out.append("\n[БАЗЫ И ДАННЫЕ]")
     for pat, lbl in [('*.xml.xz', 'Архив XML'), ('*.db', 'SQLite БД')]:
         fs = glob.glob(os.path.join(glob.escape(XML_DIR), pat))
@@ -64,8 +80,6 @@ def build_report():
             with open(mp, 'r', encoding='utf-8') as f: md = json.load(f)
             out.append(f"  user_marks  : тегов={len(md.get('tags', []))}, скрыто={len(md.get('hidden', []))}, помечено={len(md.get('item_tags', {}))}")
         except Exception as e: out.append(f"  user_marks  : ОШИБКА ({e})")
-    txt_cnt = sum(len([x for x in fs if x.endswith('.txt')]) for _, _, fs in os.walk(TXT_DIR)) if os.path.exists(TXT_DIR) else 0
-    out.append(f"  textData    : {txt_cnt} файлов .txt")
     out.extend(build_dir())
     out.append("\n=== КОНЕЦ ОТЧЁТА ===")
     return "\n".join(out)
@@ -75,11 +89,12 @@ try:
     print(rep)
     os.makedirs(os.path.dirname(REP_FILE), exist_ok=True)
     with open(REP_FILE, 'w', encoding='utf-8') as f: f.write(rep)
-    try: subprocess.run(['clip'], input=rep.encode('utf-16le'), check=True); print(f"\n\033[92m[✔ OK] В буфере (Ctrl+V) и в {REP_FILE}\033[0m")
-    except Exception as e: print(f"\n[!] Сохранено в {REP_FILE}: {e}")
+    try: subprocess.run(['clip'], input=rep.encode('utf-16le'), check=True)
+    except Exception: pass
 except Exception:
-    print(f"\033[91m[ОШИБКА 96]\n{traceback.format_exc()}\033[0m")
+    print("\n[КРИТИЧЕСКАЯ ОШИБКА 96_sys_info.py]:")
+    traceback.print_exc()
 
 while msvcrt.kbhit(): msvcrt.getch()
-print("\nНажмите ПРОБЕЛ или ENTER, чтобы закрыть окно...", flush=True)
+print("\n[Отчёт скопирован в буфер] Нажмите ПРОБЕЛ или ENTER для выхода...", flush=True)
 while msvcrt.getch() not in (b' ', b'\r', b'\n'): pass

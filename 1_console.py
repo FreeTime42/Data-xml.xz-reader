@@ -123,9 +123,10 @@ def run_py(fn, new_win=False):
 
 # === BLOCK: menu ===
 import msvcrt, time
+from importlib.util import spec_from_file_location, module_from_spec
 
 MENU_TPL = """==============================================================================
-                        АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ (v4.9)
+                        АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ (v5.0)
 ==============================================================================
   [1] Обновить код из буфера (или просто нажмите Ctrl+V) (0_update.py)
 {line2}
@@ -136,6 +137,7 @@ MENU_TPL = """==================================================================
   [7] Очистить локальные куки, кэш и базу в папке       (4_clean.py)
   [8] Открыть инструкцию и заметки по обновлениям       (99_help.py)
   [9] Убрать личные файлы и подготовить к GitHub        (98_github_prep.py)
+ [95] Собрать стартовый отчёт для ИИ (000_Start_log/)   (project_report_generator)
  [96] Открыть служебный отчёт в отдельном окне          (96_sys_info.py)
  [97] Проверить здоровье проекта (статус, базы, связи)  (97_health_check.py)
   [0] Выход                                             (закрыть сервер и консоль)
@@ -198,6 +200,18 @@ while True:
     elif cmd == '8': run_py('99_help.py')
     elif cmd == '9': stop_server(); run_py('98_github_prep.py'); pause()
     elif cmd == '42': run_py('42_analyzer.py', new_win=True)
+    elif cmd == '95':
+        try:
+            sp_m = spec_from_file_location("map0", os.path.join(BASE, "0_map.py"))
+            m0 = module_from_spec(sp_m); sp_m.loader.exec_module(m0); m0.build_manifest()
+            sp_r = spec_from_file_location("rep_gen", os.path.join(BASE, "bootstrap", "project_report_generator.py"))
+            rg = module_from_spec(sp_r); sp_r.loader.exec_module(rg)
+            parts = rg.generate_start_reports("v1.1")
+            print(f"\n\033[92m[✔] Манифест обновлён. Томов в 000_Start_log/: {len(parts)}\033[0m")
+            for fn, kb in parts: print(f"  - 000_Start_log/{fn} ({kb} КБ)")
+        except Exception as e:
+            print(f"\n\033[91m[ERR] Сборка отчёта: {e}\033[0m")
+        pause()
     elif cmd == '96': run_py('96_sys_info.py', new_win=True)
     elif cmd == '97': run_py('97_health_check.py')
     elif cmd == '0': stop_server(); break
