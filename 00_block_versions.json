@@ -1,9 +1,9 @@
 {
   "000_Start_Gemini.py": {
     "full": {
-      "version": "v1.0",
-      "date": "2026-12-06 18:38",
-      "desc": "[КУСОК #344] Внедряем протокол Каскадной диагностики (4 шага) в 42_analyzer.py (--report/--show-block/--show-lines), 000_Start_Gemini.py (v2.1) и 0_map.py (v3.7)"
+      "version": "v1.2",
+      "date": "2026-12-08 11:20",
+      "desc": "Записываем обновлённый «Букварь» 000_Start_Gemini.py (v4.0) с 4-шаговым протоколом холодного старта через 1_console.py и генератор многотомного отчёта в 000_Start_log 2/2"
     }
   },
   "3_ui_tab3.py": {
@@ -217,6 +217,20 @@
       "version": "v1.0",
       "date": "2026-12-08 10:58",
       "desc": "Внедряем поддержку вложенных путей по фичам и валидацию AI-Optimized Naming Convention для новых файлов в 0_chk_meta.py (v1.9) и 0_update.py (v6.0)"
+    }
+  },
+  "bootstrap/context_snapshot_builder.py": {
+    "full": {
+      "version": "v1.0",
+      "date": "2026-12-08 11:09",
+      "desc": "Создаём модуль генерации компактного слепка контекста bootstrap/context_snapshot_builder.py по новому стандарту именования (без раздувания служебной папки textData) 1/2"
+    }
+  },
+  "bootstrap/project_report_generator.py": {
+    "full": {
+      "version": "v1.1",
+      "date": "2026-12-08 11:22",
+      "desc": "Дорабатываем bootstrap/project_report_generator.py (v1.1): привязываем функции к конкретным блокам (BLOCK -> функции), добавляем контракты структур данных (database.json, steam_cache.json, JS globals) и чистим ложные сигнатуры 1/2"
     }
   }
 }

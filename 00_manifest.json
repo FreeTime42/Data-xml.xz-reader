@@ -1,5 +1,5 @@
 {
-  "version": "4.0",
+  "version": "4.1",
   "files": {
     "000_Start_Gemini.py": {
       "role": "Cold-start bootstrap instructing Gemini to follow the 4-step Cascading Debugging protocol starting from 00_block_versions.json instead of requesting entire files",
@@ -27,9 +27,10 @@
       ]
     },
     "0_chk_meta.py": {
-      "role": "Strips string literals before comments when scanning external calls so URLs like http:// never truncate code lines",
+      "role": "Validates snake_case for new code files, kebab-case for folders/docs, and YYYY-MM-DD_cat_slug.md for reports while keeping legacy numbered files working",
       "blocks": [],
       "functions": [
+        "check_naming",
         "check_hash",
         "check_size",
         "_extract_funcs",
@@ -44,9 +45,10 @@
       ]
     },
     "0_map.py": {
-      "role": "Updates 0_map.py to reference 3_slots.py and the 5-tab layout (Игры, Тест 1, Тест 2, Поиск, База XML)",
+      "role": "Updates 0_map.py documentation for 5th tab База XML / Настройки",
       "blocks": [],
       "functions": [
+        "_scan_one",
         "build_manifest",
         "show_map",
         "name"
@@ -63,7 +65,7 @@
       ]
     },
     "0_update.py": {
-      "role": "Outputs #NN-CRC sync code with [Успех], [Обновление], [Проверить], or [Ошибка] and copies state/report to clipboard",
+      "role": "Preserves relative directory paths in # TARGET: (e.g. steam-core/review_cache.py) so new feature modules can be created inside kebab-case folders",
       "blocks": [],
       "functions": [
         "step_msg",
@@ -92,11 +94,12 @@
       ]
     },
     "2_branches.py": {
-      "role": "Attaches parent franchise prefix (e.g. 'Half Life: Opposing Force') when a translation pack lists a base game followed by expansions",
+      "role": "Prevents splitting [Антология] / Anthology releases by parentheses or commas so each anthology stays in one consolidated branch",
       "blocks": [],
       "functions": [
         "clean_b",
         "get_franchise",
+        "_pick_bracket_games",
         "_extract_addon_game",
         "extract_branches"
       ]
@@ -165,6 +168,10 @@
         "find_arc_info",
         "_peers_html",
         "render_slide_page",
+        "_read_cats_snap",
+        "_write_cats_snap",
+        "_mod_dbs_for",
+        "_fmt_read_vol",
         "api_cats",
         "api_search"
       ]
@@ -207,7 +214,7 @@
       ]
     },
     "3_steam.py": {
-      "role": "Filters out DLCs to fetch one main game with Russian/global review summaries and translated user tags",
+      "role": "Restores cache block and api block markers in 3_steam.py",
       "blocks": [
         "cache",
         "api"
@@ -228,29 +235,34 @@
         "app_details",
         "quick_rev",
         "main_game_card",
-        "_build_bg_queue",
-        "_bg_worker_loop",
-        "_ensure_bg_worker"
+        "_build_bg_queue"
       ]
     },
     "3_steam_dict.py": {
-      "role": "Extracts is_coming_soon flag from IStoreBrowseService so unreleased Steam games show a clean badge instead of 'Нет отзывов'",
+      "role": "Calls quick_rev with mode='vis' whenever rem >= 191 so it is never blocked by the old 195 HP idle cap while strictly respecting the 190 HP floor",
       "blocks": [],
       "functions": [
         "strip_ed",
         "norm_q",
+        "_clean_bg_title",
         "is_good_match",
         "pick_main",
         "tier_ru",
         "_get_tag_map",
         "fetch_store_page",
-        "fetch_reviews"
+        "fetch_reviews",
+        "_bg_worker"
       ]
     },
     "3_steam_idle.py": {
-      "role": "Compacts top bar gauge and Синие/Красные/Зелёные buttons so they never clip on narrow screens",
+      "role": "Adds Director's Cut, Special, Definitive Edition, Pack, Deluxe to JS _ED_JS so frontend cache keys match Python norm_q",
       "blocks": [],
       "functions": [
+        "normStmK",
+        "isGameCat",
+        "cleanStm",
+        "hasCyr",
+        "schedRevVis",
         "showStmTip",
         "hideStmTip",
         "runStmPurge",
@@ -290,10 +302,14 @@
       ]
     },
     "3_ui.py": {
-      "role": "Replaces 3_garage.py import with 3_slots.py in 3_ui.py",
+      "role": "Uses Math.floor(200 - STM_USED) in the HP tooltip so 199.60 displays as 199 while internal data retains precision",
       "blocks": [],
       "functions": [
-        "_ld"
+        "_ld",
+        "_bindHpTip",
+        "_mountDbPill",
+        "_syncStmBox",
+        "_pumpOffscreen3"
       ]
     },
     "3_ui_css.py": {
@@ -362,9 +378,16 @@
       "functions": []
     },
     "3_ui_tab2.py": {
-      "role": "Removes duplicate search panel from База XML after moving it to 3rd tab Поиск",
+      "role": "Restores clean База XML / Настройки layout without column width controls",
       "blocks": [],
-      "functions": []
+      "functions": [
+        "setTab2TreeProg",
+        "loadTab2CatsDb",
+        "runTab2Db",
+        "runTab2Slot2",
+        "_initTab2Observers",
+        "sync"
+      ]
     },
     "3_ui_tab3.py": {
       "role": "Splits tag_dlg (<2KB) and save_dlg (<2.3KB) into independent blocks",
@@ -404,13 +427,24 @@
         "openSaveDlg3",
         "openLoadDlg3",
         "cpBtn3",
+        "isGameCat",
+        "cleanStm",
+        "hasCyr",
         "actPair3",
         "rowLinks3",
         "cpRow3",
         "addonKind3",
+        "isMmo3",
+        "moveJunkEnd",
+        "okLang",
+        "stmCell3",
         "stCell3",
         "setGrpStyle3",
         "mkSub3",
+        "_parseFldrChips3",
+        "_renderFldrTags3",
+        "mkChip",
+        "_moveStmToStatusCol3",
         "normNumStr3",
         "baseBr3",
         "normKey3",
@@ -431,13 +465,23 @@
       ]
     },
     "3_ui_tab4.py": {
-      "role": "Embeds SQLite archive search panel inside 3rd tab (#v4) renamed to Поиск",
+      "role": "Removes percentage progress bar and DB elapsed time badge from Поиск category tree header",
       "blocks": [
         "html",
         "main"
       ],
       "functions": [
-        "syncSearchScope"
+        "_setTreeProg",
+        "_fmtDbStat",
+        "_getCatsSnap",
+        "_saveCatsSnap",
+        "stepSearchTree",
+        "renderSearchTreeCrumbs",
+        "renderSearchTree",
+        "loadSearchTree",
+        "initTab4",
+        "runTab4Search",
+        "_bootCatsSnap"
       ]
     },
     "3_ui_tab5.py": {
@@ -461,7 +505,7 @@
       ]
     },
     "3_xml_mgr.py": {
-      "role": "Adds PermissionError retry loop to write_stat so concurrent browser polling never raises WinError 5",
+      "role": "Returns 'ok' (green) when Info .xml.xz exists and 'part' (blue) when modular .db exists, plus separate counts in get_status",
       "blocks": [],
       "functions": [
         "cfn",
@@ -477,6 +521,17 @@
         "start_build"
       ]
     },
+    "3_xml_split.py": {
+      "role": "Splits forum column by ' - ' so modular .db paths in archives/ match 3_bridge.py category tree",
+      "blocks": [],
+      "functions": [
+        "cfn",
+        "ws",
+        "path_for_parts",
+        "match_target",
+        "run_slice"
+      ]
+    },
     "3_xml_work.py": {
       "role": "Uses preset=0, 256KB per-file write buffers, and periodic gc.collect so extracting 500k+ records never hangs or spikes RAM",
       "blocks": [],
@@ -488,7 +543,7 @@
       ]
     },
     "42_analyzer.py": {
-      "role": "Deletes 3_garage.py and refreshes 00_manifest.json silently",
+      "role": "Prints block helpers of 1_console.py for clean block-level patching",
       "blocks": [],
       "functions": []
     },
