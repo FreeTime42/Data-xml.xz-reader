@@ -232,5 +232,19 @@
       "date": "2026-12-08 11:22",
       "desc": "Дорабатываем bootstrap/project_report_generator.py (v1.1): привязываем функции к конкретным блокам (BLOCK -> функции), добавляем контракты структур данных (database.json, steam_cache.json, JS globals) и чистим ложные сигнатуры 1/2"
     }
+  },
+  ".gitignore": {
+    "full": {
+      "version": "v1.0",
+      "date": "2026-12-08 11:29",
+      "desc": "Исключаем 000_Start_log/ из GitHub в .gitignore и 98_github_prep.py (v1.7), а также разрешаем новые доменные папки (bootstrap/ и kebab-case) при публикации 2/2"
+    }
+  },
+  "98_github_prep.py": {
+    "full": {
+      "version": "v1.0",
+      "date": "2026-12-08 11:29",
+      "desc": "Исключаем 000_Start_log/ из GitHub в .gitignore и 98_github_prep.py (v1.7), а также разрешаем новые доменные папки (bootstrap/ и kebab-case) при публикации 2/2"
+    }
   }
 }
