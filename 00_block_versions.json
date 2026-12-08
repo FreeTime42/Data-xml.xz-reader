@@ -91,9 +91,9 @@
   },
   "3_ui.py": {
     "full": {
-      "version": "v1.31",
-      "date": "2026-12-08 11:46",
-      "desc": "Добавляем авто-подхват свежих оценок Steam (bootCachedRevs) при возврате с других вкладок на вкладку «Игры» в 3_ui.py (v4.25) 4/4"
+      "version": "v1.32",
+      "date": "2026-12-08 22:17",
+      "desc": "Подключаем автономный модуль 3_preview.py в HTML-шаблон 3_ui.py"
     }
   },
   "0_upd_io.py": {
@@ -296,9 +296,16 @@
   },
   "3_viewer.py": {
     "routes": {
-      "version": "v1.1",
-      "date": "2026-12-08 21:23",
-      "desc": "Реализуем реальное удаление переданного списка ключей nks для kind='vis' в POST /api/steam_purge в 3_viewer.py (BLOCK: routes)"
+      "version": "v1.2",
+      "date": "2026-12-08 22:16",
+      "desc": "Подключаем GET /api/preview к автономному модулю 3_preview.py в 3_viewer.py (BLOCK: routes)"
+    }
+  },
+  "3_preview.py": {
+    "full": {
+      "version": "v1.0",
+      "date": "2026-12-08 22:16",
+      "desc": "Создаём автономный модуль 3_preview.py (серверный сборщик превью из кэша Steam/.info + клиентский JS с тайм-аутом 1.5с на картинку)"
     }
   }
 }

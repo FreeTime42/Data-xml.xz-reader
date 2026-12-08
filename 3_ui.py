@@ -1,6 +1,7 @@
-# BUILD: v4.25-sync-steam-revs-on-tab3-return | DATE: 2026-12-08 11:46
+# BUILD: v4.26-include-3-preview-module | DATE: 2026-12-08 22:18
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_3_v425_syncs_cached_steam_revs_when_switching_to_tab3_u8) — Calls bootCachedRevs() when switching back to tab 3 (Игры) so background-scanned ratings appear immediately
+# CODE: (ui_3_v426_loads_and_embeds_3_preview_js_u8) — Loads 3_preview.py and embeds its JS script in HTML template
+
 import os
 from importlib.util import spec_from_file_location, module_from_spec
 
@@ -10,7 +11,7 @@ def _ld(fn):
     m = module_from_spec(sp); sp.loader.exec_module(m); return m
 
 css3, js3, slots3 = _ld("3_ui_css.py"), _ld("3_ui_js.py"), _ld("3_slots.py")
-spop, sidle = _ld("3_steam_pop.py"), _ld("3_steam_idle.py")
+spop, sidle, prv3 = _ld("3_steam_pop.py"), _ld("3_steam_idle.py"), _ld("3_preview.py")
 t1, t2, t3, t4, t5 = _ld("3_ui_tab1.py"), _ld("3_ui_tab2.py"), _ld("3_ui_tab3.py"), _ld("3_ui_tab4.py"), _ld("3_ui_tab5.py")
 
 HTML = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Анализатор раздач</title>
@@ -38,6 +39,7 @@ HTML = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>А�
 <script>{slots3.JS}</script>
 <script>{spop.JS}</script>
 <script>{sidle.JS}</script>
+<script>{prv3.JS}</script>
 <script>{t3.JS}</script>
 <script>{t5.JS}</script>
 <script>{t4.JS}</script>
@@ -58,7 +60,7 @@ function _pumpOffscreen3(){{
     _BG_POOL3=[...mp.values()].sort((a,b)=>b.sd-a.sd);
   }}
   const src=_BG_POOL3||[];
-  for(let i=0;i<src.length&&REV_Q.length<3;i++){{const x=src[i];if(!REV_M.has(x.q)&&!REV_M.has(x.nk)&&!REV_IN.has(x.nk)){{REV_IN.add(x.nk);REV_Q.push({{q:x.q,nk:x.nk,y:99999,vis:true}});}}}}
+  for(let i=0;i<src.length&&REV_Q.length<3;i++){{const x=src[i];if(!REV_M.has(x.q)&&!REV_M.has(x.nk)&&!REV_IN.has(x.nk)){{REV_IN.add(x.nk);REV_Q.push(x);}}}}
   if(REV_Q.length)pumpRevQ();
 }}
 setInterval(_pumpOffscreen3,900);

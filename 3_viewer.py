@@ -48,9 +48,9 @@ def print_diag():
 # === END BLOCK: diag ===
 
 # === BLOCK: routes ===
-# BUILD: v3.2-purge-vis-keys-in-viewer | DATE: 2026-12-08 21:24
+# BUILD: v3.5-mount-preview-route | DATE: 2026-12-08 22:24
 # ENCODING: UTF-8 (no BOM)
-# CODE: (viewer_3_v32_deletes_vis_keys_from_steam_cache_u8) — Deletes specific normalized keys from steam_cache when POST /api/steam_purge is called with kind='vis'
+# CODE: (viewer_3_v35_mounts_api_preview_to_3_preview_module_u8) — Routes GET /api/preview to standalone 3_preview.py module inside routes block
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -71,6 +71,7 @@ class Handler(BaseHTTPRequestHandler):
                 print(f"  [/api/data] {len(d.get('items', []))} ({int((time.time()-t0)*1000)}ms)", flush=True); self._json(d)
             elif u.path == '/api/marks': self._json(mrk3.load_marks())
             elif u.path == '/api/saves': self._json({'items': mrk3.list_saves()})
+            elif u.path == '/api/preview': self._json(_ld_sub("prv3", "3_preview.py").get_preview(_ld_sub("stm3_live", "3_steam.py"), _ld_sub("brg3", "3_bridge.py"), q('q'), q('hash'), q('forum'), q('title')))
             elif u.path.startswith('/api/steam_'):
                 stm = _ld_sub("stm3_live", "3_steam.py")
                 if u.path == '/api/steam_lim': self._json(stm.rate_stat())
