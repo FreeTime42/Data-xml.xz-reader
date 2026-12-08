@@ -31,6 +31,10 @@ r"""
 # === END BLOCK: tabs ===
 +
 # === BLOCK: table ===
+# BUILD: v2.6-increase-ftags-font-size | DATE: 2026-12-08 20:36
+# ENCODING: UTF-8 (no BOM)
+# CODE: (ui_css_3_v26_increases_ftags_chip_font_by_half_px_u8) — Adds .ftags-box font-size:10px!important override in table block (+0.5px over 9.5px)
+
 r"""
 table{width:100%;border-collapse:collapse;table-layout:fixed}
 th,td{padding:7px 9px;border-bottom:1px solid #2b3342;border-right:2px solid #2d3646;text-align:left;vertical-align:middle;overflow-wrap:anywhere}
@@ -48,6 +52,8 @@ tr.sub{display:none;background:#13161c}tr.sub.open{display:table-row}
 .tag{background:#2c3340;color:#90cdf4;padding:1px 5px;border-radius:4px;font-size:11px;margin-left:5px}
 .num{text-align:right;white-space:nowrap;padding-left:6px;padding-right:6px}.s{color:#68d391;font-weight:600}.dl{color:#63b3ed}
 .fldr{color:#8b95a5;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ftags-box{max-height:29px!important}
+.ftags-box span{font-size:10px!important;line-height:12px!important}
 """
 # === END BLOCK: table ===
 +
