@@ -1,6 +1,7 @@
-# BUILD: v1.10-allow-start-log-dir-in-naming-check | DATE: 2026-12-08 12:06
+# BUILD: v1.12-point-self-check-to-000-start-ai | DATE: 2026-12-08 16:48
 # ENCODING: UTF-8 (no BOM)
-# CODE: (chk_meta_0_v110_allows_000_Start_log_system_dir_u8) — Allows 000_Start_log alongside local_data in check_naming while enforcing kebab-case for new feature directories
+# CODE: (chk_meta_0_v112_points_self_check_to_000_start_ai_u8) — Updates the # SELF_CHECK reminder comment in 0_chk_meta.py to reference 000_start_ai.py
+# SELF_CHECK: ОБЯЗАТЕЛЬНЫЙ ПРОГОН ПЕРЕД ВЫДАЧЕЙ ЛЮБОГО КУСКА (см. 000_start_ai.py).
 import os, re
 
 MOD_NAME = '0_chk_meta.py'
