@@ -1,6 +1,6 @@
-# BUILD: v2.6-cjk-latin-and-vr-only-logic | DATE: 2026-12-08 20:16
+# BUILD: v2.7-link-nabor-and-english-mod-releases | DATE: 2026-12-08 20:24
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_2_v26_handles_cjk_latin_and_separates_vr_only_from_vr_mod_u8) — Picks Latin title over CJK characters and treats 'VR Only' as standalone game while keeping '[VR]'/'VR Mod' linked to base game
+# CODE: (br_2_v27_links_nabor_and_english_mod_releases_to_base_game_u8) — Links 'Набор ... для <Game>' and '<Game> ... mod v...' releases to the base game branch instead of creating separate junk branches
 import re
 
 RE_PREFIX = re.compile(r'^(?:[»√*!?#TТ]\s*·\s*|[^A-Za-zА-Яа-яЁё0-9\[(]+)+')
@@ -15,7 +15,7 @@ RE_ADDON_HEAD = re.compile(
     r'^(?:Все\s+)?(?:Русификатор(?:\s+(?:текста|звука|озвучки|текста\s+и\s+звука))?|'
     r'Озвучка(?:\s+от)?|Модификаци[яи]|Мод(?:ы|пак)?|Сборник(?:и)?\s+(?:модов|карт|чартов|песен|треков|кампаний|дополнений)|'
     r'Сборка\s+(?:модов|дополнений)|(?:\d+\s+(?:лучших\s+)?)?Дополнительн(?:ые|ая|ый|ых)\s+(?:карты|моды|сценарии|миссии|кампаний|компаний)|'
-    r'Карты|Скины|4К\s+HD\s+скины|Сценарии|Столы|Руководство|Патч|Дополнение|Пак)\b',
+    r'Набор(?:\s+[а-яё]+){0,3}|Карты|Скины|4К\s+HD\s+скины|Сценарии|Столы|Руководство|Патч|Дополнение|Пак)\b',
     re.I
 )
 RE_ADDON_TAIL = re.compile(r'\s+[-–—]\s+(?:Пакет|Русификатор|Озвучка|Перевод|Текст|Звук|Мод|Сборка|Версия|Адаптация|v?\d|от\s)\b', re.I)
@@ -73,7 +73,7 @@ def _extract_addon_game(clean):
     no_lead = RE_LEAD_TAGS.sub('', clean).strip()
     is_vr_only = bool(RE_VR_ONLY.search(no_lead))
     has_vr = (not is_vr_only) and bool(re.search(r'(?:\bVR\b|\[VR\]|\(VR\))', no_lead, re.I))
-    is_addon = bool(RE_ADDON_HEAD.match(no_lead)) or bool(re.search(r'\b(?:мод|моды|модификация|русификатор|сборка\s+модов|патч|руководство|дополнение|треков\s+для|карт\s+с|компаний\s+для|кампаний\s+для)\b', no_lead, re.I))
+    is_addon = bool(RE_ADDON_HEAD.match(no_lead)) or bool(re.search(r'\b(?:мод|моды|модификация|русификатор|сборка\s+модов|патч|руководство|дополнение|треков\s+для|карт\s+с|компаний\s+для|кампаний\s+для|mod\s+v?\d)\b', no_lead, re.I))
     if not is_addon and not has_vr: return []
     b_games = _pick_bracket_games(no_lead)
     if b_games: return b_games

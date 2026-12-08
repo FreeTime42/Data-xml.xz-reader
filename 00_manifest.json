@@ -94,6 +94,7 @@
       "role": "Нормализация названий раздач, выделение базовых игр, франшиз и объединение антологий в ветки",
       "blocks": [],
       "functions": [
+        "_pick_prim",
         "clean_b",
         "get_franchise",
         "_pick_bracket_games",

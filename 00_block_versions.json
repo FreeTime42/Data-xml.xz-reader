@@ -200,16 +200,16 @@
   },
   "2_branches.py": {
     "full": {
-      "version": "v1.6",
-      "date": "2026-12-08 20:16",
-      "desc": "Обновляем логику CJK (иероглифы -> латиница) и разделяем VR Only vs VR-мод в 2_branches.py"
+      "version": "v1.7",
+      "date": "2026-12-08 20:23",
+      "desc": "Добавляем привязку дополнений со словом 'Набор ... для' и англоязычных '<Игра> ... mod v...' в 2_branches.py"
     }
   },
   "3_steam_dict.py": {
     "full": {
-      "version": "v1.15",
-      "date": "2026-12-08 08:29",
-      "desc": "Включаем реальный фоновый прогон с порогом 190 HP (rem >= 191) через mode='vis' внутри _bg_worker() в 3_steam_dict.py (v4.0), не трогая 3_steam.py"
+      "version": "v1.16",
+      "date": "2026-12-08 20:20",
+      "desc": "Синхронизируем очистку суффиксов (Editon, Next Gen, ????) и разрешаем VR-суффикс в is_good_match() в 3_steam_dict.py"
     }
   },
   "0_chk_meta.py": {

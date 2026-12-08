@@ -1,19 +1,19 @@
-# BUILD: v4.0-bg-worker-190hp-bypass-195-cap | DATE: 2026-12-08 08:29
+# BUILD: v4.1-sync-editions-and-vr-match | DATE: 2026-12-08 20:20
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_dict_3_v40_runs_bg_worker_down_to_190_hp_u8) — Calls quick_rev with mode='vis' whenever rem >= 191 so it is never blocked by the old 195 HP idle cap while strictly respecting the 190 HP floor
+# CODE: (steam_dict_3_v41_syncs_edition_cleanup_and_vr_match_u8) — Aligns strip_ed with 2_branches (editon, next gen, ????) and allows '<Title> VR' in is_good_match
 import json, os, re, sys, threading, time, urllib.parse, urllib.request
 
 REV_RU = dict(x.split(':') for x in "Overwhelmingly Positive:Крайне положительные,Very Positive:Очень положительные,Positive:Положительные,Mostly Positive:В основном положительные,Mixed:Смешанные,Mostly Negative:В основном отрицательные,Negative:Отрицательные,Very Negative:Очень отрицательные".split(','))
 JUNK_RX = re.compile(r'\b(demo|prologue|playtest|soundtrack|ost|artbook|dlc|season pass|expansion|bundle|pack|stuff|kit|trial|benchmark|skin|costume|creations|creation club|демо|пролог)\b', re.I)
-ED_RX = re.compile(r'(?:[:\-–—.]\s*)?\b(hd edition|remastered|warmastered|enchanted edition|enchanted|definitive edition|game of the year|goty|complete edition|komplete edition|enhanced edition|director[\'’`´]?s\s*cut|directors\s*cut|anniversary edition|ultimate edition|gold edition|deluxe edition|legendary edition|special edition|royal edition|premium edition|collectors edition|editors choice|prepare to die edition|prepare to die|campaign remastered|campaign|uncensored|legacy|digital|premium|collectors|ultimate|complete|komplete|definitive|deluxe|special|pack|gold|legendary|enhanced|icon|black|season\s*\d*)\b\s*$', re.I)
-TAIL_RX = re.compile(r'\b(v\d+[\.\d\w-]*|build\s*\d+|repack|portable|gog|steam-rip|steamrip|edition|goty|complete|definitive|remastered)\b.*$', re.I)
+ED_RX = re.compile(r'(?:[:\-–—.]\s*)?\b(hd edition|remastered|warmastered|enchanted edition|enchanted|definitive edition|game of the year|goty|complete edition|komplete edition|enhanced edition|director[\'’`´]?s\s*cut|directors\s*cut|anniversary edition|ultimate edition|gold edition|deluxe edition|legendary edition|special edition|royal edition|premium edition|collectors? edition|editors choice|prepare to die edition|prepare to die|campaign remastered|campaign|next\s*gen|uncensored|legacy|digital|premium|collectors?|ultimate|complete|komplete|definitive|deluxe|special|pack|gold|legendary|enhanced|icon|black|editon|edition|season\s*\d*)\b\s*$', re.I)
+TAIL_RX = re.compile(r'\b(v\d+[\.\d\w-]*|build\s*\d+|repack|portable|gog|steam-rip|steamrip|edition|editon|goty|complete|definitive|remastered)\b.*$', re.I)
 SUB_RX = re.compile(r'(:|\s[-–—]\s)')
 ROM_MAP = {'ii': '2', 'iii': '3', 'iv': '4', 'v': '5', 'vi': '6', 'vii': '7', 'viii': '8', 'ix': '9', 'x': '10'}
 _TAG_LOCK, _TAG_MAP = threading.Lock(), None
 _API_HOST = "api" + "." + "steampowered" + "." + "com"
 
 def strip_ed(s):
-    t = (s or '').strip()
+    t = re.sub(r'\?{2,}', ' ', (s or '')).strip()
     if re.search(r'\bxl\s*$', t, re.I): t = re.sub(r'\bxl\s*$', 'X', t, flags=re.I)
     for _ in range(3):
         nt = ED_RX.sub('', t).strip(' :-–—.')
@@ -45,7 +45,7 @@ def is_good_match(item_name, q):
     if not JUNK_RX.search(q or '') and JUNK_RX.search(item_name or ''): return False
     qn, nn = norm_q(q), norm_q(item_name)
     if not qn or not nn: return False
-    if qn == nn: return True
+    if qn == nn or nn == qn + ' vr' or qn == nn + ' vr': return True
     has_num_or_sub = bool(re.search(r'\d', qn)) or bool(SUB_RX.search(strip_ed(q)))
     if nn.startswith(qn + ' ') and has_num_or_sub: return True
     if qn.startswith(nn + ' ') and len(nn.split()) >= 2: return True
