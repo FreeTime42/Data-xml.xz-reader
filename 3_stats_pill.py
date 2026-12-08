@@ -1,6 +1,6 @@
-# BUILD: v1.0-exact-tri-color-stats-pill | DATE: 2026-12-08 22:55
+# BUILD: v1.1-non-clickable-stats-pill | DATE: 2026-12-08 22:59
 # ENCODING: UTF-8 (no BOM)
-# CODE: (stats_pill_3_v10_renders_blue_red_gray_counts_every_1s_u8) — Standalone module computing unique game branch counts (blue/red/gray) from RAW + REV_M every 1000ms
+# CODE: (stats_pill_3_v11_removes_click_handlers_keeps_module_u8) — Keeps standalone 3_stats_pill.py active with hover tooltip only and removes all click actions
 
 JS = r"""
 (function(){
@@ -18,7 +18,7 @@ JS = r"""
       const nk=typeof normStmK==='function'?normStmK(q):q.toLowerCase();
       if(!nk||nk.length<2||seen.has(nk))continue;
       seen.add(nk);
-      out.push({q:q,nk:nk,t:rawT});
+      out.push({q:q,nk:nk});
     }
     _POOL=out;
     return _POOL;
@@ -27,18 +27,13 @@ JS = r"""
     const pool=getPool();
     if(!pool||typeof REV_M==='undefined')return null;
     let blu=0,red=0,unk=0;
-    const rec=[];
     for(let i=0;i<pool.length;i++){
       const x=pool[i],rv=REV_M.get(x.q)||REV_M.get(x.nk);
-      if(!rv){unk++;continue;}
-      if(rv.ok){
-        blu++;
-        if(rec.length<6)rec.push({q:x.q,pct:rv.all&&rv.all.pct});
-      }else{
-        red++;
-      }
+      if(!rv)unk++;
+      else if(rv.ok)blu++;
+      else red++;
     }
-    return {blu:blu,red:red,unk:unk,tot:pool.length,rec:rec};
+    return {blu:blu,red:red,unk:unk,tot:pool.length};
   }
   function mountTriPill(){
     const hp=document.getElementById('stm_tbl_hp');if(!hp)return;
@@ -48,11 +43,8 @@ JS = r"""
     if(!box){
       box=document.createElement('div');box.id='stm_tri_cnt';
       box.style.cssText='margin-left:auto;margin-right:6px;display:inline-flex;align-items:center;gap:4px;padding:2px 8px;font-size:11px;background:#141920;border:1px solid #2d3748;border-radius:6px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;user-select:none';
-      box.innerHTML='<span id="tri_b" style="color:#63b3ed;cursor:pointer" title="Найдено в Steam">0</span><span style="color:#4a5568">/</span><span id="tri_r" style="color:#feb2b2;cursor:pointer" title="Нет в Steam (проверены)">0</span><span style="color:#4a5568">/</span><span id="tri_u" style="color:#8f98a0;cursor:pointer" title="Ещё не проверены">0</span>';
+      box.innerHTML='<span id="tri_b" style="color:#63b3ed">0</span><span style="color:#4a5568">/</span><span id="tri_r" style="color:#feb2b2">0</span><span style="color:#4a5568">/</span><span id="tri_u" style="color:#8f98a0">0</span>';
       hp.before(box);
-      document.getElementById('tri_b').onclick=e=>{e.stopPropagation();if(typeof togStmOnly3==='function')togStmOnly3('blu');};
-      document.getElementById('tri_r').onclick=e=>{e.stopPropagation();if(typeof togStmOnly3==='function')togStmOnly3('red');};
-      document.getElementById('tri_u').onclick=e=>{e.stopPropagation();if(typeof togStmOnly3==='function')togStmOnly3('unk');};
       box.onmouseleave=()=>{if(typeof hideStmTip==='function')hideStmTip();};
     }
     const sig=st.blu+'|'+st.red+'|'+st.unk;
@@ -67,8 +59,7 @@ JS = r"""
       const h='<b style="color:#e2e8f0">Уникальных игровых веток: '+st.tot.toLocaleString('ru-RU')+'</b><br>'
         +'• <b style="color:#63b3ed">'+st.blu.toLocaleString('ru-RU')+'</b> — найдено в Steam<br>'
         +'• <b style="color:#feb2b2">'+st.red.toLocaleString('ru-RU')+'</b> — не найдено в Steam<br>'
-        +'• <b style="color:#8f98a0">'+st.unk.toLocaleString('ru-RU')+'</b> — ждут проверки<br>'
-        +'<span style="color:#718096;font-size:10.5px">Клик по числу фильтрует таблицу</span>';
+        +'• <b style="color:#8f98a0">'+st.unk.toLocaleString('ru-RU')+'</b> — ждут проверки';
       showStmTip(box,h);
     };
   }
