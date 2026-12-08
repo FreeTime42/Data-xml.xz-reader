@@ -1,10 +1,11 @@
-# BUILD: v2.7-link-nabor-and-english-mod-releases | DATE: 2026-12-08 20:24
+# BUILD: v2.8-clean-leading-junk-cjk-and-quoted-mods | DATE: 2026-12-08 23:15
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_2_v27_links_nabor_and_english_mod_releases_to_base_game_u8) — Links 'Набор ... для <Game>' and '<Game> ... mod v...' releases to the base game branch instead of creating separate junk branches
+# CODE: (br_2_v28_strips_leading_punctuation_cjk_and_links_quoted_mods_u8) — Strips leading punctuation/symbols and CJK prefixes before Latin titles, adds 'plus' to RE_ED, and links quoted mod releases like 'Народная солянка'
+
 import re
 
 RE_PREFIX = re.compile(r'^(?:[»√*!?#TТ]\s*·\s*|[^A-Za-zА-Яа-яЁё0-9\[(]+)+')
-RE_ED = re.compile(r'\b(?:definitive|enhanced|remastered|redux|goty|complete|gold|deluxe|anniversary|classic|collection|collectors?|editon|edition|director\'?s\s*cut|next\s*gen)\b', re.I)
+RE_ED = re.compile(r'\b(?:definitive|enhanced|remastered|redux|goty|complete|gold|deluxe|anniversary|classic|collection|collectors?|editon|edition|director\'?s\s*cut|next\s*gen|plus)\b', re.I)
 RE_LEAD_TAGS = re.compile(r'^(?:\[[^\]]+\]\s*)+')
 RE_SEP = re.compile(r'\s*(?:\+|,(?!\d{3}\b))\s*')
 RE_TAIL_VER = re.compile(r'(?:\s+(?:v?\d+\.\d+(?:[\.\d\w-]*)?|build\s*\d+|gog|steam))+$', re.I)
@@ -40,14 +41,14 @@ def clean_b(s):
         s = RE_CJK.sub(' ', s)
     s = re.sub(r'\?{2,}', ' ', s)
     s = re.sub(r'\(\d{1,2}\)', ' ', s).strip()
-    s = re.sub(r'[()\[\]~～]+', ' ', s)
-    s = re.sub(r'\s*[-—:]+\s*', ' ', s).strip(' -—:,+')
-    s = RE_TAIL_VER.sub('', s).strip(' -—:,+')
-    s = RE_TAIL_LET.sub('', s).strip(' -—:,+')
+    s = re.sub(r'[()\[\]~～"«»]+', ' ', s)
+    s = re.sub(r'\s*[-—:]+\s*', ' ', s).strip(' -—:,+.*?/#•·')
+    s = RE_TAIL_VER.sub('', s).strip(' -—:,+.*?/#•·')
+    s = RE_TAIL_LET.sub('', s).strip(' -—:,+.*?/#•·')
     s = re.sub(r'\bThe\s*$', '', s, flags=re.I).strip()
     s = re.sub(r'^([A-Za-zА-Яа-яЁё]{3,})\s+\1\b', r'\1', s, flags=re.I)
     s = re.sub(r'^([A-Za-zА-Яа-яЁё]{3,})(\d+)\s+\1\s+\2\b', r'\1 \2', s, flags=re.I)
-    return re.sub(r'\s{2,}', ' ', s).strip(' -—:,+')
+    return re.sub(r'\s{2,}', ' ', s).strip(' -—:,+.*?/#•·')
 
 def get_franchise(p0):
     c0 = clean_b(p0)
@@ -71,6 +72,12 @@ def _pick_bracket_games(txt):
 
 def _extract_addon_game(clean):
     no_lead = RE_LEAD_TAGS.sub('', clean).strip()
+    if m_qt := re.match(r'^["«]([^"»]{4,45})["»]\s*(?:от\s+[\d.]+\s+)?для\s+(.+)$', no_lead, re.I):
+        b_gs = _pick_bracket_games(no_lead)
+        if b_gs: return b_gs
+        tgt = re.split(r'\s*(?:\(|\[|\.\s+(?:Инсталлятор|Фикс|Правки|Обновления|Оригинал))', m_qt.group(2), maxsplit=1, flags=re.I)[0]
+        cb = clean_b(tgt)
+        if cb and len(cb) >= 3: return [cb]
     is_vr_only = bool(RE_VR_ONLY.search(no_lead))
     has_vr = (not is_vr_only) and bool(re.search(r'(?:\bVR\b|\[VR\]|\(VR\))', no_lead, re.I))
     is_addon = bool(RE_ADDON_HEAD.match(no_lead)) or bool(re.search(r'\b(?:мод|моды|модификация|русификатор|сборка\s+модов|патч|руководство|дополнение|треков\s+для|карт\s+с|компаний\s+для|кампаний\s+для|mod\s+v?\d)\b', no_lead, re.I))
