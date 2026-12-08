@@ -84,9 +84,9 @@
       "desc": "Разделяем 3_steam_idle.py на 2 компактных блока (core и tag_flt) чтобы навсегда исключить обрезку буфера"
     },
     "tag_flt": {
-      "version": "v1.7",
-      "date": "2026-12-08 21:15",
-      "desc": "Делаем реальное принудительное обновление текущей отфильтрованной выборки через /api/steam_main?force=1 по кнопке «Видимые» в 3_steam_idle.py (BLOCK: tag_flt)"
+      "version": "v1.8",
+      "date": "2026-12-08 21:24",
+      "desc": "Сбрасываем всю текущую выборку в серые (через POST /api/steam_purge) с сохранением имени pushQ в 3_steam_idle.py (BLOCK: tag_flt)"
     }
   },
   "3_ui.py": {
@@ -296,9 +296,9 @@
   },
   "3_viewer.py": {
     "routes": {
-      "version": "v1.0",
-      "date": "2026-12-08 21:14",
-      "desc": "Добавляем POST /api/steam_purge в 3_viewer.py (BLOCK: routes) для сброса кэша выбранного списка игр"
+      "version": "v1.1",
+      "date": "2026-12-08 21:23",
+      "desc": "Реализуем реальное удаление переданного списка ключей nks для kind='vis' в POST /api/steam_purge в 3_viewer.py (BLOCK: routes)"
     }
   }
 }

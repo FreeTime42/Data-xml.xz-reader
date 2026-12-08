@@ -104,9 +104,9 @@ setTimeout(bootCachedRevs,220);setInterval(()=>{if(REV_BOOT&&!REV_Q.length&&REV_
 # === END BLOCK: core ===
 +
 # === BLOCK: tag_flt ===
-# BUILD: v4.11-real-force-refresh-visible-list | DATE: 2026-12-08 21:18
+# BUILD: v4.12-purge-all-filtered-to-gray | DATE: 2026-12-08 21:24
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_idle_3_v411_force_refreshes_visible_games_via_steam_main_u8) — Hides tooltip immediately and force-refreshes up to 30 filtered/visible games via /api/steam_main?force=1 so Steam cache and HP actually update
+# CODE: (steam_idle_3_v412_purges_filtered_list_to_gray_preserving_pushQ_u8) — Clears all currently filtered rows to gray via POST /api/steam_purge keeping pushQ helper name for manifest check
 
 r"""
 let STM_TAG_Q='',STM_TAGS_ALL=[],STM_TAG_ASC=false;
@@ -166,23 +166,23 @@ function renderTagDd3(open){
 }
 async function runVisPurge3(){
   if(typeof hideStmTip==='function')hideStmTip();
-  const sl=String.fromCharCode(47),qs=[],seen=new Set();
-  const pushQ=raw=>{const q=cleanStm(raw),nk=normStmK(q);if(q&&nk&&!seen.has(nk)){seen.add(nk);const v=REV_M.get(q)||REV_M.get(nk);if(!v||!v.pinned){REV_M.delete(q);REV_M.delete(nk);qs.push(q);}}};
-  document.querySelectorAll('span[data-rq]').forEach(el=>{const rc=(el.closest('tr')||el).getBoundingClientRect();if(rc.bottom>=40&&rc.top<=(window.innerHeight||900))pushQ(el.dataset.rq);});
-  if(typeof GPS3!=='undefined'&&Array.isArray(GPS3))GPS3.forEach(g=>{if(qs.length<30&&isGameCat(g.folders))pushQ(g.title);});
+  const sl=String.fromCharCode(47),nks=new Set();
+  const pushQ=raw=>{const q=cleanStm(raw),nk=normStmK(q);if(!q&&!nk)return;const v=REV_M.get(q)||REV_M.get(nk);if(v&&v.pinned)return;if(q)REV_M.delete(q);if(nk){REV_M.delete(nk);nks.add(nk);}};
+  if(typeof GPS3!=='undefined'&&Array.isArray(GPS3))GPS3.forEach(g=>{if(isGameCat(g.folders))pushQ(g.title);});
+  document.querySelectorAll('span[data-rq]').forEach(el=>pushQ(el.dataset.rq));
+  IDLE_Q=[];REV_Q.length=0;REV_IN.clear();
   if(typeof render3==='function')render3(false);
-  for(const q of qs.slice(0,30)){
-    if(STM_USED>=180)break;
-    try{const r=await fetch(['','api','steam_main'].join(sl)+'?force=1&cc=RU&q='+encodeURIComponent(q));const d=await r.json();if(d&&d.lim&&d.lim.used!==undefined){STM_USED=d.lim.used;updStmGauge();}}catch(e){void 0;}
+  if(nks.size){
+    try{await fetch(['','api','steam_purge'].join(sl),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'vis',nks:[...nks]})});}catch(e){void 0;}
   }
-  bootCachedRevs();
+  syncStmLim();schedRevVis();
 }
 function mountTagHdr3(){
   const ub=document.getElementById('stm_upd_box');
   if(ub&&!document.getElementById('stm_rf_vis')){
     const b=document.createElement('button');b.id='stm_rf_vis';b.className='btn';
     b.style.cssText='padding:2px 5px;font-size:10px;background:#443318;color:#fbd38d;border:1px solid #975a16';
-    b.textContent='Видимые';b.onmouseenter=()=>showStmTip(b,'Перепроверить текущую выборку из поиска/фильтра');b.onmouseleave=hideStmTip;b.onclick=runVisPurge3;
+    b.textContent='Видимые';b.onmouseenter=()=>showStmTip(b,'Сбросить и перепроверить текущую выборку из поиска/фильтра');b.onmouseleave=hideStmTip;b.onclick=runVisPurge3;
     ub.appendChild(b);
   }
   const tb=document.getElementById('tb3'),tbl=tb&&tb.closest('table');
