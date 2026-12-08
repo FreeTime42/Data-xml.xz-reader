@@ -104,9 +104,9 @@ setTimeout(bootCachedRevs,220);setInterval(()=>{if(REV_BOOT&&!REV_Q.length&&REV_
 # === END BLOCK: core ===
 +
 # === BLOCK: tag_flt ===
-# BUILD: v4.7-exact-unique-tag-counts-and-sort | DATE: 2026-12-08 20:55
+# BUILD: v4.8-include-unlinked-folder-tags-in-ranking | DATE: 2026-12-08 21:00
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_idle_3_v47_dedups_tag_counts_by_appid_and_adds_asc_sort_u8) — Counts unique games per tag by appid (no double counting) and adds toggle to inspect rare artifact tags (count=1)
+# CODE: (steam_idle_3_v48_counts_folder_chips_for_unlinked_steam_rows_u8) — Includes tracker category chips from unlinked rows in syncTagList3 so all visible branches contribute to the tag ranking
 
 r"""
 let STM_TAG_Q='',STM_TAGS_ALL=[],STM_TAG_ASC=false;
@@ -119,12 +119,21 @@ function setTagFlt3(val){
 }
 function syncTagList3(){
   const cnt=new Map(),seen=new Set();
-  REV_M.forEach((v,k)=>{
-    if(!v||!v.ok||!Array.isArray(v.tags)||!v.tags.length)return;
-    const uid=v.appid?('id:'+v.appid):('k:'+normStmK(k));
-    if(seen.has(uid))return;seen.add(uid);
-    v.tags.forEach(t=>cnt.set(t,(cnt.get(t)||0)+1));
-  });
+  const add=(t)=>{if(t)cnt.set(t,(cnt.get(t)||0)+1);};
+  if(typeof GPS3!=='undefined'&&Array.isArray(GPS3)&&GPS3.length){
+    GPS3.forEach(g=>{
+      const sq=cleanStm(g.title),rv=REV_M.get(sq)||REV_M.get(normStmK(sq));
+      const ts=(rv&&rv.ok&&Array.isArray(rv.tags)&&rv.tags.length)?rv.tags:((typeof _parseFldrChips3==='function')?_parseFldrChips3(g.folders).deep:[]);
+      ts.forEach(add);
+    });
+  }else{
+    REV_M.forEach((v,k)=>{
+      if(!v||!v.ok||!Array.isArray(v.tags)||!v.tags.length)return;
+      const uid=v.appid?('id:'+v.appid):('k:'+normStmK(k));
+      if(seen.has(uid))return;seen.add(uid);
+      v.tags.forEach(add);
+    });
+  }
   STM_TAGS_ALL=[...cnt.entries()].sort((a,b)=>STM_TAG_ASC?(a[1]-b[1]||a[0].localeCompare(b[0])):(b[1]-a[1]||a[0].localeCompare(b[0])));
 }
 function renderTagDd3(open){
