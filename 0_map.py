@@ -1,12 +1,12 @@
-# BUILD: v4.3-deterministic-recovery-rule-in-map | DATE: 2026-12-08 11:53
+# BUILD: v4.4-scan-js-blocks-only-in-manifest | DATE: 2026-12-08 12:07
 # ENCODING: UTF-8 (no BOM)
-# CODE: (map_0_v43_syncs_deterministic_blackbox_recovery_rule_u8) — Embeds the deterministic NO_HALLUCINATION_AND_FAST_RECOVERY rule and 3-tier blackbox protocol into 0_map.py
+# CODE: (map_0_v44_scans_js_functions_only_inside_js_blocks_u8) — Scans JS functions strictly inside JS = """...""" blocks so prose examples like function name(...) never pollute 00_manifest.json
 import ast, glob, json, os, re, sys
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 
 PROJECT_MAP = (
-    "=== ГЛАВНЫЙ НАВИГАТОР ПРОЕКТА (0_map.py — v4.3) ===\n\n"
+    "=== ГЛАВНЫЙ НАВИГАТОР ПРОЕКТА (0_map.py — v4.4) ===\n\n"
     "[1. ПРОТОКОЛ ДЕТЕРМИНИРОВАННОГО ВОССТАНОВЛЕНИЯ (RULE: NO_HALLUCINATION_AND_FAST_RECOVERY)]\n"
     "- IF (контекст_неполный) OR (причина_сбоя_не_подтверждена_данными) OR (неудачных_патчей_подряд >= 2):\n"
     "  * STRICT_FORBIDDEN: генерация кода по предположениям, обход ошибок костылями, удаление/подмена рабочих функций.\n"
@@ -45,12 +45,13 @@ def _scan_one(fp):
     except Exception as e:
         print(f"[ERR] _scan_one: {e}")
         funcs = []
-    clean_js = re.sub(r"'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"", '""', txt)
-    js_f = re.findall(r'(?:function\s+([A-Za-z0-9_$]+)\s*\(|const\s+([A-Za-z0-9_$]+)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z0-9_$]+)\s*=>)', clean_js)
-    for a, b in js_f:
-        nm = a or b
-        if nm and nm not in funcs:
-            funcs.append(nm)
+    for jm in re.finditer(r'(?:^|\n)\s*JS\s*=\s*r?"""([\s\S]*?)"""', txt):
+        clean_js = re.sub(r"'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"|`(?:\\.|[^`\\])*`", '""', jm.group(1))
+        js_f = re.findall(r'(?:function\s+([A-Za-z0-9_$]+)\s*\(|const\s+([A-Za-z0-9_$]+)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z0-9_$]+)\s*=>)', clean_js)
+        for a, b in js_f:
+            nm = a or b
+            if nm and nm not in funcs:
+                funcs.append(nm)
     return {'role': role, 'blocks': blocks, 'functions': funcs}
 
 def build_manifest():
@@ -58,7 +59,7 @@ def build_manifest():
     mp = os.path.join(BASE, '00_manifest.json')
     tmp = mp + '.tmp'
     with open(tmp, 'w', encoding='utf-8') as f:
-        json.dump({'version': '4.3', 'files': files_info}, f, ensure_ascii=False, indent=2)
+        json.dump({'version': '4.4', 'files': files_info}, f, ensure_ascii=False, indent=2)
     os.replace(tmp, mp)
     return mp
 

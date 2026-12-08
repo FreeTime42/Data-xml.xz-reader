@@ -214,9 +214,9 @@
   },
   "0_chk_meta.py": {
     "full": {
-      "version": "v1.0",
-      "date": "2026-12-08 10:58",
-      "desc": "Внедряем поддержку вложенных путей по фичам и валидацию AI-Optimized Naming Convention для новых файлов в 0_chk_meta.py (v1.9) и 0_update.py (v6.0)"
+      "version": "v1.1",
+      "date": "2026-12-08 12:05",
+      "desc": "Разрешаем системную папку 000_Start_log в check_naming внутри 0_chk_meta.py (v1.10) 1/2"
     }
   },
   "bootstrap/context_snapshot_builder.py": {
@@ -259,6 +259,13 @@
       "version": "v1.0",
       "date": "2026-12-08 11:46",
       "desc": "Исправляем путь к local_data/steam_cache.json и local_data/steam_rate.json в 4_clean.py (v1.5) 1/4"
+    }
+  },
+  "README.md": {
+    "full": {
+      "version": "v1.0",
+      "date": "2026-12-08 12:58",
+      "desc": "Обновляем описание проекта в README.md под актуальную архитектуру (5 вкладок, потоковая SQLite-индексация, Steam Store API с контролем лимитов и 3-уровневый чёрный ящик диагностики) 2/2"
     }
   }
 }

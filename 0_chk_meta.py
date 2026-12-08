@@ -1,6 +1,6 @@
-# BUILD: v1.9-ai-naming-convention-and-subdirs | DATE: 2026-12-08 11:05
+# BUILD: v1.10-allow-start-log-dir-in-naming-check | DATE: 2026-12-08 12:06
 # ENCODING: UTF-8 (no BOM)
-# CODE: (chk_meta_0_v19_enforces_ai_naming_convention_for_new_files_u8) — Validates snake_case for new code files, kebab-case for folders/docs, and YYYY-MM-DD_cat_slug.md for reports while keeping legacy numbered files working
+# CODE: (chk_meta_0_v110_allows_000_Start_log_system_dir_u8) — Allows 000_Start_log alongside local_data in check_naming while enforcing kebab-case for new feature directories
 import os, re
 
 MOD_NAME = '0_chk_meta.py'
@@ -20,7 +20,7 @@ def check_naming(rel_path, base):
     if os.path.exists(os.path.join(base, *parts)) or _LEGACY_RX.match(fn):
         return ""
     for d in parts[:-1]:
-        if d != 'local_data' and not _KEBAB_DIR_RX.match(d):
+        if d not in ('local_data', '000_Start_log') and not _KEBAB_DIR_RX.match(d):
             return f"Папка '{d}' нарушает стандарт (нужен kebab-case, пример: steam-tools/)"
     if fn.endswith(('.md', '.txt')):
         if not _KEBAB_DOC_RX.match(fn):

@@ -1,12 +1,10 @@
 {
-  "version": "4.1",
+  "version": "4.4",
   "files": {
     "000_Start_Gemini.py": {
-      "role": "Cold-start bootstrap instructing Gemini to follow the 4-step Cascading Debugging protocol starting from 00_block_versions.json instead of requesting entire files",
+      "role": "Updates the verbatim # [КУСОК #1] call in 000_Start_Gemini.py to v1.5",
       "blocks": [],
-      "functions": [
-        "name"
-      ]
+      "functions": []
     },
     "000_help.py": {
       "role": "Protected standalone recovery script: checks all .py files, restores 1_console.py if broken, clears stale server locks, and copies diagnostics",
@@ -27,7 +25,7 @@
       ]
     },
     "0_chk_meta.py": {
-      "role": "Validates snake_case for new code files, kebab-case for folders/docs, and YYYY-MM-DD_cat_slug.md for reports while keeping legacy numbered files working",
+      "role": "Allows 000_Start_log alongside local_data in check_naming while enforcing kebab-case for new feature directories",
       "blocks": [],
       "functions": [
         "check_naming",
@@ -45,13 +43,13 @@
       ]
     },
     "0_map.py": {
-      "role": "Updates 0_map.py documentation for 5th tab База XML / Настройки",
+      "role": "Scans JS functions strictly inside JS = \"\"\"...\"\"\" blocks so prose examples like function name(...) never pollute 00_manifest.json",
       "blocks": [],
       "functions": [
+        "_iter_py_files",
         "_scan_one",
         "build_manifest",
-        "show_map",
-        "name"
+        "show_map"
       ]
     },
     "0_upd_io.py": {
@@ -258,7 +256,6 @@
       "role": "Adds Director's Cut, Special, Definitive Edition, Pack, Deluxe to JS _ED_JS so frontend cache keys match Python norm_q",
       "blocks": [],
       "functions": [
-        "normStmK",
         "isGameCat",
         "cleanStm",
         "hasCyr",
@@ -302,14 +299,10 @@
       ]
     },
     "3_ui.py": {
-      "role": "Uses Math.floor(200 - STM_USED) in the HP tooltip so 199.60 displays as 199 while internal data retains precision",
+      "role": "Calls bootCachedRevs() when switching back to tab 3 (Игры) so background-scanned ratings appear immediately",
       "blocks": [],
       "functions": [
-        "_ld",
-        "_bindHpTip",
-        "_mountDbPill",
-        "_syncStmBox",
-        "_pumpOffscreen3"
+        "_ld"
       ]
     },
     "3_ui_css.py": {
@@ -332,41 +325,7 @@
         "xml_api"
       ],
       "functions": [
-        "esc",
-        "norm",
-        "fmtMb",
-        "getTags",
-        "moveJunkEnd",
-        "cpRow",
-        "mkCp",
-        "mkActPair",
-        "clsInfoPop",
-        "openInfoPop",
-        "mkInfoLinks",
-        "mkBtns",
-        "sw",
-        "initColResize",
-        "isFixed",
-        "minW",
-        "mv",
-        "up",
-        "pickCat",
-        "togCMenu",
-        "renderCMenu",
-        "loadMain",
-        "render",
-        "cmp",
-        "renderTbl",
-        "fetchJsonProg",
-        "updSelCnt",
-        "pollXml",
-        "runXml",
-        "rstXml",
-        "togCat",
-        "selAllCats",
-        "renderCats",
-        "loadCats",
-        "doSearch"
+        "esc"
       ]
     },
     "3_ui_tab1.py": {
@@ -380,14 +339,7 @@
     "3_ui_tab2.py": {
       "role": "Restores clean База XML / Настройки layout without column width controls",
       "blocks": [],
-      "functions": [
-        "setTab2TreeProg",
-        "loadTab2CatsDb",
-        "runTab2Db",
-        "runTab2Slot2",
-        "_initTab2Observers",
-        "sync"
-      ]
+      "functions": []
     },
     "3_ui_tab3.py": {
       "role": "Splits tag_dlg (<2KB) and save_dlg (<2.3KB) into independent blocks",
@@ -436,32 +388,7 @@
         "addonKind3",
         "isMmo3",
         "moveJunkEnd",
-        "okLang",
-        "stmCell3",
-        "stCell3",
-        "setGrpStyle3",
-        "mkSub3",
-        "_parseFldrChips3",
-        "_renderFldrTags3",
-        "mkChip",
-        "_moveStmToStatusCol3",
-        "normNumStr3",
-        "baseBr3",
-        "normKey3",
-        "paintColHdr3",
-        "onSelSort3",
-        "togColSort3",
-        "ak3",
-        "makeTr3",
-        "paintWin3",
-        "jumpWin3",
-        "checkScroll3",
-        "filterItems3",
-        "buildGroups3",
-        "render3",
-        "$3",
-        "iCmp",
-        "gCmp"
+        "okLang"
       ]
     },
     "3_ui_tab4.py": {
@@ -543,12 +470,12 @@
       ]
     },
     "42_analyzer.py": {
-      "role": "Prints block helpers of 1_console.py for clean block-level patching",
+      "role": "Updates 00_manifest.json, verifies .gitignore excludes local_data and 000_Start_log, checks Python syntax, and prints git status",
       "blocks": [],
       "functions": []
     },
     "4_clean.py": {
-      "role": "Cleans cache, temp reports, and parsed database files while strictly preserving local_data/saves and user_marks.json",
+      "role": "Points cleanup targets to local_data/steam_cache.json and steam_rate.json while preserving saves and user_marks.json",
       "blocks": [],
       "functions": []
     },
@@ -558,7 +485,7 @@
       "functions": []
     },
     "96_sys_info.py": {
-      "role": "Compact (<5KB) report generator with traceback guard so console window never closes silently on error",
+      "role": "Summarizes local_data/textData/ in one line without expanding 30+ genre subfolders and includes kebab-case feature modules in [МОДУЛИ]",
       "blocks": [],
       "functions": [
         "safe_sz",
@@ -576,12 +503,11 @@
         "_copy_clip",
         "_check_dead_code",
         "_check_html_and_imports",
-        "run_health",
-        "__DEF__"
+        "run_health"
       ]
     },
     "98_github_prep.py": {
-      "role": "Adds 00_block_versions.json to ALLOWED_FIXED alongside 00_manifest.json",
+      "role": "Automatically untracks 000_Start_log/ from Git index and prints up-to-date release commit command",
       "blocks": [],
       "functions": []
     },
@@ -590,6 +516,20 @@
       "blocks": [],
       "functions": [
         "show_help"
+      ]
+    },
+    "bootstrap/project_report_generator.py": {
+      "role": "Removes backslash before '\\$' in regex patterns so _live_role and JS function scanners match properly",
+      "blocks": [],
+      "functions": [
+        "_sigs_in_chunk",
+        "_calls_and_apis",
+        "_parse_blocks_and_sigs",
+        "_live_role",
+        "_recent_files",
+        "_module_entries",
+        "_header_sections",
+        "generate_start_reports"
       ]
     }
   }
