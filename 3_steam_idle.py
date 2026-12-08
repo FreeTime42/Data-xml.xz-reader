@@ -104,9 +104,9 @@ setTimeout(bootCachedRevs,220);setInterval(()=>{if(REV_BOOT&&!REV_Q.length&&REV_
 # === END BLOCK: core ===
 +
 # === BLOCK: tag_flt ===
-# BUILD: v4.8-include-unlinked-folder-tags-in-ranking | DATE: 2026-12-08 21:00
+# BUILD: v4.9-scrollable-20-rows-height-all-tags | DATE: 2026-12-08 21:05
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_idle_3_v48_counts_folder_chips_for_unlinked_steam_rows_u8) — Includes tracker category chips from unlinked rows in syncTagList3 so all visible branches contribute to the tag ranking
+# CODE: (steam_idle_3_v49_renders_all_tags_in_20_row_viewport_u8) — Renders all matched tags inside a 20-row (540px) scrollable dropdown instead of truncating at 20 items
 
 r"""
 let STM_TAG_Q='',STM_TAGS_ALL=[],STM_TAG_ASC=false;
@@ -146,14 +146,14 @@ function renderTagDd3(open){
   if(!list.length){if(dd)dd.style.display='none';return;}
   if(!dd){
     dd=document.createElement('div');dd.id='stm_tag_dd';
-    dd.style.cssText='position:fixed;z-index:2100;background:#161b22;border:1px solid #3b4454;border-radius:6px;max-height:265px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,.8);font-size:12px;color:#e2e8f0';
+    dd.style.cssText='position:fixed;z-index:2100;background:#161b22;border:1px solid #3b4454;border-radius:6px;max-height:540px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,.8);font-size:12px;color:#e2e8f0';
     document.body.appendChild(dd);
     document.addEventListener('click',e=>{if(e.target!==inp&&!dd.contains(e.target))dd.style.display='none';});
   }
   const r=inp.getBoundingClientRect();
   dd.style.left=r.left+'px';dd.style.top=(r.bottom+3)+'px';dd.style.width=Math.max(210,r.width)+'px';
-  const hd='<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 9px;background:#1d222b;border-bottom:1px solid #303744;font-size:10.5px;color:#8f98a0"><span>Всего меток: <b>'+list.length+'</b></span><span id="tdd_srt" style="color:#63b3ed;cursor:pointer;font-weight:600">'+(STM_TAG_ASC?'Редкие ↑':'Частые ↓')+'</span></div>';
-  const rows=list.slice(0,20).map(([t,n])=>'<div class="tdd-it" data-v="'+esc(t)+'" style="display:flex;justify-content:space-between;gap:8px;padding:5px 9px;cursor:pointer;border-bottom:1px solid #21262d"><span>'+esc(t)+'</span><span style="color:#718096;font-size:10.5px">'+n+'</span></div>').join('');
+  const hd='<div style="position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:4px 9px;background:#1d222b;border-bottom:1px solid #303744;font-size:10.5px;color:#8f98a0"><span>Всего меток: <b>'+list.length+'</b></span><span id="tdd_srt" style="color:#63b3ed;cursor:pointer;font-weight:600">'+(STM_TAG_ASC?'Редкие ↑':'Частые ↓')+'</span></div>';
+  const rows=list.map(([t,n])=>'<div class="tdd-it" data-v="'+esc(t)+'" style="display:flex;justify-content:space-between;gap:8px;padding:5px 9px;cursor:pointer;border-bottom:1px solid #21262d"><span>'+esc(t)+'</span><span style="color:#718096;font-size:10.5px">'+n+'</span></div>').join('');
   dd.innerHTML=hd+rows;
   const srt=document.getElementById('tdd_srt');
   if(srt)srt.onmousedown=e=>{e.preventDefault();e.stopPropagation();STM_TAG_ASC=!STM_TAG_ASC;renderTagDd3(true);};
