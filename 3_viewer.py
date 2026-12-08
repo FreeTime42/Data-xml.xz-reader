@@ -48,9 +48,9 @@ def print_diag():
 # === END BLOCK: diag ===
 
 # === BLOCK: routes ===
-# BUILD: v3.1-post-steam-purge-visible | DATE: 2026-12-08 21:16
+# BUILD: v3.2-purge-vis-keys-in-viewer | DATE: 2026-12-08 21:24
 # ENCODING: UTF-8 (no BOM)
-# CODE: (viewer_3_v31_adds_post_steam_purge_for_visible_list_u8) — Adds POST /api/steam_purge endpoint in routes block to purge specific query keys without URL length limits
+# CODE: (viewer_3_v32_deletes_vis_keys_from_steam_cache_u8) — Deletes specific normalized keys from steam_cache when POST /api/steam_purge is called with kind='vis'
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -95,7 +95,16 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == '/api/marks': mrk3.save_marks(d); self._json({'ok': True})
             elif u.path == '/api/save_as': mrk3.save_named(d.get('name', ''), d.get('data', {})); self._json({'ok': True})
             elif u.path == '/api/load_save': self._json({'ok': True, 'data': mrk3.load_named(d.get('name', ''))})
-            elif u.path == '/api/steam_purge': self._json(_ld_sub("stm3_live", "3_steam.py").purge_revs(d.get('kind', 'vis'), d.get('qs', [])))
+            elif u.path == '/api/steam_purge':
+                stm = _ld_sub("stm3_live", "3_steam.py"); nks = set(d.get('nks') or [])
+                with stm._LOCK:
+                    stm._c_get('_init'); rm = 0
+                    for nk in nks:
+                        if not nk or stm._MEM.get('pin:' + nk): continue
+                        if stm._MEM.pop('rv:' + nk, None) is not None: rm += 1
+                        for sk in [x for x in stm._MEM if x.startswith(('m:', 's:')) and x.endswith(':' + nk)]: stm._MEM.pop(sk, None)
+                    if rm: stm.flush_all(True)
+                self._json({'ok': True, 'cnt': rm})
             elif u.path == '/api/xml_run': _ld_sub("xm3", "3_xml_mgr.py").start_build(d.get('mode', ''), d.get('targets', [])); self._json({'ok': True})
             elif u.path == '/api/xml_reset': _ld_sub("xm3", "3_xml_mgr.py").reset_xml_data(); self._json({'ok': True})
             elif u.path == '/api/perf': print(f"  [TAB {d.get('tab')}] {d.get('ms')}ms", flush=True); self._json({'ok': True})
