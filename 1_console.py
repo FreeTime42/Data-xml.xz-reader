@@ -11,6 +11,9 @@ DATA_DIR = os.path.join(BASE, 'local_data', 'data')
 STATE_F = os.path.join(DATA_DIR, '_viewer.json')
 
 # === BLOCK: helpers ===
+# BUILD: v5.1-align-console-columns-to-pos54 | DATE: 2026-12-08 17:40
+# ENCODING: UTF-8 (no BOM)
+# CODE: (console_1_v51_aligns_helpers_columns_to_menu_axis_u8) — Aligns database status and update history separators strictly to column 54 to match MENU_TPL right column
 import datetime, glob, re, time
 from urllib.request import Request, urlopen
 
@@ -28,7 +31,8 @@ def get_upd_hist():
         d = json.load(open(fp, encoding='utf-8'))
         lst = d if isinstance(d, list) else ([d] if isinstance(d, dict) else [])
         return [x for x in lst if not str(x.get('err', '')).startswith('=== ')]
-    except Exception:
+    except Exception as e:
+        print(f"[DEBUG] get_upd_hist: {e}")
         return []
 
 def fmt_upd_and_task(hist):
@@ -38,13 +42,13 @@ def fmt_upd_and_task(hist):
     for i, e in enumerate(rev_hist):
         pref = "  Последние обн.    : " if i == 0 else "                    : "
         ts = str(e.get('ts', ''))
-        max_body = 77 - len(pref) - len(ts) - 3
+        col_w = 31
         if e.get('ok'):
-            body = _cut80("[OK] " + str(e.get('lbl', '')), max_body)
-            rows.append(f"{pref}{G}{body}{X} | {ts}")
+            raw_b = _cut80("[OK] " + str(e.get('lbl', '')), col_w)
+            rows.append(f"{pref}{G}{raw_b:<{col_w}}{X} | {ts}")
         else:
-            body = _cut80("[ОШИБКА] " + str(e.get('err') or e.get('lbl', '')), max_body)
-            rows.append(f"{pref}{R}{body}{X} | {ts}")
+            raw_b = _cut80("[ОШИБКА] " + str(e.get('err') or e.get('lbl', '')), col_w)
+            rows.append(f"{pref}{R}{raw_b:<{col_w}}{X} | {ts}")
     if not rows:
         rows.append("  Последние обн.    : нет")
     cur = hist[0] if hist else {}
@@ -73,7 +77,7 @@ def fmt_upd_and_task(hist):
         rows.append(f"  {C}Текущие цели (5)  :{X}")
         for idx, g in enumerate(reversed(goals), 1):
             rows.append(f"    {C}{_cut80(f'{idx}. {g}', 73)}{X}")
-    nx = _cut80(nx_raw or "Нажмите 2 для перезапуска сервера", 58)
+    nx = _cut80(nx_raw or "Нажмите 2 для перезапуска сервера", 56)
     rows.append(f"  {Y}Что делать дальше : {nx}{X}")
     return "\n".join(rows)
 
@@ -84,15 +88,15 @@ def db_status_line():
     jp = os.path.join(DATA_DIR, 'database.json')
     ax = max(xzs, key=os.path.getmtime) if xzs else ''
     ad = max(dbs, key=os.path.getmtime) if dbs else ''
-    s_xz = f"{os.path.basename(ax):<28} | {_fdate(ax)}" if ax else "нет"
-    s_db = f"{os.path.basename(ad):<28} | {_fdate(ad)}" if dbs else "нет"
+    s_xz = f"{os.path.basename(ax):<31} | {_fdate(ax)}" if ax else "нет"
+    s_db = f"{os.path.basename(ad):<31} | {_fdate(ad)}" if dbs else "нет"
     s_js = "нет"
     if os.path.exists(jp):
         try:
             d = json.load(open(jp, encoding='utf-8'))
-            s_js = f"{'database.json (' + str(len(d.get('items', []))) + ' зап.)':<28} | {d.get('updated_at', _fdate(jp))}"
+            s_js = f"{'database.json (' + str(len(d.get('items', []))) + ' зап.)':<31} | {d.get('updated_at', _fdate(jp))}"
         except Exception:
-            s_js = f"{'database.json':<28} | {_fdate(jp)}"
+            s_js = f"{'database.json':<31} | {_fdate(jp)}"
     return f"  Архив (.xml.xz)   : {s_xz}\n  База SQLite (.db) : {s_db}\n  Сборка [4] (JSON) : {s_js}\n" + "-" * 78
 
 def stop_server():
@@ -101,47 +105,62 @@ def stop_server():
     try:
         st = json.load(open(STATE_F, encoding='utf-8'))
         pid, url = int(st.get('pid', 0)), st.get('url', '').rstrip('/')
-    except Exception: pass
+    except Exception as e:
+        print(f"[DEBUG] stop_server read: {e}")
     if url:
         try:
             urlopen(Request(url + '/api/shutdown', data=b'{}', method='POST'), timeout=1.0).read()
             for _ in range(15):
                 if not os.path.exists(STATE_F): return
                 time.sleep(0.08)
-        except Exception: pass
+        except Exception as e:
+            print(f"[DEBUG] stop_server http: {e}")
     if pid > 0:
         try: subprocess.run(['taskkill', '/F', '/PID', str(pid)], capture_output=True)
-        except Exception: pass
+        except Exception as e:
+            print(f"[DEBUG] stop_server kill: {e}")
     try: os.remove(STATE_F)
     except OSError: pass
 
 def run_py(fn, new_win=False):
     fp = os.path.join(BASE, fn)
-    if new_win: subprocess.Popen([sys.executable, fp], creationflags=subprocess.CREATE_NEW_CONSOLE)
-    else: subprocess.run([sys.executable, fp])
+    if new_win:
+        subprocess.Popen([sys.executable, fp], creationflags=subprocess.CREATE_NEW_CONSOLE)
+    else:
+        subprocess.run([sys.executable, fp])
 # === END BLOCK: helpers ===
 
 # === BLOCK: menu ===
+# BUILD: v5.2-exact-col54-menu-alignment | DATE: 2026-12-08 17:46
+# ENCODING: UTF-8 (no BOM)
+# CODE: (console_1_v52_formats_menu_rows_to_exact_col54_u8) — Formats every MENU_TPL row dynamically to column 54 so all opening parentheses align strictly with status/history pipes
 import msvcrt, time
 from importlib.util import spec_from_file_location, module_from_spec
 
-MENU_TPL = """==============================================================================
-                        АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ (v5.0)
-==============================================================================
-  [1] Обновить код из буфера (или просто нажмите Ctrl+V) (0_update.py)
-{line2}
-  [3] Сбор страниц с форума по Ctrl+A -> Ctrl+C         (2_grab.py)
-  [4] Собрать / обновить базу из local_data/textData    (2_test_parse.py)
-  [5] Показать сводку по базе и пропущенным страницам  (5_stats.py)
-  [6] Открыть папку local_data/                         (базы, выгрузки, XML)
-  [7] Очистить локальные куки, кэш и базу в папке       (4_clean.py)
-  [8] Открыть инструкцию и заметки по обновлениям       (99_help.py)
-  [9] Убрать личные файлы и подготовить к GitHub        (98_github_prep.py)
- [95] Собрать стартовый отчёт для ИИ (000_Start_log/)   (project_report_generator)
- [96] Открыть служебный отчёт в отдельном окне          (96_sys_info.py)
- [97] Проверить здоровье проекта (статус, базы, связи)  (97_health_check.py)
-  [0] Выход                                             (закрыть сервер и консоль)
-=============================================================================="""
+_MENU_ITEMS = [
+    ("  [1] Обновить код из буфера (нажмите Ctrl+V)", "0_update.py"),
+    ("{line2}", ""),
+    ("  [3] Сбор страниц с форума по Ctrl+A -> Ctrl+C", "2_grab.py"),
+    ("  [4] Собрать / обновить базу из local_data/textData", "2_test_parse.py"),
+    ("  [5] Показать сводку по базе и пропущенным страницам", "5_stats.py"),
+    ("  [6] Открыть папку local_data/", "базы, выгрузки, XML"),
+    ("  [7] Очистить локальные куки, кэш и базу в папке", "4_clean.py"),
+    ("  [8] Открыть инструкцию и заметки по обновлениям", "99_help.py"),
+    ("  [9] Убрать личные файлы и подготовить к GitHub", "98_github_prep.py"),
+    (" [94] Запустить автотесты парсеров (unittest)", "tests/test_parsers.py"),
+    (" [95] Собрать стартовый отчёт для ИИ (000_Start_log/)", "project_report_generator"),
+    (" [96] Открыть служебный отчёт в отдельном окне", "96_sys_info.py"),
+    (" [97] Проверить здоровье проекта (статус, базы, связи)", "97_health_check.py"),
+    ("  [0] Выход", "закрыть сервер и консоль"),
+]
+
+MENU_TPL = "\n".join([
+    "=" * 78,
+    "                        АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ (v5.2)",
+    "=" * 78,
+    *[l if l == "{line2}" else f"{l:<54}({r})" for l, r in _MENU_ITEMS],
+    "=" * 78,
+])
 
 def run_py(fn, new_win=False):
     fp = os.path.join(BASE, fn)
@@ -176,7 +195,7 @@ def read_cmd(max_len=5):
 
 while True:
     hist = get_upd_hist()
-    raw2 = "  [2] Запустить веб-оболочку в отдельном окне          (3_viewer.py)"
+    raw2 = f"{'  [2] Запустить веб-оболочку в отдельном окне':<54}(3_viewer.py)"
     c2 = "\033[92m" if (hist and hist[0].get('ok')) else ("\033[91m" if (hist is None or hist) else "")
     line2 = f"{c2}{raw2}\033[0m" if c2 else raw2
     os.system('cls'); print(MENU_TPL.format(line2=line2)); print(db_status_line()); print(fmt_upd_and_task(hist)); print("-" * 78)
@@ -200,13 +219,17 @@ while True:
     elif cmd == '8': run_py('99_help.py')
     elif cmd == '9': stop_server(); run_py('98_github_prep.py'); pause()
     elif cmd == '42': run_py('42_analyzer.py', new_win=True)
+    elif cmd == '94':
+        print("\n=== ЗАПУСК МОДУЛЬНЫХ ТЕСТОВ (tests/test_parsers.py) ===\n")
+        run_py(os.path.join('tests', 'test_parsers.py'))
+        pause()
     elif cmd == '95':
         try:
             sp_m = spec_from_file_location("map0", os.path.join(BASE, "0_map.py"))
             m0 = module_from_spec(sp_m); sp_m.loader.exec_module(m0); m0.build_manifest()
             sp_r = spec_from_file_location("rep_gen", os.path.join(BASE, "bootstrap", "project_report_generator.py"))
             rg = module_from_spec(sp_r); sp_r.loader.exec_module(rg)
-            parts = rg.generate_start_reports("v1.1")
+            parts = rg.generate_start_reports("v1.6")
             print(f"\n\033[92m[✔] Манифест обновлён. Томов в 000_Start_log/: {len(parts)}\033[0m")
             for fn, kb in parts: print(f"  - 000_Start_log/{fn} ({kb} КБ)")
         except Exception as e:

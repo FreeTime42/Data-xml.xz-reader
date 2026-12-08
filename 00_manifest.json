@@ -530,6 +530,13 @@
         "_header_sections",
         "generate_start_reports"
       ]
+    },
+    "tests/test_parsers.py": {
+      "role": "Verifies clean_b, get_franchise, extract_branches (anthology, addon, VR, combo packs), p_int, to_mb, and RE_AUTHOR in 2_branches.py and 2_test_parse.py",
+      "blocks": [],
+      "functions": [
+        "_load"
+      ]
     }
   }
 }
