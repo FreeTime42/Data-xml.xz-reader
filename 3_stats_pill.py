@@ -1,10 +1,10 @@
-# BUILD: v1.1-non-clickable-stats-pill | DATE: 2026-12-08 22:59
+# BUILD: v1.3-fix-bidirectional-name-sort | DATE: 2026-12-08 23:03
 # ENCODING: UTF-8 (no BOM)
-# CODE: (stats_pill_3_v11_removes_click_handlers_keeps_module_u8) — Keeps standalone 3_stats_pill.py active with hover tooltip only and removes all click actions
+# CODE: (stats_pill_3_v13_fixes_bidirectional_name_sorting_u8) — Wraps buildGroups3 inside 3_stats_pill.py so name sorting respects SDIR3 in both ascending (А-Я) and descending (Я-А) directions
 
 JS = r"""
 (function(){
-  let _POOL=null,_RAW_LEN=0,_LAST_SIG='';
+  let _POOL=null,_RAW_LEN=0,_LAST_SIG='',_NM_DIR=1;
   function getPool(){
     if(typeof RAW==='undefined'||!Array.isArray(RAW)||!RAW.length)return null;
     if(_POOL&&_RAW_LEN===RAW.length)return _POOL;
@@ -35,7 +35,49 @@ JS = r"""
     }
     return {blu:blu,red:red,unk:unk,tot:pool.length};
   }
+  function hookNameSort(){
+    if(window._nmSortHooked||typeof buildGroups3!=='function')return;
+    window._nmSortHooked=true;
+    const orig=buildGroups3;
+    buildGroups3=function(flt,sk,iCmp){
+      const gs=orig.apply(this,arguments);
+      if(sk==='name'){
+        gs.sort((a,b)=>String(a.title||'').localeCompare(String(b.title||''),'ru',{sensitivity:'base'})*_NM_DIR);
+        if(typeof ORD3!=='undefined'){ORD3.clear();gs.forEach((g,i)=>ORD3.set(g.key,i));}
+      }
+      return gs;
+    };
+  }
+  function syncNameHdr(){
+    hookNameSort();
+    const tb=document.getElementById('tb3'),tbl=tb&&tb.closest('table');if(!tbl)return;
+    const th0=tbl.querySelector('thead th');if(!th0)return;
+    if(!th0.dataset.nmSrt){
+      th0.dataset.nmSrt='1';
+      th0.style.cursor='pointer';
+      th0.style.userSelect='none';
+      th0.title='Сортировать по названию (А–Я / Я–А)';
+      th0.addEventListener('click',e=>{
+        if(e.target.closest('#stm_tri_cnt,#stm_tbl_hp,.col-res'))return;
+        const sel=document.getElementById('s3');
+        if(sel&&sel.value==='name'){_NM_DIR=-_NM_DIR;}
+        else{_NM_DIR=1;if(sel)sel.value='name';}
+        if(typeof SDIR3!=='undefined')SDIR3=_NM_DIR;
+        if(typeof render3==='function')render3(true);
+        syncNameHdr();
+      });
+    }
+    const sel=document.getElementById('s3'),isNm=sel&&sel.value==='name';
+    const dir=_NM_DIR>0?' ▴':' ▾';
+    const lbl=th0.querySelector('span');
+    if(lbl&&lbl.textContent.startsWith('Игра / Ветка')){
+      const want='Игра / Ветка'+(isNm?dir:'');
+      if(lbl.textContent!==want)lbl.textContent=want;
+      lbl.style.color=isNm?'#63b3ed':'';
+    }
+  }
   function mountTriPill(){
+    syncNameHdr();
     const hp=document.getElementById('stm_tbl_hp');if(!hp)return;
     const old=document.getElementById('stm_db_cnt');if(old)old.remove();
     const st=calcTri();if(!st)return;
@@ -45,6 +87,7 @@ JS = r"""
       box.style.cssText='margin-left:auto;margin-right:6px;display:inline-flex;align-items:center;gap:4px;padding:2px 8px;font-size:11px;background:#141920;border:1px solid #2d3748;border-radius:6px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;user-select:none';
       box.innerHTML='<span id="tri_b" style="color:#63b3ed">0</span><span style="color:#4a5568">/</span><span id="tri_r" style="color:#feb2b2">0</span><span style="color:#4a5568">/</span><span id="tri_u" style="color:#8f98a0">0</span>';
       hp.before(box);
+      box.onclick=e=>e.stopPropagation();
       box.onmouseleave=()=>{if(typeof hideStmTip==='function')hideStmTip();};
     }
     const sig=st.blu+'|'+st.red+'|'+st.unk;
