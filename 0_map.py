@@ -1,29 +1,53 @@
-# BUILD: v4.4-scan-js-blocks-only-in-manifest | DATE: 2026-12-08 12:07
+# BUILD: v4.5-fix-fstring-js-scan-dedup-and-static-roles | DATE: 2026-12-08 15:26
 # ENCODING: UTF-8 (no BOM)
-# CODE: (map_0_v44_scans_js_functions_only_inside_js_blocks_u8) — Scans JS functions strictly inside JS = """...""" blocks so prose examples like function name(...) never pollute 00_manifest.json
+# CODE: (map_0_v45_scans_all_js_triple_strings_and_dedups_funcs_u8) — Matches JS = f"""/r"""/''' blocks, deduplicates function names, and assigns stable architectural roles to core modules
 import ast, glob, json, os, re, sys
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 
-PROJECT_MAP = (
-    "=== ГЛАВНЫЙ НАВИГАТОР ПРОЕКТА (0_map.py — v4.4) ===\n\n"
-    "[1. ПРОТОКОЛ ДЕТЕРМИНИРОВАННОГО ВОССТАНОВЛЕНИЯ (RULE: NO_HALLUCINATION_AND_FAST_RECOVERY)]\n"
-    "- IF (контекст_неполный) OR (причина_сбоя_не_подтверждена_данными) OR (неудачных_патчей_подряд >= 2):\n"
-    "  * STRICT_FORBIDDEN: генерация кода по предположениям, обход ошибок костылями, удаление/подмена рабочих функций.\n"
-    "  * MANDATORY_ACTION: запросить уточнение у пользователя через bootstrap/project_report_generator.py -> 000_Start_log/ (level='basic' | 'medium' | 'large', focus=[...]).\n"
-    "- OPTIMIZATION_TARGET: минимизация времени устранения дефекта (MTTR -> min) за счёт точных данных чёрного ящика.\n\n"
-    "[2. ЖЕЛЕЗНЫЕ ПРАВИЛА РАЗРАБОТКИ]\n"
-    "- СТАНДАРТ ИМЁН (AI-Optimized Naming Convention): новый код -> snake_case без сокращений (data_processor.py), папки и .md -> kebab-case, отчёты -> ГГГГ-ММ-ДД_категория_суть.md. Существующие 0_..99_ — легаси-ядро.\n"
-    "- СОХРАНЕНИЕ ФУНКЦИЙ: При правке сохранять ВСЕ существующие def/function (неиспользуемые помечать # UNUSED: имя).\n"
-    "- ЕДИНЫЙ СТИЛЬ JS: Объявлять функции верхнего уровня только через function name(...) (не более 150 строк, вложенность <= 5).\n"
-    "- АТОМАРНАЯ ЗАПИСЬ: Критичные JSON/DB писать через .tmp + os.replace(tmp, final).\n"
-    "- ВИДИМОСТЬ ОШИБОК: Запрещён глухой except Exception: pass — писать print(f'[ERR] fn: {e}') или [DEBUG].\n"
-    "- ПЕРЕЗАПУСК СЕРВЕРА: После любой правки .py в # NEXT: писать [ЗАПУСТИТЬ] Сервер [2] (не F5).\n"
-    "- ЛИМИТ БУФЕРА: Один # [КУСОК #NN] строго <= 5.5 КБ (жёсткий потолок 0_update.py = 16.5 КБ).\n\n"
-    "[3. КАРТА ВКЛАДОК И СЕРВЕРА]\n"
-    "- Вкладки (3_ui.py): 1: Игры (3_ui_tab3.py), 2: Тест 1 (3_ui_tab1.py), 3: Тест 2 (3_ui_tab5.py), 4: Поиск (3_ui_tab4.py), 5: База XML / Настройки (3_ui_tab2.py).\n"
-    "- Сервер: 3_viewer.py + 3_bridge.py; Steam: 3_steam.py + 3_steam_dict.py + 3_steam_idle.py + 3_steam_pop.py.\n"
-)
+STATIC_ROLES = {
+    '000_Start_Gemini.py': 'Холодный старт ИИ-ассистента, правила среды и 3-уровневый протокол чёрного ящика',
+    '000_help.py': 'Автономный аварийный спасатель: проверка синтаксиса, сброс блокировок и восстановление 1_console.py',
+    '0_chk_js.py': 'Валидатор JS: проверка длины функций (<=150 стр.), вложенности (<=5) и баланса скобок/кавычек',
+    '0_chk_meta.py': 'Валидатор метаданных, лимитов размера, стандарта имён (snake_case/kebab-case) и сохранности функций',
+    '0_chk_py.py': 'Валидатор синтаксиса Python через compile() перед записью на диск',
+    '0_map.py': 'Навигатор проекта и генератор живого манифеста 00_manifest.json (модули, блоки, функции)',
+    '0_upd_io.py': 'Работа с буфером обмена Win32 (GetConsoleWindow) и журналом обновлений last_update.json',
+    '0_update.py': 'Модульный обновлятор кода из буфера обмена (Ctrl+V) с валидаторами и авто-запуском 42_analyzer.py',
+    '1_console.py': 'Главная консоль управления: меню команд, статус баз, управление сервером и авто-вставка Ctrl+V',
+    '2_branches.py': 'Нормализация названий раздач, выделение базовых игр, франшиз и объединение антологий в ветки',
+    '2_grab.py': 'Полуавтоматический сборщик страниц форума из буфера обмена с разбивкой по разделам',
+    '2_grab_diff.py': 'Отслеживание перемещений раздач между разделами форума (из Новинок в целевые ветки)',
+    '2_test_parse.py': 'Парсер сохранённых страниц textData в структурированную базу database.json',
+    '3_bridge.py': 'Мост данных сервера: поиск по SQLite/XML, обогащение карточек, генерация Magnet и слайдов',
+    '3_marks.py': 'Хранение и управление пользовательскими тегами, скрытыми группами и пресетами local_data/saves/',
+    '3_slots.py': 'Реестр и движок монтирования вложенных виджетов в слоты тестовых вкладок',
+    '3_srv_exit.py': 'Безопасное авто-завершение HTTP-сервера при закрытии вкладки браузера (/api/bye)',
+    '3_steam.py': 'Ядро Steam Store API: кэш steam_cache.json, лимитер запросов (200 HP) и карточки игр',
+    '3_steam_dict.py': 'Фоновый воркер Steam Store, нормализация названий и парсинг обзоров/жанров',
+    '3_steam_idle.py': 'Клиентский контроллер очереди Steam, индикатор запаса запросов (HP) и синхронизация кэша',
+    '3_steam_pop.py': 'Двухпанельное всплывающее окно карточки Steam (обзоры, цена, скриншоты, выбор AppID)',
+    '3_ui.py': 'Главный сборщик HTML/JS веб-оболочки на 5 вкладок и переключение режимов',
+    '3_ui_css.py': 'Стили веб-оболочки (базовая разметка, вкладки, виртуализированная таблица, дерево XML)',
+    '3_ui_js.py': 'Общая клиентская логика: ресайз колонок, фильтрация веток, API выбора категорий XML',
+    '3_ui_tab1.py': 'Вкладка 2 (Тест 1): изолированный слот для экспериментов и новых виджетов',
+    '3_ui_tab2.py': 'Вкладка 5 (База XML / Настройки): управление индексацией XML-дампов и пересборкой баз',
+    '3_ui_tab3.py': 'Вкладка 1 (Игры): главная таблица веток, сортировка, теги 3x2, статусы Steam и экспорт списков',
+    '3_ui_tab4.py': 'Вкладка 4 (Поиск): дерево категорий и полнотекстовый поиск по модульным базам SQLite',
+    '3_ui_tab5.py': 'Вкладка 3 (Тест 2): второй изолированный слот для проверки модулей',
+    '3_viewer.py': 'Локальный HTTP-сервер веб-оболочки и маршрутизатор /api/* запросов',
+    '3_xml_mgr.py': 'Менеджер фоновой индексации архивов *.xml.xz в SQLite и справочники Info',
+    '3_xml_split.py': 'Потоковая нарезка XML-дампов по категориям форума в модульные базы SQLite (.db)',
+    '3_xml_work.py': 'Быстрая потоковая упаковка справочников Info (.xml.xz) с контролем памяти',
+    '42_analyzer.py': 'Исполнитель одноразовых диагностических и сервисных скриптов через 0_update.py',
+    '4_clean.py': 'Очистка кэша, временных отчётов и баз с защитой пользовательских меток и сохранений',
+    '5_stats.py': 'Консольная сводка статистики по database.json и собранным разделам textData',
+    '96_sys_info.py': 'Генератор компактного технического отчёта о состоянии модулей и баз проекта',
+    '97_health_check.py': 'Трёхуровневый аудит целостности проекта: мёртвый код, манифест и связи HTML/JS/Python',
+    '98_github_prep.py': 'Подготовка репозитория к публикации на GitHub: обновление манифеста, .gitignore и очистка корня',
+    '99_help.py': 'Консольная справка по горячим клавишам и возможностям программы',
+    'bootstrap/project_report_generator.py': 'Генератор 3-уровневых отчётов чёрного ящика (basic/medium/large) в папку 000_Start_log/',
+}
 
 def _iter_py_files():
     out = sorted(glob.glob(os.path.join(glob.escape(BASE), '*.py')))
@@ -36,22 +60,26 @@ def _iter_py_files():
     return out
 
 def _scan_one(fp):
+    rel = os.path.relpath(fp, BASE).replace('\\', '/')
     txt = open(fp, 'r', encoding='utf-8', errors='replace').read()
     blocks = re.findall(r'(?:#|//)\s*===\s*BLOCK:\s*([A-Za-z0-9_]+)\s*===', txt)
     m_role = re.search(r'(?m)^# CODE:\s*(?:[^\n—]+—\s*)?(.+)$', txt[:600])
-    role = m_role.group(1).strip() if m_role else ''
+    role = STATIC_ROLES.get(rel) or (m_role.group(1).strip() if m_role else '')
+    funcs, seen = [], set()
     try:
-        funcs = [n.name for n in ast.parse(txt).body if isinstance(n, ast.FunctionDef)]
+        for n in ast.parse(txt).body:
+            if isinstance(n, ast.FunctionDef) and n.name not in seen:
+                seen.add(n.name); funcs.append(n.name)
     except Exception as e:
         print(f"[ERR] _scan_one: {e}")
-        funcs = []
-    for jm in re.finditer(r'(?:^|\n)\s*JS\s*=\s*r?"""([\s\S]*?)"""', txt):
-        clean_js = re.sub(r"'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"|`(?:\\.|[^`\\])*`", '""', jm.group(1))
+    for jm in re.finditer(r'(?:^|\n)\s*JS\s*=\s*[fFrRuU]{0,2}("""[\s\S]*?"""|\'\'\'[\s\S]*?\'\'\')', txt):
+        raw_js = jm.group(1)[3:-3]
+        clean_js = re.sub(r"'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"|`(?:\\.|[^`\\])*`", '""', raw_js)
         js_f = re.findall(r'(?:function\s+([A-Za-z0-9_$]+)\s*\(|const\s+([A-Za-z0-9_$]+)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z0-9_$]+)\s*=>)', clean_js)
         for a, b in js_f:
             nm = a or b
-            if nm and nm not in funcs:
-                funcs.append(nm)
+            if nm and nm not in seen:
+                seen.add(nm); funcs.append(nm)
     return {'role': role, 'blocks': blocks, 'functions': funcs}
 
 def build_manifest():
@@ -59,15 +87,14 @@ def build_manifest():
     mp = os.path.join(BASE, '00_manifest.json')
     tmp = mp + '.tmp'
     with open(tmp, 'w', encoding='utf-8') as f:
-        json.dump({'version': '4.4', 'files': files_info}, f, ensure_ascii=False, indent=2)
+        json.dump({'version': '4.5', 'files': files_info}, f, ensure_ascii=False, indent=2)
     os.replace(tmp, mp)
     return mp
 
 def show_map():
     mp = build_manifest()
     files = _iter_py_files()
-    print(PROJECT_MAP.strip())
-    print(f"\n[МАНИФЕСТ ОБНОВЛЁН]: {os.path.basename(mp)} ({len(files)} модулей)")
+    print(f"=== ГЛАВНЫЙ НАВИГАТОР ПРОЕКТА (0_map.py — v4.5) ===\n[МАНИФЕСТ ОБНОВЛЁН]: {os.path.basename(mp)} ({len(files)} модулей)")
 
 if __name__ == '__main__':
     if '--check' in sys.argv:
