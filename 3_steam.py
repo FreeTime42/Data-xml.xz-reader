@@ -3,7 +3,7 @@
 # CODE: (steam_3_v23_restores_v20_paths_and_main_game_card_with_bg_worker_u8) — Restores cache block and api block markers in 3_steam.py
 
 # === BLOCK: cache ===
-import atexit, ctypes, json, os, re, threading, time
+import atexit, ctypes, json, os, re, sys, threading, time
 from importlib.util import spec_from_file_location, module_from_spec
 from urllib.parse import quote
 from urllib.request import Request, urlopen
@@ -21,7 +21,7 @@ def _sd():
     global _SD_MOD
     if _SD_MOD is None:
         sp = spec_from_file_location("sd3", os.path.join(BASE, "3_steam_dict.py"))
-        m = module_from_spec(sp); sp.loader.exec_module(m); _SD_MOD = m
+        m = module_from_spec(sp); sys.modules["sd3"] = m; sp.loader.exec_module(m); _SD_MOD = m
     return _SD_MOD
 
 def flush_all(force=False):
@@ -72,6 +72,8 @@ def _c_set(k, val):
 
 def rate_stat(add_hit=False):
     global _RATE_ST, _RATE_DIRTY
+    try: _sd()
+    except Exception: pass
     with _LOCK:
         now = time.time()
         _c_get('_init')
@@ -294,9 +296,8 @@ def main_game_card(q, cc='RU', force=False, pin_id=''):
 def _build_bg_queue():
     db_fp = os.path.join(BASE, 'local_data', 'data', 'database.json')
     if not os.path.exists(db_fp): return []
-    try: items = json.load(open(db_fp, encoding='utf-8')).get('items', [])
+    try: items = json.load(open(db_fp, encoding='utf-8')).get('items') or []
     except Exception: return []
     games = [x for x in items if str(x.get('folder_cat', '')).strip().lower().startswith('игры >') and not any(w in str(x.get('folder_cat', '')).lower() for w in ('антологии и сборники', 'прочее для windows-игр'))]
     games.sort(key=lambda x: (-int(x.get('seeds') or 0), -int(x.get('downloads') or 0)))
-    sd, rx_brk = _sd(), re.compile(r'\[[^\]]*\]|\([^)]*\)')
 # === END BLOCK: api ===

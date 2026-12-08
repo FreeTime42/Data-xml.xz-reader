@@ -1,18 +1,12 @@
-# BUILD: v2.9-normalize-and-ampersand-in-norm-q | DATE: 2026-12-08 00:46
+# BUILD: v4.0-bg-worker-190hp-bypass-195-cap | DATE: 2026-12-08 08:29
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_dict_3_v29_normalizes_and_ampersand_tokens_u8) — Treats 'and' and '&' as equivalent optional connectors in norm_q so 'Hela of Mice and Magic' matches 'Hela: of Mice & Magic'
-import json, re, threading, urllib.parse, urllib.request
+# CODE: (steam_dict_3_v40_runs_bg_worker_down_to_190_hp_u8) — Calls quick_rev with mode='vis' whenever rem >= 191 so it is never blocked by the old 195 HP idle cap while strictly respecting the 190 HP floor
+import json, os, re, sys, threading, time, urllib.parse, urllib.request
 
 REV_RU = dict(x.split(':') for x in "Overwhelmingly Positive:Крайне положительные,Very Positive:Очень положительные,Positive:Положительные,Mostly Positive:В основном положительные,Mixed:Смешанные,Mostly Negative:В основном отрицательные,Negative:Отрицательные,Very Negative:Очень отрицательные".split(','))
 JUNK_RX = re.compile(r'\b(demo|prologue|playtest|soundtrack|ost|artbook|dlc|season pass|expansion|bundle|pack|stuff|kit|trial|benchmark|skin|costume|creations|creation club|демо|пролог)\b', re.I)
-ED_RX = re.compile(
-    r'(?:[:\-–—.]\s*)?\b(hd edition|remastered|warmastered|enchanted edition|enchanted|definitive edition|game of the year|goty|'
-    r'complete edition|komplete edition|enhanced edition|director[\'’`´]?s\s*cut|directors\s*cut|anniversary edition|ultimate edition|gold edition|'
-    r'deluxe edition|legendary edition|special edition|royal edition|premium edition|collectors edition|editors choice|'
-    r'prepare to die edition|prepare to die|campaign remastered|campaign|uncensored|legacy|digital|premium|collectors|'
-    r'ultimate|complete|komplete|definitive|deluxe|special|pack|gold|legendary|enhanced|icon|black|season\s*\d*)\b\s*$',
-    re.I
-)
+ED_RX = re.compile(r'(?:[:\-–—.]\s*)?\b(hd edition|remastered|warmastered|enchanted edition|enchanted|definitive edition|game of the year|goty|complete edition|komplete edition|enhanced edition|director[\'’`´]?s\s*cut|directors\s*cut|anniversary edition|ultimate edition|gold edition|deluxe edition|legendary edition|special edition|royal edition|premium edition|collectors edition|editors choice|prepare to die edition|prepare to die|campaign remastered|campaign|uncensored|legacy|digital|premium|collectors|ultimate|complete|komplete|definitive|deluxe|special|pack|gold|legendary|enhanced|icon|black|season\s*\d*)\b\s*$', re.I)
+TAIL_RX = re.compile(r'\b(v\d+[\.\d\w-]*|build\s*\d+|repack|portable|gog|steam-rip|steamrip|edition|goty|complete|definitive|remastered)\b.*$', re.I)
 SUB_RX = re.compile(r'(:|\s[-–—]\s)')
 ROM_MAP = {'ii': '2', 'iii': '3', 'iv': '4', 'v': '5', 'vi': '6', 'vii': '7', 'viii': '8', 'ix': '9', 'x': '10'}
 _TAG_LOCK, _TAG_MAP = threading.Lock(), None
@@ -20,22 +14,32 @@ _API_HOST = "api" + "." + "steampowered" + "." + "com"
 
 def strip_ed(s):
     t = (s or '').strip()
-    if re.search(r'\bxl\s*$', t, re.I):
-        t = re.sub(r'\bxl\s*$', 'X', t, flags=re.I)
+    if re.search(r'\bxl\s*$', t, re.I): t = re.sub(r'\bxl\s*$', 'X', t, flags=re.I)
     for _ in range(3):
         nt = ED_RX.sub('', t).strip(' :-–—.')
-        if len(nt) >= 3 and nt != t:
-            t = nt
-        else:
-            break
+        if len(nt) >= 3 and nt != t: t = nt
+        else: break
     return t
 
 def norm_q(s):
     s = strip_ed(s)
     s = re.sub(r"['’`´]s\b", 's', s.lower())
     s = re.sub(r'\bthe\s*$', '', s).strip()
-    toks = [ROM_MAP.get(t, t) for t in re.sub(r'[^a-zа-яё0-9]+', ' ', s).split() if t != 'and']
-    return ' '.join(toks)
+    return ' '.join(ROM_MAP.get(t, t) for t in re.sub(r'[^a-zа-яё0-9]+', ' ', s).split() if t != 'and')
+
+def _clean_bg_title(raw):
+    s = re.sub(r'\[[^\]]*\]|\([^)]*\)', ' ', str(raw or '')).strip()
+    s = re.split(r'\s*(?:\||/)', TAIL_RX.sub('', s))[0].strip()
+    if s.lower().startswith('антология:') and 'dark pictures' not in s.lower(): return ''
+    if ' / ' in str(raw or ''):
+        pts = [x.strip() for x in re.sub(r'\[[^\]]*\]|\([^)]*\)', ' ', str(raw)).split(' / ') if x.strip()]
+        s = next((x for x in pts if not re.search(r'[а-яё\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]', x, re.I) and re.search(r'[a-z]{3,}', x, re.I)), s)
+    s = re.sub(r'[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af®™©！，。:]+', ' ', s)
+    s = re.sub(r'^Half\s*Life\s+(Episode\s+(?:One|Two))', r'Half Life 2 \1', s, flags=re.I)
+    if re.search(r'[а-яё]', s, re.I) and re.search(r'[a-z]{3,}', s, re.I):
+        lat = re.sub(r'[а-яё«»„“]+', ' ', s, flags=re.I).strip()
+        if len(lat) >= 4: s = lat
+    return " ".join(s.split()).strip()
 
 def is_good_match(item_name, q):
     if not JUNK_RX.search(q or '') and JUNK_RX.search(item_name or ''): return False
@@ -73,22 +77,21 @@ def _get_tag_map():
         if _TAG_MAP is not None: return _TAG_MAP
         try:
             u = f"https://{_API_HOST}/IStoreService/GetTagList/v1/?language=russian"
-            obj = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=6).read().decode('utf-8'))
+            obj = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=5).read().decode('utf-8'))
             tags = obj.get('response', {}).get('tags') or []
             if tags: _TAG_MAP = {int(t['tagid']): t['name'] for t in tags if t.get('tagid') and t.get('name')}
-        except Exception as e: print(f"[DEBUG] _get_tag_map: {e}")
+        except Exception: pass
     return _TAG_MAP or {}
 
 def fetch_store_page(aid, dom):
     try:
         inp = json.dumps({"ids": [{"appid": int(aid)}], "context": {"language": "english", "country_code": "US"}, "data_request": {"include_reviews": True, "include_tag_count": 10, "include_release": True}})
         u = f"https://{_API_HOST}/IStoreBrowseService/GetItems/v1/?input_json=" + urllib.parse.quote(inp)
-        data = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=6).read().decode('utf-8'))
+        data = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=5).read().decode('utf-8'))
         it = (data.get('response', {}).get('store_items') or [{}])[0]
         rvs = it.get('reviews') or {}
         sf = rvs.get('summary') or rvs.get('summary_filtered') or {}
-        tot = int(sf.get('review_count') or 0)
-        pct = int(sf.get('percent_positive') or 0)
+        tot, pct = int(sf.get('review_count') or 0), int(sf.get('percent_positive') or 0)
         desc = sf.get('review_score_label') or (tier_ru(tot, pct) if tot else '')
         rev = {'desc': REV_RU.get(desc, desc), 'total': tot, 'pct': pct} if tot > 0 else None
         rel = it.get('release') or {}
@@ -96,9 +99,51 @@ def fetch_store_page(aid, dom):
         tmap = _get_tag_map()
         tags = [tmap[int(t['tagid'])] for t in (it.get('tags') or []) if int(t.get('tagid', 0)) in tmap][:10]
         return {'rev': rev, 'tags': tags, 'soon': soon}
-    except Exception:
-        return {'rev': None, 'tags': [], 'soon': False}
+    except Exception: return {'rev': None, 'tags': [], 'soon': False}
 
 def fetch_reviews(aid, dom, get_json, spy_pn=None, rec=0, only_all=True):
     sp = fetch_store_page(aid, dom)
     return {'all': sp['rev'], 'soon': sp.get('soon', False)}
+
+def _bg_worker():
+    base = os.path.dirname(os.path.abspath(__file__))
+    db_fp = os.path.join(base, 'local_data', 'data', 'database.json')
+    q, step, lw = [], 0, 0.0
+    print("[BG] Поток сканера стартовал (порог 190 HP)!", flush=True)
+    while True:
+        try:
+            st3 = next((m for m in list(sys.modules.values()) if getattr(m, '__file__', '') and os.path.basename(m.__file__) == '3_steam.py' and hasattr(m, 'quick_rev')), None)
+            if st3 is None: time.sleep(0.5); continue
+            st = st3.rate_stat()
+            if st['rem'] < 191:
+                if time.time() - lw >= 5.0: lw = time.time(); print(f"[BG WAIT] HP {st['rem']}/200 < 191 | база: {st['saved']}", flush=True)
+                time.sleep(1.0); continue
+            if not q:
+                if not os.path.exists(db_fp): time.sleep(10.0); continue
+                items = json.load(open(db_fp, encoding='utf-8')).get('items') or []
+                st3._c_get('_init'); mem = st3._MEM or {}; br_map = {}
+                for it in items:
+                    fc = str(it.get('folder_cat', '')).lower()
+                    if not fc.startswith('игры >') or 'антологии и сборники' in fc or 'прочее для windows-игр' in fc: continue
+                    b0 = (it.get('branches') or [it.get('name') or it.get('title') or ''])[0]
+                    s = _clean_bg_title(b0)
+                    nk = norm_q(s)
+                    if len(s) < 2 or not nk or f"rv:{nk}" in mem or f"pin:{nk}" in mem: continue
+                    sd_cnt, dl_cnt = int(it.get('seeds') or 0), int(it.get('downloads') or 0)
+                    if nk not in br_map or (sd_cnt, dl_cnt) > br_map[nk][0]:
+                        br_map[nk] = ((sd_cnt, dl_cnt), s)
+                q = [v[1] for v in sorted(br_map.values(), key=lambda x: (-x[0][0], -x[0][1]))]
+                print(f"[BG QUEUE] Веток в очереди: {len(q)} | база: {st['saved']}", flush=True)
+                if not q: time.sleep(15.0); continue
+            cand = q.pop(0); t0 = time.time()
+            res = st3.quick_rev(cand, 'US', mode='vis')
+            if res.get('cached') and not res.get('cap'): continue
+            step += 1; st2 = st3.rate_stat()
+            tag = "CAP" if res.get('cap') else ("OK" if res.get('ok') else "MISS")
+            print(f"[BG #{step}] {tag} '{cand}' {int((time.time()-t0)*1000)}ms | HP:{st2['rem']} | база:{st2['saved']} | ост:{len(q)}", flush=True)
+            time.sleep(0.4)
+        except Exception as e: print(f"[BG ERR] {e}", flush=True); time.sleep(3.0)
+
+if not getattr(sys, '_rt_bg_steam_on', False):
+    sys._rt_bg_steam_on = True
+    threading.Thread(target=_bg_worker, daemon=True).start()

@@ -1,6 +1,6 @@
-# BUILD: v4.12-fix-stm-cache-read-in-tooltip | DATE: 2026-12-08 01:18
+# BUILD: v4.15-offscreen-gps3-pump-hook | DATE: 2026-12-08 08:36
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_3_v412_reads_stm_used_and_stm_cache_directly_in_tooltip_u8) — Uses lexical STM_USED and STM_CACHE variables directly instead of window.* so the hover guide displays accurate HP and saved game count
+# CODE: (ui_3_v415_hooks_offscreen_gps3_branches_into_pumpRevQ_u8) — Wraps schedRevVis in 3_ui.py so when visible queue is empty and HP > 190, offscreen GPS3/DATA branches are fed into pumpRevQ
 import os
 from importlib.util import spec_from_file_location, module_from_spec
 
@@ -44,9 +44,21 @@ HTML = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>А�
 <script>
 const _sw0=sw,TN={{3:'1: Игры',1:'2: Тест 1',5:'3: Тест 2',4:'4: Поиск',2:'5: База XML / Настройки'}};
 sw=function(n){{const t0=performance.now();_sw0(n);const stw=document.getElementById('stmTopWrap');if(stw)stw.style.display=(n===3?'flex':'none');requestAnimationFrame(()=>fetch('/api/perf',{{method:'POST',body:JSON.stringify({{tab:TN[n]||n,ms:Math.round(performance.now()-t0)}})}}));}};
-function _bindHpTip(id){{const e=document.getElementById(id);if(!e||e.dataset.hpTip)return;e.dataset.hpTip='1';e.style.cursor='help';e.onmouseenter=function(){{const u=(typeof STM_USED!=='undefined'?STM_USED:0),c=(typeof STM_CACHE!=='undefined'?STM_CACHE:0),cur=Math.round(Math.max(15,200-u));showStmTip(e,'<b style="color:#68d391">Запас запросов к Steam ('+cur+' / 200)</b><br>Пороги работы <b>15 / 80 / 195</b>:<br>• <b>195–200:</b> работает глубокий фон и предзагрузка.<br>• <b>80–195:</b> грузятся только видимые на экране игры.<br>• <b>15–80:</b> авто-очередь на паузе, резерв только для ваших кликов.<br>• <b>Восстановление:</b> +0.6/с • <b>В базе:</b> '+c+' игр.');}};e.onmouseleave=hideStmTip;}}
+function _bindHpTip(id){{const e=document.getElementById(id);if(!e||e.dataset.hpTip)return;e.dataset.hpTip='1';e.style.cursor='help';e.onmouseenter=function(){{const u=(typeof STM_USED!=='undefined'?STM_USED:0),c=(typeof STM_CACHE!=='undefined'?STM_CACHE:0),cur=Math.round(Math.max(15,200-u));showStmTip(e,'<b style="color:#68d391">Запас запросов к Steam ('+cur+' / 200)</b><br>Пороги работы <b>15 / 80 / 190</b>:<br>• <b>190–200:</b> работает глубокий фон и предзагрузка.<br>• <b>80–190:</b> грузятся только видимые на экране игры.<br>• <b>15–80:</b> авто-очередь на паузе, резерв только для ваших кликов.<br>• <b>Восстановление:</b> +0.6/с • <b>В базе:</b> '+c+' игр.');}};e.onmouseleave=hideStmTip;}}
 function _syncStmBox(){{const ub=document.getElementById('stm_upd_box'),tt=document.getElementById('stmTopTools');if(ub&&tt&&ub.parentElement!==tt)tt.appendChild(ub);_bindHpTip('stmLoad');_bindHpTip('stm_tbl_hp');}}
 setInterval(_syncStmBox,250);
+function _pumpOffscreen3(){{
+  if(!REV_BOOT||REV_Q.length||REV_W>0||STM_USED>=10||document.getElementById('stm_pop_box'))return;
+  const src=(typeof GPS3!=='undefined'&&Array.isArray(GPS3)&&GPS3.length)?GPS3:(typeof DATA!=='undefined'&&Array.isArray(DATA)?DATA:[]);
+  for(let i=0;i<src.length&&REV_Q.length<4;i++){{
+    const g=src[i],it0=(g.items&&g.items[0])||g,cat=it0.folder_cat||g.folder_cat||'';
+    if(!isGameCat(cat))continue;
+    const raw=g.title||g.name||(it0.branches&&it0.branches[0])||it0.name||'',q=cleanStm(raw),nk=normStmK(q);
+    if(q.length>=3&&!REV_M.has(q)&&!REV_M.has(nk)&&!REV_IN.has(nk)){{REV_IN.add(nk);REV_Q.push({{q:q,nk:nk,y:99999,vis:false}});}}
+  }}
+  if(REV_Q.length)pumpRevQ();
+}}
+setInterval(_pumpOffscreen3,1100);
 initColResize();sw(3);loadMain();
 </script>
 </body></html>"""
