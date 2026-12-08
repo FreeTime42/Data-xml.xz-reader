@@ -1,16 +1,18 @@
-# BUILD: v2.2-group-anthologies-into-single-branch | DATE: 2026-12-08 00:55
+# BUILD: v2.5-fix-lies-of-p-qmarks-and-dup-prefix | DATE: 2026-12-08 19:50
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_2_v22_keeps_anthologies_as_single_grouped_branch_u8) — Prevents splitting [Антология] / Anthology releases by parentheses or commas so each anthology stays in one consolidated branch
+# CODE: (br_2_v25_protects_lies_of_p_strips_qmarks_and_dedups_prefix_u8) — Prevents stripping 'P' after 'of' (Lies of P), removes '????' encoding artifacts, and collapses duplicated leading tokens
 import re
 
 RE_PREFIX = re.compile(r'^(?:[»√*!?#TТ]\s*·\s*|[^A-Za-zА-Яа-яЁё0-9\[(]+)+')
-RE_ED = re.compile(r'\b(?:definitive|enhanced|remastered|redux|goty|complete|gold|deluxe|anniversary|classic|collection|edition|director\'?s\s*cut)\b', re.I)
+RE_ED = re.compile(r'\b(?:definitive|enhanced|remastered|redux|goty|complete|gold|deluxe|anniversary|classic|collection|collectors?|editon|edition|director\'?s\s*cut|next\s*gen)\b', re.I)
 RE_LEAD_TAGS = re.compile(r'^(?:\[[^\]]+\]\s*)+')
 RE_SEP = re.compile(r'\s*(?:\+|,(?!\d{3}\b))\s*')
+RE_TAIL_VER = re.compile(r'(?:\s+(?:v?\d+\.\d+(?:[\.\d\w-]*)?|build\s*\d+|gog|steam))+$', re.I)
+RE_TAIL_LET = re.compile(r'(?<!\bof)\s+[RCLPG]$', re.I)
 RE_ADDON_HEAD = re.compile(
     r'^(?:Все\s+)?(?:Русификатор(?:\s+(?:текста|звука|озвучки|текста\s+и\s+звука))?|'
-    r'Модификаци[яи]|Мод(?:ы|пак)?|Сборник(?:и)?\s+(?:модов|карт|чартов|песен|треков|кампаний|дополнений)|'
-    r'Сборка\s+(?:модов|дополнений)|Дополнительн(?:ые|ая|ый)\s+(?:карты|моды|сценарии|миссии)|'
+    r'Озвучка(?:\s+от)?|Модификаци[яи]|Мод(?:ы|пак)?|Сборник(?:и)?\s+(?:модов|карт|чартов|песен|треков|кампаний|дополнений)|'
+    r'Сборка\s+(?:модов|дополнений)|(?:\d+\s+(?:лучших\s+)?)?Дополнительн(?:ые|ая|ый|ых)\s+(?:карты|моды|сценарии|миссии|кампаний|компаний)|'
     r'Карты|Скины|4К\s+HD\s+скины|Сценарии|Столы|Руководство|Патч|Дополнение|Пак)\b',
     re.I
 )
@@ -24,9 +26,16 @@ RE_TECH_TAG = re.compile(
 
 def clean_b(s):
     s = RE_ED.sub('', s.split(' / ')[0])
+    s = re.sub(r'\?{2,}', ' ', s)
     s = re.sub(r'\(\d{1,2}\)', ' ', s).strip()
     s = re.sub(r'[()\[\]]+', ' ', s)
-    return re.sub(r'\s{2,}', ' ', re.sub(r'\s*[-—:]+\s*', ' ', s)).strip(' -—:,+')
+    s = re.sub(r'\s*[-—:]+\s*', ' ', s).strip(' -—:,+')
+    s = RE_TAIL_VER.sub('', s).strip(' -—:,+')
+    s = RE_TAIL_LET.sub('', s).strip(' -—:,+')
+    s = re.sub(r'\bThe\s*$', '', s, flags=re.I).strip()
+    s = re.sub(r'^([A-Za-zА-Яа-яЁё]{3,})\s+\1\b', r'\1', s, flags=re.I)
+    s = re.sub(r'^([A-Za-zА-Яа-яЁё]{3,})(\d+)\s+\1\s+\2\b', r'\1 \2', s, flags=re.I)
+    return re.sub(r'\s{2,}', ' ', s).strip(' -—:,+')
 
 def get_franchise(p0):
     c0 = clean_b(p0)
@@ -51,7 +60,7 @@ def _pick_bracket_games(txt):
 def _extract_addon_game(clean):
     no_lead = RE_LEAD_TAGS.sub('', clean).strip()
     has_vr = bool(re.search(r'(?:\bVR\b|\[VR\]|\(VR\))', no_lead, re.I))
-    is_addon = bool(RE_ADDON_HEAD.match(no_lead)) or bool(re.search(r'\b(?:мод|моды|модификация|русификатор|сборка\s+модов|патч|руководство|дополнение|треков\s+для|карт\s+с)\b', no_lead, re.I))
+    is_addon = bool(RE_ADDON_HEAD.match(no_lead)) or bool(re.search(r'\b(?:мод|моды|модификация|русификатор|сборка\s+модов|патч|руководство|дополнение|треков\s+для|карт\s+с|компаний\s+для|кампаний\s+для)\b', no_lead, re.I))
     if not is_addon and not has_vr: return []
     b_games = _pick_bracket_games(no_lead)
     if b_games: return b_games
