@@ -281,5 +281,12 @@
       "date": "2026-12-08 17:27",
       "desc": "Обновляем tests/test_parsers.py (v1.1) под реальные сигнатуры и контракты 2_branches.py и 2_test_parse.py и запускаем прогон тестов через 42_analyzer.py 2/2"
     }
+  },
+  "3_ui_css.py": {
+    "table": {
+      "version": "v1.0",
+      "date": "2026-12-08 20:33",
+      "desc": "Увеличиваем шрифт тегов Steam и разделов на +0.5px (с 9.5px до 10px) через CSS в 3_ui_css.py (BLOCK: table)"
+    }
   }
 }
