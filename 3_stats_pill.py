@@ -1,6 +1,6 @@
-# BUILD: v1.4-sort-cjk-and-exotic-scripts-last | DATE: 2026-12-08 23:06
+# BUILD: v1.5-ignore-leading-punctuation-in-name-sort | DATE: 2026-12-08 23:10
 # ENCODING: UTF-8 (no BOM)
-# CODE: (stats_pill_3_v14_pushes_cjk_and_non_cyr_lat_to_bottom_u8) — Ensures Latin/Cyrillic/digit titles sort first in both directions while CJK and other scripts always sort to the bottom
+# CODE: (stats_pill_3_v15_strips_leading_symbols_when_sorting_names_u8) — Ignores leading punctuation/symbols when comparing titles in name sort while keeping CJK/exotic scripts at the bottom
 
 JS = r"""
 (function(){
@@ -40,6 +40,7 @@ JS = r"""
     if(!m)return 1;
     return /[A-Za-zА-Яа-яЁё0-9\u00C0-\u024F]/.test(m[0])?0:1;
   }
+  const sortKey=s=>String(s||'').replace(/^[^A-Za-zА-Яа-яЁё0-9\u00C0-\u024F]+/,'').trim()||String(s||'');
   function hookNameSort(){
     if(window._nmSortHooked||typeof buildGroups3!=='function')return;
     window._nmSortHooked=true;
@@ -51,7 +52,7 @@ JS = r"""
           const sa=String(a.title||''),sb=String(b.title||'');
           const ra=scriptRank(sa),rb=scriptRank(sb);
           if(ra!==rb)return ra-rb;
-          return sa.localeCompare(sb,'ru',{sensitivity:'base'})*_NM_DIR;
+          return sortKey(sa).localeCompare(sortKey(sb),'ru',{sensitivity:'base'})*_NM_DIR;
         });
         if(typeof ORD3!=='undefined'){ORD3.clear();gs.forEach((g,i)=>ORD3.set(g.key,i));}
       }
