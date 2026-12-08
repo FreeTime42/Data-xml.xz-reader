@@ -84,20 +84,20 @@ def rate_stat(add_hit=False):
                     with open(RATE_FP, encoding='utf-8') as f: d = json.load(f)
             except Exception as e: print(f"[ERR] rate_stat: {e}")
             if isinstance(d, dict) and 'hp' in d:
-                _RATE_ST = {'hp': float(d.get('hp', 200.0)), 'ts': float(d.get('ts', now))}
+                _RATE_ST = {'hp': round(float(d.get('hp', 200.0)), 2), 'ts': round(float(d.get('ts', now)), 2)}
             else:
-                _RATE_ST = {'hp': 200.0, 'ts': now}
+                _RATE_ST = {'hp': 200.0, 'ts': round(now, 2)}
         dt = max(0.0, now - _RATE_ST['ts'])
-        _RATE_ST['hp'] = min(200.0, max(15.0, _RATE_ST['hp'] + dt * (185.0 / 300.0)))
-        _RATE_ST['ts'] = now
+        _RATE_ST['hp'] = round(min(200.0, max(15.0, _RATE_ST['hp'] + dt * (185.0 / 300.0))), 2)
+        _RATE_ST['ts'] = round(now, 2)
         if add_hit:
-            _RATE_ST['hp'] = max(15.0, _RATE_ST['hp'] - 1.0)
+            _RATE_ST['hp'] = round(max(15.0, _RATE_ST['hp'] - 1.0), 2)
             _RATE_DIRTY = True
             flush_all(False)
         hp_int = int(round(_RATE_ST['hp']))
-        used = max(0, 200 - hp_int)
+        used = round(max(0.0, 200.0 - _RATE_ST['hp']), 2)
         saved = sum(1 for k, v in (_MEM or {}).items() if k.startswith('rv:') and isinstance(v, dict) and (v.get('val') or {}).get('ok'))
-        return {'used': used, 'rem': hp_int, 'bg_cap': 5, 'max': 200, 'min': 15, 'saved': saved}
+        return {'used': used, 'rem': hp_int, 'hp': _RATE_ST['hp'], 'bg_cap': 10, 'max': 200, 'min': 15, 'saved': saved}
 
 def _get_fx():
     hit = _c_get('fx_rub', 86400)

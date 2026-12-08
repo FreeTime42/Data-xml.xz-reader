@@ -445,7 +445,17 @@ function _moveStmToStatusCol3(){
   if(!tb)return;
   const tbl=tb.closest('table');
   if(tbl){
-    tbl.querySelectorAll('th').forEach(th=>{
+    const ths=tbl.querySelectorAll('th'),hp=tbl.querySelector('#stm_tbl_hp');
+    if(ths[0]&&hp&&!ths[0].contains(hp)){
+      const res=ths[0].querySelector('.col-res');
+      const wrap=document.createElement('div');
+      wrap.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;padding-right:6px';
+      const lbl=document.createElement('span');lbl.textContent='Игра / Ветка';
+      wrap.append(lbl,hp);
+      ths[0].textContent='';ths[0].appendChild(wrap);
+      if(res)ths[0].appendChild(res);
+    }
+    ths.forEach(th=>{
       const tx=th.textContent.trim();
       if(tx==='Раздел')th.textContent='Метки';
       if(tx.startsWith('Статус')){
