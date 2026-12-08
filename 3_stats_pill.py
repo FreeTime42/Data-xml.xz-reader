@@ -1,6 +1,6 @@
-# BUILD: v1.3-fix-bidirectional-name-sort | DATE: 2026-12-08 23:03
+# BUILD: v1.4-sort-cjk-and-exotic-scripts-last | DATE: 2026-12-08 23:06
 # ENCODING: UTF-8 (no BOM)
-# CODE: (stats_pill_3_v13_fixes_bidirectional_name_sorting_u8) — Wraps buildGroups3 inside 3_stats_pill.py so name sorting respects SDIR3 in both ascending (А-Я) and descending (Я-А) directions
+# CODE: (stats_pill_3_v14_pushes_cjk_and_non_cyr_lat_to_bottom_u8) — Ensures Latin/Cyrillic/digit titles sort first in both directions while CJK and other scripts always sort to the bottom
 
 JS = r"""
 (function(){
@@ -35,6 +35,11 @@ JS = r"""
     }
     return {blu:blu,red:red,unk:unk,tot:pool.length};
   }
+  function scriptRank(s){
+    const m=String(s||'').match(/[A-Za-zА-Яа-яЁё0-9\u00C0-\u024F\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0530-\u058f\u0600-\u06ff]/);
+    if(!m)return 1;
+    return /[A-Za-zА-Яа-яЁё0-9\u00C0-\u024F]/.test(m[0])?0:1;
+  }
   function hookNameSort(){
     if(window._nmSortHooked||typeof buildGroups3!=='function')return;
     window._nmSortHooked=true;
@@ -42,7 +47,12 @@ JS = r"""
     buildGroups3=function(flt,sk,iCmp){
       const gs=orig.apply(this,arguments);
       if(sk==='name'){
-        gs.sort((a,b)=>String(a.title||'').localeCompare(String(b.title||''),'ru',{sensitivity:'base'})*_NM_DIR);
+        gs.sort((a,b)=>{
+          const sa=String(a.title||''),sb=String(b.title||'');
+          const ra=scriptRank(sa),rb=scriptRank(sb);
+          if(ra!==rb)return ra-rb;
+          return sa.localeCompare(sb,'ru',{sensitivity:'base'})*_NM_DIR;
+        });
         if(typeof ORD3!=='undefined'){ORD3.clear();gs.forEach((g,i)=>ORD3.set(g.key,i));}
       }
       return gs;
