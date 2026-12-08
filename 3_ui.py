@@ -1,6 +1,6 @@
-# BUILD: v4.15-offscreen-gps3-pump-hook | DATE: 2026-12-08 08:36
+# BUILD: v4.18-offscreen-pump-from-raw | DATE: 2026-12-08 08:48
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_3_v415_hooks_offscreen_gps3_branches_into_pumpRevQ_u8) — Wraps schedRevVis in 3_ui.py so when visible queue is empty and HP > 190, offscreen GPS3/DATA branches are fed into pumpRevQ
+# CODE: (ui_3_v418_builds_offscreen_bg_pool_from_RAW_u8) — Builds _BG_POOL3 from the global RAW array (44,560 items) sorted by seeds so offscreen scanning runs regardless of active Red/Blue filter
 import os
 from importlib.util import spec_from_file_location, module_from_spec
 
@@ -14,7 +14,7 @@ spop, sidle = _ld("3_steam_pop.py"), _ld("3_steam_idle.py")
 t1, t2, t3, t4, t5 = _ld("3_ui_tab1.py"), _ld("3_ui_tab2.py"), _ld("3_ui_tab3.py"), _ld("3_ui_tab4.py"), _ld("3_ui_tab5.py")
 
 HTML = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Анализатор раздач</title>
-<style>{css3.CSS}</style></head><body>
+<style>{css3.CSS} #btt,#btb{{right:22px !important;opacity:.55}} #btt:hover,#btb:hover{{opacity:1}}</style></head><body>
 <div class="tabs">
   <button id="t3" class="tab act" onclick="sw(3)">Игры</button>
   <button id="t1" class="tab" onclick="sw(1)">Тест 1</button>
@@ -47,18 +47,19 @@ sw=function(n){{const t0=performance.now();_sw0(n);const stw=document.getElement
 function _bindHpTip(id){{const e=document.getElementById(id);if(!e||e.dataset.hpTip)return;e.dataset.hpTip='1';e.style.cursor='help';e.onmouseenter=function(){{const u=(typeof STM_USED!=='undefined'?STM_USED:0),c=(typeof STM_CACHE!=='undefined'?STM_CACHE:0),cur=Math.round(Math.max(15,200-u));showStmTip(e,'<b style="color:#68d391">Запас запросов к Steam ('+cur+' / 200)</b><br>Пороги работы <b>15 / 80 / 190</b>:<br>• <b>190–200:</b> работает глубокий фон и предзагрузка.<br>• <b>80–190:</b> грузятся только видимые на экране игры.<br>• <b>15–80:</b> авто-очередь на паузе, резерв только для ваших кликов.<br>• <b>Восстановление:</b> +0.6/с • <b>В базе:</b> '+c+' игр.');}};e.onmouseleave=hideStmTip;}}
 function _syncStmBox(){{const ub=document.getElementById('stm_upd_box'),tt=document.getElementById('stmTopTools');if(ub&&tt&&ub.parentElement!==tt)tt.appendChild(ub);_bindHpTip('stmLoad');_bindHpTip('stm_tbl_hp');}}
 setInterval(_syncStmBox,250);
+let _BG_POOL3=null;
 function _pumpOffscreen3(){{
   if(!REV_BOOT||REV_Q.length||REV_W>0||STM_USED>=10||document.getElementById('stm_pop_box'))return;
-  const src=(typeof GPS3!=='undefined'&&Array.isArray(GPS3)&&GPS3.length)?GPS3:(typeof DATA!=='undefined'&&Array.isArray(DATA)?DATA:[]);
-  for(let i=0;i<src.length&&REV_Q.length<4;i++){{
-    const g=src[i],it0=(g.items&&g.items[0])||g,cat=it0.folder_cat||g.folder_cat||'';
-    if(!isGameCat(cat))continue;
-    const raw=g.title||g.name||(it0.branches&&it0.branches[0])||it0.name||'',q=cleanStm(raw),nk=normStmK(q);
-    if(q.length>=3&&!REV_M.has(q)&&!REV_M.has(nk)&&!REV_IN.has(nk)){{REV_IN.add(nk);REV_Q.push({{q:q,nk:nk,y:99999,vis:false}});}}
+  if(!_BG_POOL3&&typeof RAW!=='undefined'&&Array.isArray(RAW)&&RAW.length){{
+    const mp=new Map();
+    for(let i=0;i<RAW.length;i++){{const it=RAW[i];if(!isGameCat(it.folder_cat||''))continue;const q=cleanStm((it.branches&&it.branches[0])||it.name||it.title||''),nk=normStmK(q);if(q.length<3||!nk)continue;const sd=Number(it.seeds)||0;if(!mp.has(nk)||sd>mp.get(nk).sd)mp.set(nk,{{q:q,nk:nk,sd:sd}});}}
+    _BG_POOL3=[...mp.values()].sort((a,b)=>b.sd-a.sd);
   }}
+  const src=_BG_POOL3||[];
+  for(let i=0;i<src.length&&REV_Q.length<3;i++){{const x=src[i];if(!REV_M.has(x.q)&&!REV_M.has(x.nk)&&!REV_IN.has(x.nk)){{REV_IN.add(x.nk);REV_Q.push({{q:x.q,nk:x.nk,y:99999,vis:true}});}}}}
   if(REV_Q.length)pumpRevQ();
 }}
-setInterval(_pumpOffscreen3,1100);
+setInterval(_pumpOffscreen3,900);
 initColResize();sw(3);loadMain();
 </script>
 </body></html>"""
