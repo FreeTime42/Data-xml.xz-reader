@@ -1,19 +1,46 @@
-# BUILD: v1.8-safe-string-and-comment-strip | DATE: 2026-12-06 18:02
+# BUILD: v1.9-ai-naming-convention-and-subdirs | DATE: 2026-12-08 11:05
 # ENCODING: UTF-8 (no BOM)
-# CODE: (chk_meta_0_v18_strips_strings_and_comments_safely_u8) — Strips string literals before comments when scanning external calls so URLs like http:// never truncate code lines
+# CODE: (chk_meta_0_v19_enforces_ai_naming_convention_for_new_files_u8) — Validates snake_case for new code files, kebab-case for folders/docs, and YYYY-MM-DD_cat_slug.md for reports while keeping legacy numbered files working
 import os, re
 
 MOD_NAME = '0_chk_meta.py'
 MAX_BYTES = 15360
 PROTECTED = {'000_help.py'}
+_LEGACY_RX = re.compile(r'^\d{1,3}_[A-Za-z0-9_]+\.[a-z]+$')
+_SNAKE_FILE_RX = re.compile(r'^[a-z][a-z0-9]*(?:_[a-z0-9]+)*\.(?:py|js|json|html|css|sql|toml|yaml|yml)$')
+_KEBAB_DOC_RX = re.compile(r'^(?:\d{4}-\d{2}-\d{2}_[a-z][a-z0-9]*_)?[a-z0-9]+(?:-[a-z0-9]+)*\.(?:md|txt)$')
+_KEBAB_DIR_RX = re.compile(r'^[a-z0-9]+(?:-[a-z0-9]+)*$')
+
+def check_naming(rel_path, base):
+    norm_p = rel_path.replace('\\', '/').strip('/')
+    if not norm_p or '..' in norm_p.split('/'):
+        return f"Некорректный путь: {rel_path}"
+    parts = norm_p.split('/')
+    fn = parts[-1]
+    if os.path.exists(os.path.join(base, *parts)) or _LEGACY_RX.match(fn):
+        return ""
+    for d in parts[:-1]:
+        if d != 'local_data' and not _KEBAB_DIR_RX.match(d):
+            return f"Папка '{d}' нарушает стандарт (нужен kebab-case, пример: steam-tools/)"
+    if fn.endswith(('.md', '.txt')):
+        if not _KEBAB_DOC_RX.match(fn):
+            return f"Документ '{fn}' нарушает стандарт (нужен kebab-case или ГГГГ-ММ-ДД_категория_суть.md)"
+    elif not _SNAKE_FILE_RX.match(fn):
+        return f"Файл кода '{fn}' нарушает стандарт (нужен snake_case без сокращений, пример: data_processor.py)"
+    return ""
 
 def check_hash(fn, body, bn=""):
-    if fn in PROTECTED and os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), fn)):
-        return body, f"Файл {fn} защищён от перезаписи (аварийный спасатель)"
+    base = os.path.dirname(os.path.abspath(__file__))
+    bname = os.path.basename(fn)
+    if bname in PROTECTED and os.path.exists(os.path.join(base, bname)):
+        return body, f"Файл {bname} защищён от перезаписи (аварийный спасатель)"
     if not bn:
-        ls = [l.strip() for l in body.split('\n') if l.strip()]
-        if len(ls) < 3 or not ls[0].startswith('# BUILD:') or not ls[1].startswith('# ENCODING:') or not ls[2].startswith('# CODE:'):
-            return body, f"В {fn} не хватает шапки (# BUILD / # ENCODING / # CODE)"
+        if err := check_naming(fn, base):
+            return body, err
+        if fn.endswith('.py'):
+            ls = [l.strip() for l in body.split('\n') if l.strip()]
+            if len(ls) < 3 or not ls[0].startswith('# BUILD:') or not ls[1].startswith('# ENCODING:') or not ls[2].startswith('# CODE:'):
+                return body, f"В {fn} не хватает шапки (# BUILD / # ENCODING / # CODE)"
     return body, ""
 
 def check_size(fn, body):
@@ -30,17 +57,20 @@ def _extract_funcs(txt):
     return set(py_f) | {a or b for a, b in js_f}
 
 def apply_target(base, fn, bn, body):
-    fp = os.path.join(base, fn)
+    parts = [p for p in fn.replace('\\', '/').split('/') if p and p != '.']
+    fp = os.path.join(base, *parts)
+    rel_lbl = '/'.join(parts)
     if not bn:
-        hdr = "# -*- coding: utf-8 -*-\n" if fn == '1_console.py' else ""
-        return fp, hdr + body.strip() + "\n", fn, ""
+        os.makedirs(os.path.dirname(fp), exist_ok=True)
+        hdr = "# -*- coding: utf-8 -*-\n" if rel_lbl == '1_console.py' else ""
+        return fp, hdr + body.strip() + "\n", rel_lbl, ""
     if not os.path.exists(fp):
-        return fp, "", "", f"Файл {fn} не найден для блока '{bn}'"
+        return fp, "", "", f"Файл {rel_lbl} не найден для блока '{bn}'"
     old = open(fp, encoding='utf-8').read()
     rx = re.compile(rf'(^[ \t]*(?:#|//)\s*===\s*BLOCK:\s*{re.escape(bn)}\s*===[ \t]*\n)(.*?)(\n[ \t]*(?:#|//)\s*===\s*END BLOCK:\s*{re.escape(bn)}\s*===)', re.M | re.S)
     m = rx.search(old)
     if not m:
-        return fp, "", "", f"Блок '{bn}' не найден в {fn}"
+        return fp, "", "", f"Блок '{bn}' не найден в {rel_lbl}"
     old_f, new_f = _extract_funcs(m.group(2)), _extract_funcs(body)
     outside = old[:m.start(2)] + old[m.end(2):]
     outside_clean = re.sub(r"'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"|`(?:\\.|[^`\\])*`", '""', outside)
@@ -55,4 +85,4 @@ def apply_target(base, fn, bn, body):
     if lost:
         return fp, "", "", f"В блоке '{bn}' удалены существующие функции: {', '.join(lost)}"
     new_code = old[:m.start(2)] + body.strip() + old[m.end(2):]
-    return fp, new_code, f"{fn} -> '{bn}'", ""
+    return fp, new_code, f"{rel_lbl} -> '{bn}'", ""

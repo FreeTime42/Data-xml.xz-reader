@@ -1,6 +1,6 @@
-# BUILD: v5.9-fix-false-red-on-code-slice | DATE: 2026-12-07 22:28
+# BUILD: v6.0-support-feature-subpaths-and-naming-standard | DATE: 2026-12-08 11:08
 # ENCODING: UTF-8 (no BOM)
-# CODE: (upd_0update_v59_matches_error_tokens_only_at_line_start_u8) — Checks [ERR]/[ОШИБКА]/Traceback only at line start so printing source code does not trigger false red status
+# CODE: (upd_0update_v60_preserves_relative_subpaths_for_feature_dirs_u8) — Preserves relative directory paths in # TARGET: (e.g. steam-core/review_cache.py) so new feature modules can be created inside kebab-case folders
 import contextlib, datetime, glob, hashlib, io as pyio, json, os, re, runpy, sys
 from importlib.util import spec_from_file_location, module_from_spec
 if hasattr(sys.stdout, 'reconfigure'): sys.stdout.reconfigure(encoding='utf-8')
@@ -44,7 +44,7 @@ def fmt_action(err_log, diag_log, next_s, step_s, sync_id):
     return "ok", lbl, f"{G}{lbl}{Z}", ""
 
 io = load_mod('0_upd_io.py')
-print("=== МОДУЛЬНЫЙ ОБНОВЛЯТОР (0_update.py v5.9) ===", flush=True)
+print("=== МОДУЛЬНЫЙ ОБНОВЛЯТОР (0_update.py v6.0) ===", flush=True)
 if '--auto' not in sys.argv: io.wait_any_exit("Нажмите ПРОБЕЛ, ENTER или Ctrl+V...")
 
 err_log, diag_log, ok_lbls, ok_msgs, last_crc, chk_tag, step_s, next_s = [], [], [], [], "", "", "", ""
@@ -59,7 +59,7 @@ try:
     for sec in secs:
         ls = sec.split('\n')
         m_t, m_b = re.search(r'#\s*TARGET:\s*([^\s|]+)', ls[0]), re.search(r'\|\s*BLOCK:\s*([^\s|]+)', ls[0])
-        fn, bn = os.path.basename(m_t.group(1)), (m_b.group(1) if m_b else "")
+        fn, bn = m_t.group(1).replace('\\', '/').strip('/'), (m_b.group(1) if m_b else "")
         step_msg(f"Проверка {fn}"); body, err = meta.check_hash(fn, '\n'.join(ls[1:]).strip(), bn)
         if not err: err = meta.check_size(fn, body)
         if err: err_log.append(f"[{meta.MOD_NAME}] {err}"); print(f"{R}[ОШИБКА] {err_log[-1]}{Z}", flush=True); continue
@@ -70,7 +70,7 @@ try:
             except SyntaxError as se: err_log.append(f"[0_update.py] Синтаксис {fn} (стр. {se.lineno}): {se.msg}"); print(f"{R}[ОШИБКА] {err_log[-1]}{Z}", flush=True); continue
         bad = False
         for c in chks:
-            if hasattr(c, 'check_code') and (ce := c.check_code(fn, new_code)):
+            if hasattr(c, 'check_code') and (ce := c.check_code(os.path.basename(fn), new_code)):
                 msg = f"[{getattr(c, 'MOD_NAME', '0_chk_?')}] {lbl} -> {ce}"
                 prb = load_mod('97_err_probe.py').analyze_file(fn, msg) if os.path.exists(os.path.join(BASE, '97_err_probe.py')) else ""
                 err_log.append(msg + ("\n" + prb if prb else "")); print(f"{R}[ОШИБКА] {msg}{Z}", flush=True); bad = True; break
@@ -82,7 +82,7 @@ try:
             with open(tmp, 'w', encoding='utf-8', newline='\n') as f: f.write(new_code)
             os.replace(tmp, fp); last_crc = hashlib.sha256(new_code.encode('utf-8')).hexdigest()[:8]; ok_lbls.append(lbl)
             ok_msgs.append(f"{G}[✔ OK] {lbl} ({len(body.encode('utf-8'))/1024:.2f} КБ) | CRC:{last_crc}{Z}")
-            if fn not in SKIP_LOG:
+            if os.path.basename(fn) not in SKIP_LOG:
                 try: log_ver_direct(fn, bn or 'full', step_s or lbl)
                 except Exception as le: print(f"{D}[DEBUG] log_ver: {le}{Z}", flush=True)
             if fn == '42_analyzer.py':

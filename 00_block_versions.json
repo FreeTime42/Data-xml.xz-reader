@@ -211,5 +211,12 @@
       "date": "2026-12-08 08:29",
       "desc": "Включаем реальный фоновый прогон с порогом 190 HP (rem >= 191) через mode='vis' внутри _bg_worker() в 3_steam_dict.py (v4.0), не трогая 3_steam.py"
     }
+  },
+  "0_chk_meta.py": {
+    "full": {
+      "version": "v1.0",
+      "date": "2026-12-08 10:58",
+      "desc": "Внедряем поддержку вложенных путей по фичам и валидацию AI-Optimized Naming Convention для новых файлов в 0_chk_meta.py (v1.9) и 0_update.py (v6.0)"
+    }
   }
 }
