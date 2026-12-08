@@ -104,12 +104,12 @@ setTimeout(bootCachedRevs,220);setInterval(()=>{if(REV_BOOT&&!REV_Q.length&&REV_
 # === END BLOCK: core ===
 +
 # === BLOCK: tag_flt ===
-# BUILD: v4.5-quick-tag-filter-and-chip-click | DATE: 2026-12-08 20:45
+# BUILD: v4.6-compact-scrollable-tag-dropdown-20 | DATE: 2026-12-08 20:52
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_idle_3_v45_adds_tag_header_filter_and_chip_click_u8) — Adds tag search input with datalist in 'Метки' header and click-to-filter on tag chips inside tag_flt block
+# CODE: (steam_idle_3_v46_limits_tag_dropdown_to_20_items_with_scroll_u8) — Limits tag dropdown to max 20 items with compact scrollable container inside tag_flt block
 
 r"""
-let STM_TAG_Q='';
+let STM_TAG_Q='',STM_TAGS_ALL=[];
 function setTagFlt3(val){
   STM_TAG_Q=String(val||'').trim();
   const inp=document.getElementById('stm_tag_inp'),clr=document.getElementById('stm_tag_clr');
@@ -118,12 +118,33 @@ function setTagFlt3(val){
   if(typeof render3==='function')render3(true);
 }
 function syncTagList3(){
-  const dl=document.getElementById('stm_tag_dl');if(!dl)return;
   const cnt=new Map();
   REV_M.forEach(v=>{if(v&&Array.isArray(v.tags))v.tags.forEach(t=>cnt.set(t,(cnt.get(t)||0)+1));});
-  const top=[...cnt.entries()].sort((a,b)=>b[1]-a[1]).slice(0,150);
-  if(top.length===dl.options.length)return;
-  dl.innerHTML=top.map(([t])=>'<option value="'+esc(t)+'"></option>').join('');
+  STM_TAGS_ALL=[...cnt.entries()].sort((a,b)=>b[1]-a[1]);
+}
+function renderTagDd3(open){
+  const inp=document.getElementById('stm_tag_inp');if(!inp)return;
+  let dd=document.getElementById('stm_tag_dd');
+  if(!open){if(dd)dd.style.display='none';return;}
+  if(!STM_TAGS_ALL.length)syncTagList3();
+  const q=inp.value.trim().toLowerCase();
+  const list=q?STM_TAGS_ALL.filter(([t])=>t.toLowerCase().includes(q)):STM_TAGS_ALL;
+  if(!list.length){if(dd)dd.style.display='none';return;}
+  if(!dd){
+    dd=document.createElement('div');dd.id='stm_tag_dd';
+    dd.style.cssText='position:fixed;z-index:2100;background:#161b22;border:1px solid #3b4454;border-radius:6px;max-height:240px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,.8);font-size:12px;color:#e2e8f0';
+    document.body.appendChild(dd);
+    document.addEventListener('click',e=>{if(e.target!==inp&&!dd.contains(e.target))dd.style.display='none';});
+  }
+  const r=inp.getBoundingClientRect();
+  dd.style.left=r.left+'px';dd.style.top=(r.bottom+3)+'px';dd.style.width=Math.max(190,r.width)+'px';
+  dd.innerHTML=list.slice(0,20).map(([t,n])=>'<div class="tdd-it" data-v="'+esc(t)+'" style="display:flex;justify-content:space-between;gap:8px;padding:5px 9px;cursor:pointer;border-bottom:1px solid #21262d"><span>'+esc(t)+'</span><span style="color:#718096;font-size:10.5px">'+n+'</span></div>').join('');
+  dd.querySelectorAll('.tdd-it').forEach(el=>{
+    el.onmouseenter=()=>el.style.background='#242b38';
+    el.onmouseleave=()=>el.style.background='';
+    el.onmousedown=e=>{e.preventDefault();setTagFlt3(el.dataset.v);dd.style.display='none';};
+  });
+  dd.style.display='block';
 }
 function mountTagHdr3(){
   const tb=document.getElementById('tb3'),tbl=tb&&tb.closest('table');
@@ -150,15 +171,15 @@ function mountTagHdr3(){
       setTagFlt3(STM_TAG_Q.toLowerCase()===tx.toLowerCase()?'':tx);
     },true);
   }
-  const w=document.createElement('div');
-  w.id='stm_tag_box';
+  const w=document.createElement('div');w.id='stm_tag_box';
   w.style.cssText='display:flex;align-items:center;gap:6px;width:100%';
-  w.innerHTML='<span>Метки</span><input id="stm_tag_inp" list="stm_tag_dl" placeholder="Фильтр по тегу..." style="flex:1;min-width:90px;padding:2px 6px;font-size:11px;height:21px;background:#12151a;border:1px solid #374151;border-radius:4px;color:#e2e8f0"><button id="stm_tag_clr" class="btn bd" style="display:none;padding:1px 5px;font-size:10px;line-height:14px" title="Сбросить тег">×</button><datalist id="stm_tag_dl"></datalist>';
+  w.innerHTML='<span>Метки</span><input id="stm_tag_inp" autocomplete="off" placeholder="Фильтр по тегу..." style="flex:1;min-width:90px;padding:2px 6px;font-size:11px;height:21px;background:#12151a;border:1px solid #374151;border-radius:4px;color:#e2e8f0"><button id="stm_tag_clr" class="btn bd" style="display:none;padding:1px 5px;font-size:10px;line-height:14px" title="Сбросить тег">×</button>';
   th.textContent='';th.appendChild(w);
   const inp=document.getElementById('stm_tag_inp'),clr=document.getElementById('stm_tag_clr');
-  inp.oninput=()=>setTagFlt3(inp.value);
-  inp.onclick=e=>e.stopPropagation();
-  clr.onclick=e=>{e.stopPropagation();setTagFlt3('');};
+  inp.onfocus=()=>renderTagDd3(true);
+  inp.oninput=()=>{setTagFlt3(inp.value);renderTagDd3(true);};
+  inp.onclick=e=>{e.stopPropagation();renderTagDd3(true);};
+  clr.onclick=e=>{e.stopPropagation();setTagFlt3('');renderTagDd3(false);};
   syncTagList3();
 }
 setInterval(mountTagHdr3,900);
