@@ -131,41 +131,46 @@ def run_py(fn, new_win=False):
 # === END BLOCK: helpers ===
 
 # === BLOCK: menu ===
-# BUILD: v5.4-clipboard-target-check-in-read-cmd | DATE: 2026-12-09 14:27
+# BUILD: v5.6-sequential-numbers-in-submenu-9 | DATE: 2026-12-09 14:58
 # ENCODING: UTF-8 (no BOM)
-# CODE: (console_1_v54_verifies_target_tag_on_paste_in_read_cmd_u8) — Lazy-loads 0_upd_io.py in read_cmd() to verify # TARGET: in clipboard before triggering 0_update.py --auto and cleans duplicate BLOCK: menu header
+# CODE: (console_1_v56_orders_service_submenu_items_1_to_7_u8) — Orders [9] service submenu items sequentially [1]..[7] with [0] back while keeping legacy direct shortcuts in main menu
 
-# === BLOCK: menu ===
-# BUILD: v5.4-clipboard-target-check-in-read-cmd | DATE: 2026-12-09 14:27
-# ENCODING: UTF-8 (no BOM)
-# CODE: (console_1_v54_verifies_target_tag_on_paste_in_read_cmd_u8) — Lazy-loads 0_upd_io.py in read_cmd() to verify # TARGET: in clipboard before triggering 0_update.py --auto and cleans duplicate BLOCK: menu header
 import msvcrt, time
 from importlib.util import spec_from_file_location, module_from_spec
 
-_MENU_ITEMS = [
+_MAIN_ITEMS = [
     ("  [1] Обновить код из буфера (нажмите Ctrl+V)", "0_update.py"),
     ("{line2}", ""),
     ("  [3] Сбор страниц с форума по Ctrl+A -> Ctrl+C", "2_grab.py"),
     ("  [4] Собрать / обновить базу из local_data/textData", "2_test_parse.py"),
-    ("  [5] Показать сводку по базе и пропущенным страницам", "5_stats.py"),
     ("  [6] Открыть папку local_data/", "базы, выгрузки, XML"),
-    ("  [7] Очистить локальные куки, кэш и базу в папке", "4_clean.py"),
     ("  [8] Открыть инструкцию и заметки по обновлениям", "99_help.py"),
-    ("  [9] Убрать личные файлы и подготовить к GitHub", "98_github_prep.py"),
-    (" [94] Запустить автотесты парсеров (unittest)", "tests/test_parsers.py"),
-    (" [95] Собрать стартовый отчёт для ИИ (000_Start_log/)", "project_report_generator"),
-    (" [96] Открыть служебный отчёт в отдельном окне", "96_sys_info.py"),
-    (" [97] Проверить здоровье проекта (статус, базы, связи)", "97_health_check.py"),
+    ("  [9] Служебные (сводка, очистка, тесты, отчёты)", "подменю 1..7"),
     ("  [0] Выход", "закрыть сервер и консоль"),
 ]
 
-MENU_TPL = "\n".join([
-    "=" * 78,
-    "                        АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ (v5.4)",
-    "=" * 78,
-    *[l if l == "{line2}" else f"{l:<54}({r})" for l, r in _MENU_ITEMS],
-    "=" * 78,
-])
+_SVC_ITEMS = [
+    ("  [1] Показать сводку по базе и пропущенным", "5_stats.py"),
+    ("  [2] Очистить локальные куки, кэш и базу", "4_clean.py"),
+    ("  [3] Запустить автотесты парсеров (unittest)", "tests/test_parsers.py"),
+    ("  [4] Собрать стартовый отчёт для ИИ (000_Start_log)", "project_report_generator"),
+    ("  [5] Открыть служебный отчёт в отдельном окне", "96_sys_info.py"),
+    ("  [6] Проверить здоровье проекта (базы и связи)", "97_health_check.py"),
+    ("  [7] Убрать личные файлы и подготовить к GitHub", "98_github_prep.py"),
+    ("  [0] Назад", "в главное меню"),
+]
+
+def _fmt_box(title, items):
+    return "\n".join([
+        "=" * 78,
+        f"{title:^78}",
+        "=" * 78,
+        *[l if l == "{line2}" else f"{l:<54}({r})" for l, r in items],
+        "=" * 78,
+    ])
+
+MENU_TPL = _fmt_box("АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ (v5.6)", _MAIN_ITEMS)
+SVC_TPL = _fmt_box("СЛУЖЕБНЫЕ ИНСТРУМЕНТЫ И ДИАГНОСТИКА", _SVC_ITEMS)
 
 _IO_MOD = None
 def _get_io():
@@ -211,6 +216,39 @@ def read_cmd(max_len=5):
             if buf: buf.pop(); print('\b \b', end='', flush=True)
         elif ch.isprintable(): buf.append(ch); print(ch, end='', flush=True)
 
+def _run_svc_cmd(cmd):
+    if cmd == '1': run_py('5_stats.py'); pause(); return True
+    if cmd == '2': stop_server(); run_py('4_clean.py'); return True
+    if cmd in ('3', '94'):
+        print("\n=== ЗАПУСК МОДУЛЬНЫХ ТЕСТОВ (tests/test_parsers.py) ===\n")
+        run_py(os.path.join('tests', 'test_parsers.py')); pause(); return True
+    if cmd in ('4', '95'):
+        try:
+            sp_m = spec_from_file_location("map0", os.path.join(BASE, "0_map.py"))
+            m0 = module_from_spec(sp_m); sp_m.loader.exec_module(m0); m0.build_manifest()
+            sp_r = spec_from_file_location("rep_gen", os.path.join(BASE, "bootstrap", "project_report_generator.py"))
+            rg = module_from_spec(sp_r); sp_r.loader.exec_module(rg)
+            parts = rg.generate_start_reports("v1.6")
+            print(f"\n\033[92m[✔] Манифест обновлён. Томов в 000_Start_log/: {len(parts)}\033[0m")
+            for fn, kb in parts: print(f"  - 000_Start_log/{fn} ({kb} КБ)")
+        except Exception as e:
+            print(f"\n\033[91m[ERR] Сборка отчёта: {e}\033[0m")
+        pause(); return True
+    if cmd in ('5', '96'): run_py('96_sys_info.py', new_win=True); return True
+    if cmd in ('6', '97'): run_py('97_health_check.py'); return True
+    if cmd in ('7', '98'): stop_server(); run_py('98_github_prep.py'); pause(); return True
+    return False
+
+def _service_menu():
+    while True:
+        os.system('cls'); print(SVC_TPL)
+        cmd = read_cmd(5)
+        if cmd == '1_auto':
+            subprocess.run([sys.executable, os.path.join(BASE, '0_update.py'), '--auto'])
+            os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)])
+        if cmd == '0': return
+        _run_svc_cmd(cmd)
+
 while True:
     hist = get_upd_hist()
     raw2 = f"{'  [2] Запустить веб-оболочку в отдельном окне':<54}(3_viewer.py)"
@@ -236,30 +274,11 @@ while True:
         run_py('2_test_parse.py')
         run_py('3_viewer.py', new_win=True)
         pause()
-    elif cmd == '5': run_py('5_stats.py'); pause()
     elif cmd == '6': os.startfile(os.path.join(BASE, 'local_data'))
-    elif cmd == '7': stop_server(); run_py('4_clean.py')
     elif cmd == '8': run_py('99_help.py')
-    elif cmd == '9': stop_server(); run_py('98_github_prep.py'); pause()
+    elif cmd == '9': _service_menu()
     elif cmd == '42': run_py('42_analyzer.py', new_win=True)
-    elif cmd == '94':
-        print("\n=== ЗАПУСК МОДУЛЬНЫХ ТЕСТОВ (tests/test_parsers.py) ===\n")
-        run_py(os.path.join('tests', 'test_parsers.py'))
-        pause()
-    elif cmd == '95':
-        try:
-            sp_m = spec_from_file_location("map0", os.path.join(BASE, "0_map.py"))
-            m0 = module_from_spec(sp_m); sp_m.loader.exec_module(m0); m0.build_manifest()
-            sp_r = spec_from_file_location("rep_gen", os.path.join(BASE, "bootstrap", "project_report_generator.py"))
-            rg = module_from_spec(sp_r); sp_r.loader.exec_module(rg)
-            parts = rg.generate_start_reports("v1.6")
-            print(f"\n\033[92m[✔] Манифест обновлён. Томов в 000_Start_log/: {len(parts)}\033[0m")
-            for fn, kb in parts: print(f"  - 000_Start_log/{fn} ({kb} КБ)")
-        except Exception as e:
-            print(f"\n\033[91m[ERR] Сборка отчёта: {e}\033[0m")
-        pause()
-    elif cmd == '96': run_py('96_sys_info.py', new_win=True)
-    elif cmd == '97': run_py('97_health_check.py')
+    elif cmd in ('94', '95', '96', '97', '98'): _run_svc_cmd(cmd)
     elif cmd == '0': stop_server(); break
 # === END BLOCK: menu ===
 # === END BLOCK: menu ===
