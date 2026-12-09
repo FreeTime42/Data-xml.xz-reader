@@ -75,6 +75,11 @@
       "version": "v1.2",
       "date": "2026-12-08 00:04",
       "desc": "Записываем 1-ю половину 3_steam.py (блок cache + маркеры api) 1/2"
+    },
+    "api_core": {
+      "version": "v2.4-local-steam-clean-xz-appid-lookup",
+      "date": "2026-12-09 20:32",
+      "desc": "[Шаг 2/2] В 3_steam.py (BLOCK: api_core) подключаем локальный справочник AppID (steam_clean.txt.xz) в _find_app_cand для мгновенного поиска ID без сетевых запросов"
     }
   },
   "3_steam_idle.py": {

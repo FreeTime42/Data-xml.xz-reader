@@ -180,6 +180,7 @@
         "parse_file",
         "_nk_info",
         "_cap_rank",
+        "_get_steam_canon_map",
         "_unify_branch_names",
         "_enrich_basket_from_info"
       ]
@@ -303,7 +304,8 @@
       "role": "Ядро Steam Store API: кэш steam_cache.json, лимитер запросов (200 HP) и карточки игр",
       "blocks": [
         "cache",
-        "api"
+        "api_core",
+        "api_cards"
       ],
       "functions": [
         "_sd",
@@ -313,6 +315,7 @@
         "rate_stat",
         "_get_fx",
         "_get_json",
+        "_local_stm_idx",
         "_tr_ru",
         "_find_app_cand",
         "get_all_cached_revs",

@@ -122,21 +122,40 @@ def _get_json(url, timeout=10):
         return json.loads(r.read().decode('utf-8', errors='replace'))
 # === END BLOCK: cache ===
 
-# === BLOCK: api ===
+# === BLOCK: api_core ===
+# BUILD: v2.4-local-steam-clean-xz-appid-lookup | DATE: 2026-12-09 20:32
+# ENCODING: UTF-8 (no BOM)
+# CODE: (steam_3_v24_uses_local_steam_clean_xz_in_api_core_u8) — Lazily loads local_data/data/steam_clean.txt.xz in _find_app_cand (api_core) to resolve Steam AppIDs offline before storesearch
+
 _cc = lambda c: c if c in ('RU', 'US', 'KZ') else 'RU'
 _regs = lambda c: [c] if c in ('US', 'KZ') else ['RU', 'US', 'KZ']
 _has_cyr = lambda s: any('а' <= c <= 'я' or 'А' <= c <= 'Я' or c in 'ёЁ' for c in (s or ''))
 _good_ru_desc = lambda d: _has_cyr(d.get('short_description', '')) and len((d.get('short_description') or '').strip()) >= 25
+_STM_XZ_IDX = None
+
+def _local_stm_idx():
+    global _STM_XZ_IDX
+    if _STM_XZ_IDX is None:
+        idx, xz_fp = {}, os.path.join(BASE, 'local_data', 'data', 'steam_clean.txt.xz')
+        try:
+            if os.path.exists(xz_fp):
+                sp = spec_from_file_location("stm_cln3", os.path.join(BASE, "3_steam_clean.py"))
+                mc = module_from_spec(sp); sp.loader.exec_module(mc)
+                idx = mc.load_steam_index(xz_fp) or {}
+        except Exception as e:
+            print(f"[DEBUG] _local_stm_idx: {e}")
+        _STM_XZ_IDX = idx
+    return _STM_XZ_IDX
 
 def _tr_ru(txt):
     s = " ".join((txt or '').split())
     if not s or _has_cyr(s): return s
     for u, parse in [
-        ("https://googleapis.com" + quote(s[:900]), lambda d: "".join(p[0] for p in (d[0] or []) if p and p[0])),
-        ("https://translated.net|ru&q=" + quote(s[:480]), lambda d: (d.get('responseData') or {}).get('translatedText', '')),
+        ("https://" + "https://googleapis.com" + quote(s[:900]), lambda d: "".join(p[0] for p in (d[0] or []) if p and p[0])),
+        ("https://" + "api.mymemory.translated.net/get?langpair=en|ru&q=" + quote(s[:480]), lambda d: (d.get('responseData') or {}).get('translatedText', '')),
     ]:
         try:
-            out = parse(json.loads(urlopen(Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=2.5).read().decode('utf-8', 'replace'))).strip()
+            out = parse(json.loads(urlopen(Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=2.5).read().decode('utf-8', errors='replace'))).strip()
             if out and _has_cyr(out) and 'MYMEMORY WARNING' not in out.upper(): return out
         except Exception: pass
     return s
@@ -149,6 +168,11 @@ def _find_app_cand(qn, cc, sd, force=False):
         if re.search(r'(?:\band\b|&)', qx, re.I):
             no_and = " ".join(re.sub(r'(?:\band\b|&)', ' ', qx, flags=re.I).split()).strip()
             if no_and and no_and.lower() not in [x.lower() for x in qs]: qs.append(no_and)
+    if not force and (lidx := _local_stm_idx()):
+        for sq in qs:
+            if (sk := re.sub(r'[^a-zа-яё0-9]+', '', sq.lower())) in lidx:
+                aid, snm = lidx[sk]
+                return {'id': int(aid), 'name': snm}, cc, False
     for sq in qs:
         for reg in _regs(cc):
             sr = search_raw(sq, reg, force)
@@ -199,7 +223,9 @@ def purge_revs(kind='red'):
                 for sk in [x for x in _MEM if x.startswith('s:') and x.endswith(':' + nk)]: _MEM.pop(sk, None)
         if del_k: flush_all(True)
         return {'ok': True, 'cnt': len(del_k)}
+# === END BLOCK: api_core ===
 
+# === BLOCK: api_cards ===
 def search_raw(q, cc='RU', force=False):
     qn, cc = q.strip(), _cc(cc); lng = 'russian' if _has_cyr(qn) else 'english'; ck = f"s:{cc}:{lng}:{qn.lower()}"
     if not qn: return {'ok': False, 'cc': cc, 'raw': ''}
@@ -300,4 +326,4 @@ def _build_bg_queue():
     except Exception: return []
     games = [x for x in items if str(x.get('folder_cat', '')).strip().lower().startswith('игры >') and not any(w in str(x.get('folder_cat', '')).lower() for w in ('антологии и сборники', 'прочее для windows-игр'))]
     games.sort(key=lambda x: (-int(x.get('seeds') or 0), -int(x.get('downloads') or 0)))
-# === END BLOCK: api ===
+# === END BLOCK: api_cards ===
