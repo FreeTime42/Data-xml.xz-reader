@@ -1,6 +1,6 @@
-# BUILD: v7.2-silent-start-protocol-and-domain-focus-map | DATE: 2026-12-09 19:14
+# BUILD: v7.3-add-steam-fetch-and-clean-modules-to-bootstrap | DATE: 2026-12-09 20:11
 # ENCODING: UTF-8 (no BOM)
-# CODE: (start_ai_000_v72_adds_silent_start_protocol_and_focus_map_u8) — Adds SILENT START decision matrix, 5-domain focus=[...] map for blackbox queries, and fast commit-tree rule in 000_start_ai.py
+# CODE: (start_ai_000_v73_adds_steam_fetch_and_clean_to_bootstrap_u8) — Registers standalone modules 3_steam_fetch.py and 3_steam_clean.py and compressed steam_clean.txt.xz reference in 000_start_ai.py
 
 AI_BOOTSTRAP = """
 === СТАНДАРТ ТИХОГО СТАРТА И ДИАГНОСТИКИ (000_start_ai.py) ===
@@ -18,7 +18,7 @@ AI_BOOTSTRAP = """
 [КАРТА БЫСТРОГО ФОКУСА ПО ДОМЕНАМ (`focus=[...]`)]
 - Парсер и ветки: `["2_branches.py", "2_br_clean.py", "2_br_mods.py", "2_test_parse.py"]`
 - Вкладка 1 (Игры): `["3_ui_tab3_0.py", "3_ui_tab3_1.py", "3_ui_tab3_2.py", "3_ui_tab3_3.py", "3_ui_tab3_4.py", "3_ui_tab3_5.py"]`
-- Steam и карточки: `["3_steam.py", "3_steam_dict.py", "3_steam_idle.py", "3_steam_pop.py"]`
+- Steam и карточки: `["3_steam.py", "3_steam_dict.py", "3_steam_idle.py", "3_steam_pop.py", "3_steam_fetch.py", "3_steam_clean.py"]`
 - Сервер и SQLite/XML: `["3_viewer.py", "3_bridge.py", "3_xml_mgr.py"]`
 - Консоль и обновлятор: `["1_console.py", "0_update.py", "0_upd_stage.py", "0_chk_meta.py"]`
 
@@ -41,7 +41,7 @@ AI_BOOTSTRAP = """
 # 4. СЕКЦИИ: Внутри кода и комментариев нет "# TARGET:" с начала строки (парсер режет по (?m)^(?=#\s*TARGET:)).
 # 5. ОБЪЁМ И ЧИТАЕМОСТЬ: Целевой размер патча <= 4.5 КБ (запас 20% от лимита 5.5 КБ); потолок файла на диске — 15 КБ. Запрещено сжимать код в одну строку в ущерб читаемости.
 # 6. ANTI-REGRESSION: Все существующие def/function сохранены; снимаемое — только через # UNUSED: / // UNUSED:.
-# 7. КОНТРАКТЫ: Ядро — 52 модуля (~373 КБ), БД database.json (~44.5k раздач, ~31.1k веток). extract_branches() возвращает кортеж (branches, is_pack); спецветки: 'Демоверсии (Demo)' и 'Прочее (моды и патчи)'. JS-глобалы вкладки 1: RAW, GPS3, REV_M, MRK, STM_USED.
+# 7. КОНТРАКТЫ: Ядро — 54 модуля (~377 КБ), БД database.json (~44.5k раздач, ~31k веток). Автономные модули каталога Steam: `3_steam_fetch.py` (`fetch_steam_applist()`) и `3_steam_clean.py` (`clean_steam_applist()`, `load_steam_index()` -> `local_data/data/steam_clean.txt.xz`). extract_branches() возвращает кортеж (branches, is_pack); спецветки: 'Демоверсии (Demo)' и 'Прочее (моды и патчи)'.
 # 8. ОШИБКИ И ЗАПИСЬ: Никаких except: pass — только print(f"[ERR] ...") / [DEBUG]. Критичные JSON/конфиги — через .tmp + os.replace.
 # 9. JS-ПАРСЕР: JS = f\"\"\"...\"\"\" / r\"\"\"...\"\"\" без неэкранированных \"\"\" внутри; функции <= 150 строк, вложенность скобок <= 5.
 # 10. NEXT И ПРОВЕРКА: NEXT — команда: [ЗАПУСТИТЬ] Сервер [2] для правок сервера/UI (даёт [Проверить]), [В ЧАТ] для промежуточных шагов.

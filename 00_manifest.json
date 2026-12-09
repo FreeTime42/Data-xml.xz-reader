@@ -108,7 +108,7 @@
       ]
     },
     "2_br_clean.py": {
-      "role": "Strips 'v.34' dotted version tails, '3 в 1 Pack' and 'и т.п.' suffixes, fixes 'stalker'а', and spaces digits after abbreviations",
+      "role": "Restores 'Need for ' prefix on truncated 'Speed ...' branches and collapses duplicated leading phrases",
       "blocks": [],
       "functions": [
         "pick_prim",
@@ -177,7 +177,11 @@
         "to_mb",
         "guess_group",
         "is_author",
-        "parse_file"
+        "parse_file",
+        "_nk_info",
+        "_cap_rank",
+        "_unify_branch_names",
+        "_enrich_basket_from_info"
       ]
     },
     "3_bridge.py": {
@@ -320,6 +324,15 @@
         "_build_bg_queue"
       ]
     },
+    "3_steam_clean.py": {
+      "role": "Standalone module that solely filters non-game entries from local_data/steam_applist.json and packs clean 'appid | name' records into local_data/data/steam_clean.txt.xz",
+      "blocks": [],
+      "functions": [
+        "norm_steam_key",
+        "clean_steam_applist",
+        "load_steam_index"
+      ]
+    },
     "3_steam_dict.py": {
       "role": "Фоновый воркер Steam Store, нормализация названий и парсинг обзоров/жанров",
       "blocks": [],
@@ -334,6 +347,13 @@
         "fetch_store_page",
         "fetch_reviews",
         "_bg_worker"
+      ]
+    },
+    "3_steam_fetch.py": {
+      "role": "Standalone module that solely downloads static Steam app list JSON into local_data/steam_applist.json",
+      "blocks": [],
+      "functions": [
+        "fetch_steam_applist"
       ]
     },
     "3_steam_idle.py": {

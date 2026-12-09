@@ -290,9 +290,9 @@
   },
   "000_start_ai.py": {
     "full": {
-      "version": "v7.2-silent-start-protocol-and-domain-focus-map",
-      "date": "2026-12-09 19:13",
-      "desc": "[Шаг 1/2] Внедряем протокол Тихого старта (SILENT START), карту focus=[...] по 5 доменам ядра и правило безопасного переписывания Git-истории в 000_start_ai.py"
+      "version": "v7.3-add-steam-fetch-and-clean-modules-to-bootstrap",
+      "date": "2026-12-09 20:09",
+      "desc": "[Шаг 3/3] Добавляем автономные модули 3_steam_fetch.py и 3_steam_clean.py и справочник steam_clean.txt.xz в карту тихого старта 000_start_ai.py"
     }
   },
   "tests/test_parsers.py": {
@@ -427,6 +427,20 @@
       "version": "v3.9-enrich-all-unlinked-addons-from-info-archives",
       "date": "2026-12-09 19:38",
       "desc": "[Шаг 3/3] В 2_test_parse.py (BLOCK: builder) расширяем привязку по полю 'Название игры:' из архивов Info на все непривязанные раздачи раздела дополнений (корзина + ORPHAN)"
+    }
+  },
+  "3_steam_fetch.py": {
+    "full": {
+      "version": "v1.0-standalone-steam-applist-fetcher",
+      "date": "2026-12-09 20:09",
+      "desc": "[Шаг 1/3] Создаём автономный модуль 3_steam_fetch.py, который только скачивает статический JSON-каталог игр Steam в local_data/steam_applist.json"
+    }
+  },
+  "3_steam_clean.py": {
+    "full": {
+      "version": "v1.0-standalone-steam-applist-cleaner",
+      "date": "2026-12-09 20:09",
+      "desc": "[Шаг 2/3] Создаём автономный модуль 3_steam_clean.py, который только чистит local_data/steam_applist.json от мусора и сохраняет компактный local_data/data/steam_clean.txt.xz"
     }
   }
 }
