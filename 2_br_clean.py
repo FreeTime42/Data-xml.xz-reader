@@ -1,0 +1,48 @@
+# BUILD: v1.0-branch-title-cleaner-module | DATE: 2026-12-09 10:48
+# ENCODING: UTF-8 (no BOM)
+# CODE: (br_clean_2_v10_extracts_title_cleaning_and_numeral_dedup_u8) — Standalone <2.5KB module for cleaning branch titles, expanding abbreviations, and deduplicating trailing numerals
+
+import re
+
+RE_PREFIX = re.compile(r'^(?:[»√*!?#TТ]\s*·\s*|[^A-Za-zА-Яа-яЁё0-9\[(]+)+')
+RE_ED = re.compile(r'\b(?:definitive|enhanced|remastered|redux|goty|complete|gold|deluxe|anniversary|classic|collection|collectors?|editon|edition|director\'?s\s*cut|next\s*gen|plus)\b', re.I)
+RE_LEAD_TAGS = re.compile(r'^(?:\[[^\]]+\]\s*)+')
+RE_SEP = re.compile(r'\s*(?:\+|,(?!\d{3}\b))\s*')
+RE_TAIL_VER = re.compile(r'(?:\s+(?:v?\d+\.\d+(?:[\.\d\w-]*)?|build\s*\d+|gog|steam))+$', re.I)
+RE_TAIL_LET = re.compile(r'(?<!\bof)\s+[RCLPG]$', re.I)
+RE_CJK = re.compile(r'[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+')
+_ROM_EQ = {'i': '1', 'ii': '2', 'iii': '3', 'iv': '4', 'v': '5', 'vi': '6', 'vii': '7', 'viii': '8', 'ix': '9', 'x': '10', 'xi': '11', 'xii': '12', 'xiii': '13', 'xiv': '14', 'xv': '15', 'xvi': '16'}
+
+def pick_prim(head):
+    pts = [p.strip() for p in head.split(' / ') if p.strip()]
+    if len(pts) > 1 and RE_CJK.search(pts[0]):
+        lat = next((p for p in pts[1:] if not RE_CJK.search(p) and re.search(r'[A-Za-z]{3,}', p)), '')
+        if lat: return lat
+    return pts[0] if pts else head.strip()
+
+def _norm_abbr(s):
+    for pat, rep in ((r'^GTA\b', 'Grand Theft Auto'), (r'^CoD\b', 'Call of Duty'), (r'^NFS\b', 'Need for Speed'), (r'^TES\b', 'The Elder Scrolls'), (r'^(Grand Theft Auto)\s+3\b', r'\1 III'), (r'^(Grand Theft Auto)\s+4\b', r'\1 IV'), (r'^(Grand Theft Auto)\s+5\b', r'\1 V'), (r'^(Final Fantasy)\s+8\b', r'\1 VIII'), (r'^(Final Fantasy)\s+9\b', r'\1 IX')):
+        s = re.sub(pat, rep, s, flags=re.I)
+    return s
+
+def _dedup_tail_num(s):
+    s = re.sub(r'\b(XIII\s+2)\s+13\s+2$', r'\1', s, flags=re.I)
+    if m := re.match(r'^(.+?)\s+([IVX]{1,4}|\d{1,2})\s+([IVX]{1,4}|\d{1,2})$', s, re.I):
+        n1, n2 = m.group(2).lower(), m.group(3).lower()
+        if _ROM_EQ.get(n1, n1) == _ROM_EQ.get(n2, n2):
+            return f"{m.group(1)} {m.group(2).upper() if n1 in _ROM_EQ else m.group(3).upper()}"
+    return s
+
+def clean_b(s):
+    s = RE_ED.sub('', re.sub(r'[®™©]+', '', pick_prim(s)))
+    if RE_CJK.search(s) and re.search(r'[A-Za-z]{3,}', s): s = RE_CJK.sub(' ', s)
+    s = re.sub(r'\s*[-—:]+\s*', ' ', re.sub(r'[()\[\]~～"«»]+', ' ', re.sub(r'\(\d{1,2}\)', ' ', re.sub(r'\?{2,}', ' ', s)))).strip(' -—:,+.*?/#•·')
+    s = RE_TAIL_LET.sub('', RE_TAIL_VER.sub('', s).strip(' -—:,+.*?/#•·')).strip(' -—:,+.*?/#•·')
+    s = re.sub(r'^([A-Za-zА-Яа-яЁё]{3,})(\d+)\s+\1\s+\2\b', r'\1 \2', re.sub(r'^([A-Za-zА-Яа-яЁё]{3,})\s+\1\b', r'\1', re.sub(r'\bThe\s*$', '', s, flags=re.I).strip(), flags=re.I), flags=re.I)
+    return _dedup_tail_num(_norm_abbr(re.sub(r'\s{2,}', ' ', s).strip(' -—:,+.*?/#•·')))
+
+def get_franchise(p0):
+    c0 = clean_b(p0)
+    if ':' in p0: return clean_b(p0.split(':', 1)[0])
+    m_num = re.sub(r'\s+(?:\d+|I{1,3}|IV|V|VI{0,3}|IX|X)$', '', c0).strip()
+    return m_num if (m_num and m_num != c0) else (re.sub(r'^(?:The\s+)?Ultimate\s+', '', c0, flags=re.I).strip() or c0)
