@@ -1,6 +1,6 @@
-# BUILD: v4.28-mount-3-stats-pill | DATE: 2026-12-08 22:55
+# BUILD: v4.30-match-bottom-hp-to-top-reference | DATE: 2026-12-09 09:18
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_3_v428_mounts_3_stats_pill_and_removes_old_db_pill_u8) — Loads 3_stats_pill.py and removes legacy _mountDbPill() from _syncStmBox()
+# CODE: (ui_3_v430_matches_bottom_hp_size_to_top_reference_u8) — Matches #stm_tbl_hp width to #stmLoad reference (170-195px) so it never overflows the column
 
 import os
 from importlib.util import spec_from_file_location, module_from_spec
@@ -15,7 +15,7 @@ spop, sidle, prv3, stats3 = _ld("3_steam_pop.py"), _ld("3_steam_idle.py"), _ld("
 t1, t2, t3, t4, t5 = _ld("3_ui_tab1.py"), _ld("3_ui_tab2.py"), _ld("3_ui_tab3.py"), _ld("3_ui_tab4.py"), _ld("3_ui_tab5.py")
 
 HTML = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Анализатор раздач</title>
-<style>{css3.CSS} #btt,#btb{{right:22px !important;opacity:.55}} #btt:hover,#btb:hover{{opacity:1}} #stm_tbl_hp{{min-width:250px !important}}</style></head><body>
+<style>{css3.CSS} #btt,#btb{{right:22px !important;opacity:.55}} #btt:hover,#btb:hover{{opacity:1}} #stm_tbl_hp{{min-width:170px !important;max-width:195px !important;flex-shrink:1 !important;overflow:hidden !important;text-overflow:ellipsis !important}}</style></head><body>
 <div class="tabs">
   <button id="t3" class="tab act" onclick="sw(3)">Игры</button>
   <button id="t1" class="tab" onclick="sw(1)">Тест 1</button>

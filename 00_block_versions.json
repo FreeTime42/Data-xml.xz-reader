@@ -91,9 +91,9 @@
   },
   "3_ui.py": {
     "full": {
-      "version": "v1.33",
-      "date": "2026-12-08 22:53",
-      "desc": "Подключаем автономный модуль 3_stats_pill.py в 3_ui.py и убираем старый вызов _mountDbPill()"
+      "version": "v1.34",
+      "date": "2026-12-09 09:21",
+      "desc": "Задаём нижнему индикатору #stm_tbl_hp эталонную ширину верхнего #stmLoad (min-width:170px; max-width:195px) и сжимаемость в 3_ui.py"
     }
   },
   "0_upd_io.py": {
