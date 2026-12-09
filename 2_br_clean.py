@@ -1,11 +1,11 @@
-# BUILD: v1.0-branch-title-cleaner-module | DATE: 2026-12-09 10:48
+# BUILD: v1.1-edition-suffixes-and-trepang2 | DATE: 2026-12-09 11:05
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_clean_2_v10_extracts_title_cleaning_and_numeral_dedup_u8) — Standalone <2.5KB module for cleaning branch titles, expanding abbreviations, and deduplicating trailing numerals
+# CODE: (br_clean_2_v11_adds_ultimate_box_yorha_bfg_atomic_and_trepang2_u8) — Adds Ultimate HD, The Ultimate Box, Game of the YoRHa, BFG, and Atomic to RE_ED and normalizes Trepang 2 -> Trepang2
 
 import re
 
 RE_PREFIX = re.compile(r'^(?:[»√*!?#TТ]\s*·\s*|[^A-Za-zА-Яа-яЁё0-9\[(]+)+')
-RE_ED = re.compile(r'\b(?:definitive|enhanced|remastered|redux|goty|complete|gold|deluxe|anniversary|classic|collection|collectors?|editon|edition|director\'?s\s*cut|next\s*gen|plus)\b', re.I)
+RE_ED = re.compile(r'\b(?:definitive|enhanced|remastered|redux|goty|complete|gold|deluxe|anniversary|classic|collection|collectors?|editon|edition|director\'?s\s*cut|next\s*gen|plus|ultimate\s+hd|(?:the\s+)?ultimate\s+box|game\s+of\s+the\s+yorha|bfg|atomic)\b', re.I)
 RE_LEAD_TAGS = re.compile(r'^(?:\[[^\]]+\]\s*)+')
 RE_SEP = re.compile(r'\s*(?:\+|,(?!\d{3}\b))\s*')
 RE_TAIL_VER = re.compile(r'(?:\s+(?:v?\d+\.\d+(?:[\.\d\w-]*)?|build\s*\d+|gog|steam))+$', re.I)
@@ -21,7 +21,7 @@ def pick_prim(head):
     return pts[0] if pts else head.strip()
 
 def _norm_abbr(s):
-    for pat, rep in ((r'^GTA\b', 'Grand Theft Auto'), (r'^CoD\b', 'Call of Duty'), (r'^NFS\b', 'Need for Speed'), (r'^TES\b', 'The Elder Scrolls'), (r'^(Grand Theft Auto)\s+3\b', r'\1 III'), (r'^(Grand Theft Auto)\s+4\b', r'\1 IV'), (r'^(Grand Theft Auto)\s+5\b', r'\1 V'), (r'^(Final Fantasy)\s+8\b', r'\1 VIII'), (r'^(Final Fantasy)\s+9\b', r'\1 IX')):
+    for pat, rep in ((r'^GTA\b', 'Grand Theft Auto'), (r'^CoD\b', 'Call of Duty'), (r'^NFS\b', 'Need for Speed'), (r'^TES\b', 'The Elder Scrolls'), (r'^(Grand Theft Auto)\s+3\b', r'\1 III'), (r'^(Grand Theft Auto)\s+4\b', r'\1 IV'), (r'^(Grand Theft Auto)\s+5\b', r'\1 V'), (r'^(Final Fantasy)\s+8\b', r'\1 VIII'), (r'^(Final Fantasy)\s+9\b', r'\1 IX'), (r'^Trepang\s+2\b', 'Trepang2')):
         s = re.sub(pat, rep, s, flags=re.I)
     return s
 

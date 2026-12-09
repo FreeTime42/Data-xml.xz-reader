@@ -1,6 +1,6 @@
-# BUILD: v3.4-fix-final-tech-tag-and-patch-prefix | DATE: 2026-12-09 10:55
+# BUILD: v3.5-block-scene-tech-tag | DATE: 2026-12-09 11:05
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_2_v34_fixes_final_tech_tag_matching_final_fantasy_u8) — Changes Final in RE_TECH_TAG to exact match so 'Final Fantasy ...' inside brackets is never rejected as a tech tag, and links '[Patch] <Game>' releases
+# CODE: (br_2_v35_adds_scene_and_release_groups_to_tech_tag_u8) — Adds Scene, ISO, RIP, and scene release groups to RE_TECH_TAG so bracket tags like [Scene] never become standalone branches
 
 import os, re
 from importlib.util import spec_from_file_location, module_from_spec
@@ -13,7 +13,7 @@ RE_VR_ONLY = re.compile(r'(?:\bvr\s*only\b|\bonly\s*vr\b|только\s*vr)', re
 RE_STUDIO_HEAD = re.compile(r'^(?:SynthvoiceRu|GamesVoice|Mechanics\s+VoiceOver|R\.?G\.?\s*MVO|Cool-Games|Strategic\s+Music|ElikaStudio)\b\s*[-—:–]?\s*', re.I)
 RE_ADDON_HEAD = re.compile(r'^(?:Все\s+)?(?:Русификатор(?:\s+(?:текста|звука|озвучки|текста\s+и\s+звука))?|Озвучка(?:\s+от)?|Модификаци[яи]|Мод(?:ы|пак)?|Сборник(?:и)?\s+(?:модов|карт|чартов|песен|треков|кампаний|дополнений)|Сборка\s+(?:модов|дополнений)|(?:\d+\s+(?:лучших\s+)?)?Дополнительн(?:ые|ая|ый|ых)\s+(?:карты|моды|сценарии|миссии|кампаний|компаний)|Набор(?:\s+[а-яё]+){0,3}|Карты|Скины|4К\s+HD\s+скины|High\s+Quality\s+Graphics|HD\s+Textures?|Сценарии|Столы|Руководство|Guide|Прохождение|Редактор(?:\s+сохранений)?|Утилита|Патч|Дополнение|Пак)\b', re.I)
 RE_ADDON_TAIL = re.compile(r'(?:\s+[-–—]\s+(?:Пакет|Русификатор|Озвучка|Перевод|Текст|Звук|Мод|Сборка|Версия|Адаптация|v?\d|от\s)|\s+(?:Текст|Звук|Озвучка|Benchmark)\b).*$', re.I)
-RE_TECH_TAG = re.compile(r'^(?:RUS|ENG|MULTI|JPN|CHI|KOR|ZHS|ZHT|FRA|GER|SPA|ITA|P|L|DL|P2P|GOG|Steam|Origin|Uplay|Epic|EGS|Portable|Repack|Demo|Alpha|Beta|Звук|Текст|Нейросеть|Озвучка|VR|All\s+In\s+One|Online\s+Ready|Лицензия|Пиратка|Таблетка|Кряк|Crack|NoDVD|NoCD|Update|Patch|DLC|PS3|PS4|PS5|Switch|Xbox|Guide|Mods?|Other|Save)$', re.I)
+RE_TECH_TAG = re.compile(r'^(?:RUS|ENG|MULTI|JPN|CHI|KOR|ZHS|ZHT|FRA|GER|SPA|ITA|P|L|DL|P2P|Scene|ISO|RIP|GOG|Steam|Origin|Uplay|Epic|EGS|Portable|Repack|Demo|Alpha|Beta|Звук|Текст|Нейросеть|Озвучка|VR|All\s+In\s+One|Online\s+Ready|Лицензия|Пиратка|Таблетка|Кряк|Crack|NoDVD|NoCD|Update|Patch|DLC|PS3|PS4|PS5|Switch|Xbox|Guide|Mods?|Other|Save|CODEX|PLAZA|RUNE|TENOKE|EMPRESS|FLT|DODI|FitGirl)$', re.I)
 
 def _pick_bracket_games(txt):
     out = []

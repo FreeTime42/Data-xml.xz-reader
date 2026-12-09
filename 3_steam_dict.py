@@ -1,11 +1,12 @@
-# BUILD: v4.1-sync-editions-and-vr-match | DATE: 2026-12-08 20:20
+# BUILD: v4.2-smart-classic-title-matching | DATE: 2026-12-09 11:02
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_dict_3_v41_syncs_edition_cleanup_and_vr_match_u8) — Aligns strip_ed with 2_branches (editon, next gen, ????) and allows '<Title> VR' in is_good_match
+# CODE: (steam_dict_3_v42_matches_mafia_fallout_gothic_and_trepang2_u8) — Adds Ultimate HD/YoRHa/BFG/Atomic/Ultimate Box to ED_RX, normalizes Trepang2, and matches classic originals with subtitles in is_good_match()
+
 import json, os, re, sys, threading, time, urllib.parse, urllib.request
 
 REV_RU = dict(x.split(':') for x in "Overwhelmingly Positive:Крайне положительные,Very Positive:Очень положительные,Positive:Положительные,Mostly Positive:В основном положительные,Mixed:Смешанные,Mostly Negative:В основном отрицательные,Negative:Отрицательные,Very Negative:Очень отрицательные".split(','))
 JUNK_RX = re.compile(r'\b(demo|prologue|playtest|soundtrack|ost|artbook|dlc|season pass|expansion|bundle|pack|stuff|kit|trial|benchmark|skin|costume|creations|creation club|демо|пролог)\b', re.I)
-ED_RX = re.compile(r'(?:[:\-–—.]\s*)?\b(hd edition|remastered|warmastered|enchanted edition|enchanted|definitive edition|game of the year|goty|complete edition|komplete edition|enhanced edition|director[\'’`´]?s\s*cut|directors\s*cut|anniversary edition|ultimate edition|gold edition|deluxe edition|legendary edition|special edition|royal edition|premium edition|collectors? edition|editors choice|prepare to die edition|prepare to die|campaign remastered|campaign|next\s*gen|uncensored|legacy|digital|premium|collectors?|ultimate|complete|komplete|definitive|deluxe|special|pack|gold|legendary|enhanced|icon|black|editon|edition|season\s*\d*)\b\s*$', re.I)
+ED_RX = re.compile(r'(?:[:\-–—.]\s*)?\b(hd edition|ultimate\s+hd|(?:the\s+)?ultimate\s+box|game\s+of\s+the\s+yorha|bfg|atomic|remastered|warmastered|enchanted edition|enchanted|definitive edition|game of the year|goty|complete edition|komplete edition|enhanced edition|director[\'’`´]?s\s*cut|directors\s*cut|anniversary edition|ultimate edition|gold edition|deluxe edition|legendary edition|special edition|royal edition|premium edition|collectors? edition|editors choice|prepare to die edition|prepare to die|campaign remastered|campaign|next\s*gen|uncensored|legacy|digital|premium|collectors?|ultimate|complete|komplete|definitive|deluxe|special|pack|gold|legendary|enhanced|icon|black|editon|edition|season\s*\d*)\b\s*$', re.I)
 TAIL_RX = re.compile(r'\b(v\d+[\.\d\w-]*|build\s*\d+|repack|portable|gog|steam-rip|steamrip|edition|editon|goty|complete|definitive|remastered)\b.*$', re.I)
 SUB_RX = re.compile(r'(:|\s[-–—]\s)')
 ROM_MAP = {'ii': '2', 'iii': '3', 'iv': '4', 'v': '5', 'vi': '6', 'vii': '7', 'viii': '8', 'ix': '9', 'x': '10'}
@@ -22,20 +23,17 @@ def strip_ed(s):
     return t
 
 def norm_q(s):
-    s = strip_ed(s)
-    s = re.sub(r"['’`´]s\b", 's', s.lower())
-    s = re.sub(r'\bthe\s*$', '', s).strip()
+    s = re.sub(r'\bTrepang\s+2\b', 'Trepang2', strip_ed(s), flags=re.I)
+    s = re.sub(r'\bthe\s*$', '', re.sub(r"['’`´]s\b", 's', s.lower())).strip()
     return ' '.join(ROM_MAP.get(t, t) for t in re.sub(r'[^a-zа-яё0-9]+', ' ', s).split() if t != 'and')
 
 def _clean_bg_title(raw):
-    s = re.sub(r'\[[^\]]*\]|\([^)]*\)', ' ', str(raw or '')).strip()
-    s = re.split(r'\s*(?:\||/)', TAIL_RX.sub('', s))[0].strip()
+    s = re.split(r'\s*(?:\||/)', TAIL_RX.sub('', re.sub(r'\[[^\]]*\]|\([^)]*\)', ' ', str(raw or '')).strip()))[0].strip()
     if s.lower().startswith('антология:') and 'dark pictures' not in s.lower(): return ''
     if ' / ' in str(raw or ''):
         pts = [x.strip() for x in re.sub(r'\[[^\]]*\]|\([^)]*\)', ' ', str(raw)).split(' / ') if x.strip()]
         s = next((x for x in pts if not re.search(r'[а-яё\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]', x, re.I) and re.search(r'[a-z]{3,}', x, re.I)), s)
-    s = re.sub(r'[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af®™©！，。:]+', ' ', s)
-    s = re.sub(r'^Half\s*Life\s+(Episode\s+(?:One|Two))', r'Half Life 2 \1', s, flags=re.I)
+    s = re.sub(r'^Half\s*Life\s+(Episode\s+(?:One|Two))', r'Half Life 2 \1', re.sub(r'[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af®™©！，。:]+', ' ', s), flags=re.I)
     if re.search(r'[а-яё]', s, re.I) and re.search(r'[a-z]{3,}', s, re.I):
         lat = re.sub(r'[а-яё«»„“]+', ' ', s, flags=re.I).strip()
         if len(lat) >= 4: s = lat
@@ -45,10 +43,11 @@ def is_good_match(item_name, q):
     if not JUNK_RX.search(q or '') and JUNK_RX.search(item_name or ''): return False
     qn, nn = norm_q(q), norm_q(item_name)
     if not qn or not nn: return False
-    if qn == nn or nn == qn + ' vr' or qn == nn + ' vr': return True
+    if qn == nn or nn in (qn + ' vr', qn + ' 1') or qn == nn + ' vr': return True
+    if (item_name or '').lower().startswith(strip_ed(q).lower().strip() + ':'): return True
     has_num_or_sub = bool(re.search(r'\d', qn)) or bool(SUB_RX.search(strip_ed(q)))
     if nn.startswith(qn + ' ') and has_num_or_sub: return True
-    if qn.startswith(nn + ' ') and len(nn.split()) >= 2: return True
+    if qn.startswith(nn + ' ') and len(nn) >= 4 and not re.search(r'\d', nn): return True
     qt = [w for w in qn.split() if len(w) > 1 or w.isdigit()]
     nt = set(nn.split())
     return bool(qt) and len(qt) >= 3 and all(w in nt for w in qt) and (has_num_or_sub or len(nt) <= len(qt) + 1)
@@ -67,8 +66,7 @@ def tier_ru(tot, pct):
     if tot >= 50 and pct >= 80: return 'Очень положительные'
     if pct >= 80: return 'Положительные'
     if pct >= 70: return 'В основном положительные'
-    if pct >= 40: return 'Смешанные'
-    return 'В основном отрицательные' if pct >= 20 else 'Отрицательные'
+    return 'Смешанные' if pct >= 40 else ('В основном отрицательные' if pct >= 20 else 'Отрицательные')
 
 def _get_tag_map():
     global _TAG_MAP
@@ -77,8 +75,7 @@ def _get_tag_map():
         if _TAG_MAP is not None: return _TAG_MAP
         try:
             u = f"https://{_API_HOST}/IStoreService/GetTagList/v1/?language=russian"
-            obj = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=5).read().decode('utf-8'))
-            tags = obj.get('response', {}).get('tags') or []
+            tags = (json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=5).read().decode('utf-8')).get('response') or {}).get('tags') or []
             if tags: _TAG_MAP = {int(t['tagid']): t['name'] for t in tags if t.get('tagid') and t.get('name')}
         except Exception: pass
     return _TAG_MAP or {}
@@ -87,18 +84,15 @@ def fetch_store_page(aid, dom):
     try:
         inp = json.dumps({"ids": [{"appid": int(aid)}], "context": {"language": "english", "country_code": "US"}, "data_request": {"include_reviews": True, "include_tag_count": 10, "include_release": True}})
         u = f"https://{_API_HOST}/IStoreBrowseService/GetItems/v1/?input_json=" + urllib.parse.quote(inp)
-        data = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=5).read().decode('utf-8'))
-        it = (data.get('response', {}).get('store_items') or [{}])[0]
-        rvs = it.get('reviews') or {}
-        sf = rvs.get('summary') or rvs.get('summary_filtered') or {}
+        it = ((json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=5).read().decode('utf-8')).get('response') or {}).get('store_items') or [{}])[0]
+        sf = (it.get('reviews') or {}).get('summary') or (it.get('reviews') or {}).get('summary_filtered') or {}
         tot, pct = int(sf.get('review_count') or 0), int(sf.get('percent_positive') or 0)
         desc = sf.get('review_score_label') or (tier_ru(tot, pct) if tot else '')
         rev = {'desc': REV_RU.get(desc, desc), 'total': tot, 'pct': pct} if tot > 0 else None
         rel = it.get('release') or {}
-        soon = bool(rel.get('is_coming_soon') or rel.get('is_early_access_coming_soon'))
         tmap = _get_tag_map()
         tags = [tmap[int(t['tagid'])] for t in (it.get('tags') or []) if int(t.get('tagid', 0)) in tmap][:10]
-        return {'rev': rev, 'tags': tags, 'soon': soon}
+        return {'rev': rev, 'tags': tags, 'soon': bool(rel.get('is_coming_soon') or rel.get('is_early_access_coming_soon'))}
     except Exception: return {'rev': None, 'tags': [], 'soon': False}
 
 def fetch_reviews(aid, dom, get_json, spy_pn=None, rec=0, only_all=True):
@@ -109,7 +103,6 @@ def _bg_worker():
     base = os.path.dirname(os.path.abspath(__file__))
     db_fp = os.path.join(base, 'local_data', 'data', 'database.json')
     q, step, lw = [], 0, 0.0
-    print("[BG] Поток сканера стартовал (порог 190 HP)!", flush=True)
     while True:
         try:
             st3 = next((m for m in list(sys.modules.values()) if getattr(m, '__file__', '') and os.path.basename(m.__file__) == '3_steam.py' and hasattr(m, 'quick_rev')), None)
@@ -126,24 +119,15 @@ def _bg_worker():
                     fc = str(it.get('folder_cat', '')).lower()
                     if not fc.startswith('игры >') or 'антологии и сборники' in fc or 'прочее для windows-игр' in fc: continue
                     b0 = (it.get('branches') or [it.get('name') or it.get('title') or ''])[0]
-                    s = _clean_bg_title(b0)
-                    nk = norm_q(s)
+                    s = _clean_bg_title(b0); nk = norm_q(s)
                     if len(s) < 2 or not nk or f"rv:{nk}" in mem or f"pin:{nk}" in mem: continue
                     sd_cnt, dl_cnt = int(it.get('seeds') or 0), int(it.get('downloads') or 0)
-                    if nk not in br_map or (sd_cnt, dl_cnt) > br_map[nk][0]:
-                        br_map[nk] = ((sd_cnt, dl_cnt), s)
+                    if nk not in br_map or (sd_cnt, dl_cnt) > br_map[nk][0]: br_map[nk] = ((sd_cnt, dl_cnt), s)
                 q = [v[1] for v in sorted(br_map.values(), key=lambda x: (-x[0][0], -x[0][1]))]
-                print(f"[BG QUEUE] Веток в очереди: {len(q)} | база: {st['saved']}", flush=True)
                 if not q: time.sleep(15.0); continue
-            cand = q.pop(0); t0 = time.time()
-            res = st3.quick_rev(cand, 'US', mode='vis')
+            cand = q.pop(0); t0 = time.time(); res = st3.quick_rev(cand, 'US', mode='vis')
             if res.get('cached') and not res.get('cap'): continue
             step += 1; st2 = st3.rate_stat()
-            tag = "CAP" if res.get('cap') else ("OK" if res.get('ok') else "MISS")
-            print(f"[BG #{step}] {tag} '{cand}' {int((time.time()-t0)*1000)}ms | HP:{st2['rem']} | база:{st2['saved']} | ост:{len(q)}", flush=True)
+            print(f"[BG #{step}] {'CAP' if res.get('cap') else ('OK' if res.get('ok') else 'MISS')} '{cand}' {int((time.time()-t0)*1000)}ms | HP:{st2['rem']} | база:{st2['saved']} | ост:{len(q)}", flush=True)
             time.sleep(0.4)
         except Exception as e: print(f"[BG ERR] {e}", flush=True); time.sleep(3.0)
-
-if not getattr(sys, '_rt_bg_steam_on', False):
-    sys._rt_bg_steam_on = True
-    threading.Thread(target=_bg_worker, daemon=True).start()

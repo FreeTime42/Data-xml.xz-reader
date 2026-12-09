@@ -205,16 +205,16 @@
   },
   "2_branches.py": {
     "full": {
-      "version": "v1.18",
-      "date": "2026-12-09 10:52",
-      "desc": "Исправляем RE_TECH_TAG в 2_branches.py (v3.4): заменяем ^Final\\b на ^Final$, чтобы названия игр на «Final ...» (Final Fantasy) не отбрасывались при извлечении из скобок, и привязываем «[Patch] <Game>»"
+      "version": "v1.19",
+      "date": "2026-12-09 11:01",
+      "desc": "[Шаг 1B/3] Добавляем Scene и сценовые группы (CODEX, RUNE, FLT, FitGirl, DODI, ISO, RIP) в RE_TECH_TAG внутри 2_branches.py (v3.5), чтобы 41 раздача не создавала фейковую ветку «Scene»"
     }
   },
   "3_steam_dict.py": {
     "full": {
-      "version": "v1.16",
-      "date": "2026-12-08 20:20",
-      "desc": "Синхронизируем очистку суффиксов (Editon, Next Gen, ????) и разрешаем VR-суффикс в is_good_match() в 3_steam_dict.py"
+      "version": "v1.17",
+      "date": "2026-12-09 11:02",
+      "desc": "[Шаг 2A/3] Улучшаем сопоставление названий Steam в 3_steam_dict.py (v4.2): добавляем суффиксы изданий (Ultimate HD, Game of the YoRHa, BFG, Atomic, Ultimate Box), Trepang2 и точное совпадение оригиналов с подзаголовками (Mafia, Fallout, Gothic)"
     }
   },
   "0_chk_meta.py": {
@@ -317,9 +317,9 @@
   },
   "2_br_clean.py": {
     "full": {
-      "version": "v1.0",
-      "date": "2026-12-09 10:43",
-      "desc": "Создаём компактный модуль 2_br_clean.py (~2.1 КБ) с правилами очистки символов, CJK, дублей номеров (XIII 2 13 2, 9 IX) и аббревиатур (GTA, Final Fantasy)"
+      "version": "v1.1",
+      "date": "2026-12-09 11:00",
+      "desc": "[Шаг 1A/3] Добавляем суффиксы изданий (Ultimate HD, The Ultimate Box, Game of the YoRHa, BFG, Atomic) в RE_ED и нормализацию Trepang 2 -> Trepang2 в 2_br_clean.py"
     }
   },
   "3_q_hist.py": {
