@@ -1,6 +1,6 @@
-# BUILD: v2.8-clean-leading-junk-cjk-and-quoted-mods | DATE: 2026-12-08 23:15
+# BUILD: v2.9-strip-trademark-symbols-from-branches | DATE: 2026-12-09 10:06
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_2_v28_strips_leading_punctuation_cjk_and_links_quoted_mods_u8) — Strips leading punctuation/symbols and CJK prefixes before Latin titles, adds 'plus' to RE_ED, and links quoted mod releases like 'Народная солянка'
+# CODE: (br_2_v29_strips_registered_trademark_copyright_symbols_u8) — Removes ®, ™, and © symbols inside clean_b() in 2_branches.py so branch titles are clean
 
 import re
 
@@ -36,7 +36,8 @@ def _pick_prim(head):
     return pts[0]
 
 def clean_b(s):
-    s = RE_ED.sub('', _pick_prim(s))
+    s = re.sub(r'[®™©]+', '', _pick_prim(s))
+    s = RE_ED.sub('', s)
     if RE_CJK.search(s) and re.search(r'[A-Za-z]{3,}', s):
         s = RE_CJK.sub(' ', s)
     s = re.sub(r'\?{2,}', ' ', s)
