@@ -74,9 +74,9 @@ def parse_file(fp, fcat):
 # === END BLOCK: parser ===
 
 # === BLOCK: builder ===
-# BUILD: v4.1-offline-steam-index-check-and-report-only | DATE: 2026-12-09 20:15
+# BUILD: v4.3-prompt-1-or-2-for-steam-index-download | DATE: 2026-12-09 20:20
 # ENCODING: UTF-8 (no BOM)
-# CODE: (prs_2testparse_v41_offline_steam_index_check_and_report_u8) — Checks local presence of steam_clean.txt.xz without network calls, prints status report during [4] build, and works seamlessly if absent
+# CODE: (prs_2testparse_v43_prompts_1_or_2_for_steam_index_u8) — Replaces Y/n prompt with layout-independent [1/2] choice when steam_clean.txt.xz is missing during [4] build
 
 import glob, hashlib, html, lzma
 
@@ -95,9 +95,17 @@ def _get_steam_canon_map():
         sp_c = spec_from_file_location("stm_cln", os.path.join(BASE, "3_steam_clean.py"))
         mc = module_from_spec(sp_c); sp_c.loader.exec_module(mc)
         if not os.path.exists(xz_fp) and os.path.exists(raw_fp):
-            mc.clean_steam_applist(raw_fp, xz_fp, remove_raw=False)
+            mc.clean_steam_applist(raw_fp, xz_fp, remove_raw=True)
+        if not os.path.exists(xz_fp) and sys.stdin and sys.stdin.isatty():
+            print("\033[93m[?] Справочник игр Steam не обнаружен. Скачать и сжать сейчас (~1.4 МБ)?\033[0m")
+            ans = input("    [1] Да, скачать и сжать сейчас  |  [2] Нет, продолжить без него (Enter): ").strip()
+            if ans == '1':
+                sp_f = spec_from_file_location("stm_fch", os.path.join(BASE, "3_steam_fetch.py"))
+                mf = module_from_spec(sp_f); sp_f.loader.exec_module(mf)
+                if mf.fetch_steam_applist(raw_fp):
+                    mc.clean_steam_applist(raw_fp, xz_fp, remove_raw=True)
         if not os.path.exists(xz_fp):
-            return {}, "отсутствует (запустите 3_steam_fetch.py + 3_steam_clean.py)"
+            return {}, "отсутствует (работа без словаря)"
         idx = mc.load_steam_index(xz_fp)
         return idx, f"ОК ({len(idx):,} игр)" if idx else "файл пуст или повреждён"
     except Exception as e:

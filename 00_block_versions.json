@@ -55,9 +55,9 @@
       "desc": "Выравниваем колонки статуса баз и истории обновлений в 1_console.py (BLOCK: helpers) строго по вертикальной оси меню (позиция 54) 2/3"
     },
     "menu": {
-      "version": "v6.0-remove-auto-server-start-on-menu-4",
-      "date": "2026-12-09 20:15",
-      "desc": "Убираем автозапуск веб-сервера 3_viewer.py после пересборки базы в пункте [4] меню 1_console.py (BLOCK: menu)"
+      "version": "v6.1-add-steam-applist-update-item-to-submenu-9",
+      "date": "2026-12-09 20:20",
+      "desc": "Добавляем пункт [8] Скачать и сжать справочник игр Steam (3_steam_fetch.py + 3_steam_clean.py) в подменю [9] консоли 1_console.py (BLOCK: menu)"
     }
   },
   "3_steam.py": {
@@ -424,9 +424,9 @@
       "desc": "[Шаг 3/3] Передаём папку-источник fcat в br2.extract_branches(ft, fcat) в 2_test_parse.py (BLOCK: parser)"
     },
     "builder": {
-      "version": "v4.1-offline-steam-index-check-and-report-only",
-      "date": "2026-12-09 20:14",
-      "desc": "В 2_test_parse.py (BLOCK: builder) переводим работу со справочником Steam в строго локальный режим (без сетевых запросов): проверка наличия, отчёт в консоль и штатная работа при отсутствии файла"
+      "version": "v4.3-prompt-1-or-2-for-steam-index-download",
+      "date": "2026-12-09 20:19",
+      "desc": "В 2_test_parse.py (BLOCK: builder) заменяем вопрос Y/n на удобный выбор [1/2] (без переключения раскладки клавиатуры) при отсутствии справочника Steam"
     }
   },
   "3_steam_fetch.py": {

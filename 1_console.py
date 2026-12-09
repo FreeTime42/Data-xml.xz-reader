@@ -131,9 +131,9 @@ def run_py(fn, new_win=False):
 # === END BLOCK: helpers ===
 
 # === BLOCK: menu ===
-# BUILD: v6.0-remove-auto-server-start-on-menu-4 | DATE: 2026-12-09 20:15
+# BUILD: v6.1-add-steam-applist-update-item-to-submenu-9 | DATE: 2026-12-09 20:21
 # ENCODING: UTF-8 (no BOM)
-# CODE: (console_1_v60_removes_auto_server_start_on_menu_4_u8) — Removes automatic launch of 3_viewer.py after rebuilding the database via menu option [4] in 1_console.py
+# CODE: (console_1_v61_adds_steam_applist_update_to_submenu_9_u8) — Adds option [8] in service submenu [9] to fetch and pack Steam app list into local_data/data/steam_clean.txt.xz
 
 import msvcrt, time
 from importlib.util import spec_from_file_location, module_from_spec
@@ -151,7 +151,7 @@ _MAIN_ITEMS = [
 
 _SVC1_RAW = f"{'  [1] Собрать стартовый отчёт для ИИ (000_Start_log)':<54}(project_report_generator)"
 _SVC1_RED = f"\033[91m{_SVC1_RAW}\033[0m"
-_LINE9_RAW = f"{'  [9] Служебные (отчёты ИИ, сводка, очистка, тесты)':<54}(подменю 1..7)"
+_LINE9_RAW = f"{'  [9] Служебные (отчёты ИИ, сводка, очистка, тесты)':<54}(подменю 1..8)"
 _LINE9_ORG = f"\033[38;5;214m{_LINE9_RAW}\033[0m"
 
 _SVC_ITEMS = [
@@ -162,6 +162,7 @@ _SVC_ITEMS = [
     ("  [5] Открыть служебный отчёт в отдельном окне", "96_sys_info.py"),
     ("  [6] Проверить здоровье проекта (базы и связи)", "97_health_check.py"),
     ("  [7] Убрать личные файлы и подготовить к GitHub", "98_github_prep.py"),
+    ("  [8] Скачать и сжать справочник игр Steam (.xz)", "3_steam_fetch/clean"),
     ("  [0] Назад", "в главное меню"),
 ]
 
@@ -174,7 +175,7 @@ def _fmt_box(title, items):
         "=" * 78,
     ])
 
-MENU_TPL = _fmt_box("АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ (v6.0)", _MAIN_ITEMS)
+MENU_TPL = _fmt_box("АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ (v6.1)", _MAIN_ITEMS)
 SVC_TPL = _fmt_box("СЛУЖЕБНЫЕ ИНСТРУМЕНТЫ И ДИАГНОСТИКА", _SVC_ITEMS).format(svc1=_SVC1_RED)
 
 _IO_MOD = None
@@ -244,6 +245,11 @@ def _run_svc_cmd(cmd):
     if cmd in ('5', '96'): run_py('96_sys_info.py', new_win=True); return True
     if cmd in ('6', '97'): run_py('97_health_check.py'); return True
     if cmd in ('7', '98'): stop_server(); run_py('98_github_prep.py'); pause(); return True
+    if cmd == '8':
+        print("\n=== ОБНОВЛЕНИЕ СПРАВОЧНИКА ИГР STEAM ===\n")
+        run_py('3_steam_fetch.py')
+        run_py('3_steam_clean.py')
+        pause(); return True
     return False
 
 def _service_menu():
