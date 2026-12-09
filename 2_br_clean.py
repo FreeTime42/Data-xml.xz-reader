@@ -1,11 +1,11 @@
-# BUILD: v1.8-expand-racing-abbr-anywhere | DATE: 2026-12-09 12:04
+# BUILD: v2.0-strip-os-editions-and-mid-num-dedup | DATE: 2026-12-09 12:14
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_clean_2_v18_expands_racing_abbreviation_anywhere_u8) — Expands racing franchise 3-letter abbreviation anywhere in title so 'NFS Most Wanted' merges with full series title
+# CODE: (br_clean_2_v20_strips_os_edition_suffixes_and_mid_dup_nums_u8) — Adds Windows Edition and windows-native version to RE_ED and deduplicates repeated Roman+Arabic numbers mid-title
 
 import re
 
 RE_PREFIX = re.compile(r'^(?:[»√*!?#TТ]\s*·\s*|\[\s*Опрос\s*\]\s*|[^A-Za-zА-Яа-яЁё0-9\[(]+)+', re.I)
-RE_ED = re.compile(r'\b(?:definitive|enhanced|remastered|redux|goty|complete|gold|deluxe|anniversary|classic|collection|collectors?(?:\'s)?|editon|edition|director\'?s\s*cut|next\s*gen|plus|ultimate\s+hd|(?:the\s+)?ultimate\s+box|game\s+of\s+the\s+yorha|bfg|atomic|upper\s+echelon|(?:золотое|серебряное|платиновое|коллекционное|полное|расширенное|подарочное|специальное)\s+издание)\b', re.I)
+RE_ED = re.compile(r'\b(?:definitive|enhanced|remastered|redux|goty|complete|gold|deluxe|anniversary|classic|collection|collectors?(?:\'s)?|editon|edition|director\'?s\s*cut|next\s*gen|plus|ultimate\s+hd|(?:the\s+)?ultimate\s+box|game\s+of\s+the\s+yorha|bfg|atomic|upper\s+echelon|windows(?:\s+edition)?|windows[\s-]+native\s+версия|(?:золотое|серебряное|платиновое|коллекционное|полное|расширенное|подарочное|специальное)\s+издание)\b', re.I)
 RE_LEAD_TAGS = re.compile(r'^(?:\[[^\]]+\]\s*)+')
 RE_SEP = re.compile(r'\s*(?:\+|,(?!\d{3}\b))\s*')
 RE_TAIL_VER = re.compile(r'(?:\s+(?:v?\d+\.\d+(?:[\.\d\w-]*)?|build\s*\d+|gog|steam))+$', re.I)
@@ -16,8 +16,8 @@ _AR_ROM = {'1': 'I', '2': 'II', '3': 'III', '4': 'IV', '5': 'V'}
 
 def pick_prim(head):
     pts = [p.strip() for p in head.split(' / ') if p.strip()]
-    if len(pts) > 1 and RE_CJK.search(pts[0]):
-        lat = next((p for p in pts[1:] if not RE_CJK.search(p) and re.search(r'[A-Za-z]{3,}', p)), '')
+    if len(pts) > 1 and (RE_CJK.search(pts[0]) or re.match(r'^\?{2,}', pts[0])):
+        lat = next((p for p in pts[1:] if not RE_CJK.search(p) and not re.match(r'^\?{2,}', p) and re.search(r'[A-Za-z]{2,}', p)), '')
         if lat: return lat
     return pts[0] if pts else head.strip()
 
@@ -32,12 +32,17 @@ def _norm_abbr(s):
     s = re.sub(r'^Morrowind$', 'The Elder Scrolls III Morrowind', s, flags=re.I)
     s = re.sub(r'^Oblivion$', 'The Elder Scrolls IV Oblivion', s, flags=re.I)
     s = re.sub(r'^Skyrim$', 'The Elder Scrolls V Skyrim', s, flags=re.I)
+    s = re.sub(r'^CS(?:\s+1\.6)?$', 'Counter-Strike 1.6', s, flags=re.I)
     for pat, rep in ((r'\bGTA\b', 'Grand Theft Auto'), (r'^CoD\b', 'Call of Duty'), (r'\bNFS\b', 'Need for Speed'), (r'\b(Grand Theft Auto)\s+3\b', r'\1 III'), (r'\b(Grand Theft Auto)\s+4\b', r'\1 IV'), (r'\b(Grand Theft Auto)\s+5\b', r'\1 V'), (r'\b(Final Fantasy)\s+8\b', r'\1 VIII'), (r'\b(Final Fantasy)\s+9\b', r'\1 IX'), (r'^Trepang\s+2\b', 'Trepang2')):
         s = re.sub(pat, rep, s, flags=re.I)
     return s
 
 def _dedup_tail_num(s):
     s = re.sub(r'\b(XIII\s+2)\s+13\s+2$', r'\1', s, flags=re.I)
+    if m := re.match(r'^(.+?)\s+([IVX]{1,4}|\d{1,2})\s+\1\s+([IVX]{1,4}|\d{1,2})(.*)$', s, re.I):
+        n1, n2 = m.group(2).lower(), m.group(3).lower()
+        if _ROM_EQ.get(n1, n1) == _ROM_EQ.get(n2, n2):
+            s = f"{m.group(1)} {m.group(2).upper() if n1 in _ROM_EQ else m.group(3).upper()}{m.group(4)}"
     if m := re.match(r'^(.+?)\s+([IVX]{1,4}|\d{1,2})\s+([IVX]{1,4}|\d{1,2})$', s, re.I):
         n1, n2 = m.group(2).lower(), m.group(3).lower()
         if _ROM_EQ.get(n1, n1) == _ROM_EQ.get(n2, n2):

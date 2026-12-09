@@ -1,6 +1,6 @@
-# BUILD: v1.2-filter-lang-combo-brackets-and-head-game | DATE: 2026-12-09 12:05
+# BUILD: v1.3-block-os-bracket-tags-and-win7-pack | DATE: 2026-12-09 12:15
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_mods_2_v12_filters_lang_combo_brackets_and_reads_head_game_u8) — Rejects language combo brackets (RUS + ENG) and ENB/CarsPack tags while prioritizing '<Game>: <Mod>' head titles
+# CODE: (br_mods_2_v13_blocks_os_tags_in_brackets_and_groups_win7_pack_u8) — Adds OS/platform names (Windows, Linux, MacOS, DOS, JPN) to RE_TECH and keeps Windows 7 Games pack as a single branch
 
 import os, re
 from importlib.util import spec_from_file_location, module_from_spec
@@ -9,7 +9,7 @@ _sp = spec_from_file_location('br_clean2', os.path.join(os.path.dirname(os.path.
 _bc = module_from_spec(_sp); _sp.loader.exec_module(_bc)
 clean_b = _bc.clean_b
 
-RE_TECH = re.compile(r'^(?:RUS|ENG|MULTI|JPN|CHI|KOR|ZHS|ZHT|FRA|GER|SPA|ITA|P|L|DL|P2P|Scene|ISO|RIP|GOG|Steam|Origin|Uplay|Epic|EGS|Portable|Repack|Demo|Alpha|Beta|Звук|Текст|Нейросеть|Озвучка|VR|All\s+In\s+One|Online\s+Ready|Лицензия|Пиратка|Таблетка|Кряк|Crack|NoDVD|NoCD|Update|Patch|Fixed\s+Patch|Официальн(?:ые|ый)\s+патч[и]?|DLC|Maps?|PS3|PS4|PS5|Switch|Xbox|Guide|Mods?(?:\s*\+\s*Patches|\s*/\s*Addon)?|Other|Save|CODEX|PLAZA|RUNE|TENOKE|EMPRESS|FLT|DODI|FitGirl|Full|Space|Pack|Plugins?|Interface|BAIN\s*ready|NMM\s*версии|RELEASE\s*\d*|lite|ENBseries.*|Full\s+CarsPack)$', re.I)
+RE_TECH = re.compile(r'^(?:RUS|ENG|MULTI|JPN|CHI|KOR|ZHS|ZHT|FRA|GER|SPA|ITA|P|L|DL|P2P|Scene|ISO|RIP|GOG|Steam|Origin|Uplay|Epic|EGS|Portable|Repack|Demo|Alpha|Beta|Звук|Текст|Нейросеть|Озвучка|VR|All\s+In\s+One|Online\s+Ready|Лицензия|Пиратка|Таблетка|Кряк|Crack|NoDVD|NoCD|Update|Patch|Fixed\s+Patch|Официальн(?:ые|ый)\s+патч[и]?|DLC|Maps?|PS3|PS4|PS5|Switch|Xbox|Guide|Mods?(?:\s*\+\s*Patches|\s*/\s*Addon)?|Other|Save|CODEX|PLAZA|RUNE|TENOKE|EMPRESS|FLT|DODI|FitGirl|Full|Space|Pack|Plugins?|Interface|BAIN\s*ready|NMM\s*версии|RELEASE\s*\d*|lite|ENBseries.*|Full\s+CarsPack|Windows|Linux|MacOS|DOS|нет|2D|3D)$', re.I)
 RE_LANG_COMBO = re.compile(r'^(?:RUS|ENG|MULTI|JPN|CHI|KOR|FRA|GER|SPA|ITA)(?:\s*[+/]\s*(?:RUS|ENG|MULTI|JPN|CHI|KOR|FRA|GER|SPA|ITA|\d+))+$', re.I)
 
 def pick_brackets(txt):
@@ -34,6 +34,8 @@ def _pick_parens(txt):
     return []
 
 def extract_mods_game(no_lead):
+    if re.match(r'^Windows\s+7\s+Games\s+for\b', no_lead, re.I):
+        return ['Windows 7 Games']
     head = re.split(r'\s*(?:\(|\[|\\)', no_lead, maxsplit=1)[0].strip()
     if ':' in head:
         left, right = head.split(':', 1)
