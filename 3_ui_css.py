@@ -31,14 +31,14 @@ r"""
 # === END BLOCK: tabs ===
 +
 # === BLOCK: table ===
-# BUILD: v2.8-narrow-viewport-table-auto-and-wrap | DATE: 2026-12-09 13:04
+# BUILD: v2.9-compact-status-and-numeric-columns | DATE: 2026-12-09 13:08
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_css_3_v28_fixes_narrow_table_layout_and_status_overlap_u8) — Switches #v3 table to auto layout with min-width on first column at <820px, wraps status cell to prevent overlap, and hides tags column at <620px
+# CODE: (ui_css_3_v29_compacts_status_text_and_numeric_headers_u8) — Hides verbose Steam tier text on <=1320px viewports, shrinks Status/Size/Seeds/Downloads widths, and replaces Seeds/Downloads labels with ▲/⬇ icons
 
 # === BLOCK: table ===
-# BUILD: v2.8-narrow-viewport-table-auto-and-wrap | DATE: 2026-12-09 13:04
+# BUILD: v2.9-compact-status-and-numeric-columns | DATE: 2026-12-09 13:08
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_css_3_v28_fixes_narrow_table_layout_and_status_overlap_u8) — Switches #v3 table to auto layout with min-width on first column at <820px, wraps status cell to prevent overlap, and hides tags column at <620px
+# CODE: (ui_css_3_v29_compacts_status_text_and_numeric_headers_u8) — Hides verbose Steam tier text on <=1320px viewports, shrinks Status/Size/Seeds/Downloads widths, and replaces Seeds/Downloads labels with ▲/⬇ icons
 
 r"""
 table{width:100%;border-collapse:collapse;table-layout:fixed}
@@ -61,6 +61,16 @@ tr.sub td:first-child>div>div:first-child{flex:1 1 160px;min-width:120px;line-he
 .fldr{color:#8b95a5;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ftags-box{max-height:29px!important}
 .ftags-box span{font-size:10px!important;line-height:12px!important}
+@media (max-width:1320px){
+  span[data-rq]>div>div:first-child:not(:last-child){display:none!important}
+  #v3 th:nth-child(3){width:146px!important}
+  #v3 th:nth-child(4){width:76px!important}
+  #v3 th:nth-child(5){width:56px!important}
+  #v3 th:nth-child(6){width:68px!important}
+  #lbl_sz3{font-size:0}#lbl_sz3::after{content:'Рзм';font-size:12px}
+  #lbl_sd3{font-size:0}#lbl_sd3::after{content:'▲';font-size:11px}
+  #lbl_dl3{font-size:0}#lbl_dl3::after{content:'⬇';font-size:11px}
+}
 @media (max-width:1180px){
   body{padding:0 8px 10px;font-size:12.5px}
   .tabs{flex-wrap:wrap;margin:0 -8px 8px;padding:6px 8px 4px;gap:4px}
@@ -83,6 +93,7 @@ tr.sub td:first-child>div>div:first-child{flex:1 1 160px;min-width:120px;line-he
   #v3 th:first-child,#v3 td:first-child{min-width:150px;width:62%!important}
 }
 """
+# === END BLOCK: table ===
 # === END BLOCK: table ===
 # === END BLOCK: table ===
 # === END BLOCK: table ===
