@@ -1,6 +1,6 @@
-# BUILD: v1.6-normalize-warhammer-40k-and-poll-tag | DATE: 2026-12-09 11:28
+# BUILD: v1.8-expand-racing-abbr-anywhere | DATE: 2026-12-09 12:04
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_clean_2_v16_normalizes_warhammer_40000_and_poll_prefix_u8) — Normalizes Warhammer 40 000 / 40k to Warhammer 40,000 and strips leading [ Опрос ] prefix
+# CODE: (br_clean_2_v18_expands_racing_abbreviation_anywhere_u8) — Expands racing franchise 3-letter abbreviation anywhere in title so 'NFS Most Wanted' merges with full series title
 
 import re
 
@@ -12,6 +12,7 @@ RE_TAIL_VER = re.compile(r'(?:\s+(?:v?\d+\.\d+(?:[\.\d\w-]*)?|build\s*\d+|gog|st
 RE_TAIL_LET = re.compile(r'(?<!\bof)\s+[RCLPG]$', re.I)
 RE_CJK = re.compile(r'[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+')
 _ROM_EQ = {'i': '1', 'ii': '2', 'iii': '3', 'iv': '4', 'v': '5', 'vi': '6', 'vii': '7', 'viii': '8', 'ix': '9', 'x': '10', 'xi': '11', 'xii': '12', 'xiii': '13', 'xiv': '14', 'xv': '15', 'xvi': '16'}
+_AR_ROM = {'1': 'I', '2': 'II', '3': 'III', '4': 'IV', '5': 'V'}
 
 def pick_prim(head):
     pts = [p.strip() for p in head.split(' / ') if p.strip()]
@@ -25,7 +26,13 @@ def _norm_abbr(s):
     s = re.sub(r'\bH\.A\.W\.X\.?', 'HAWX', s, flags=re.I)
     s = re.sub(r'\bEnd\s+War\b', 'EndWar', s, flags=re.I)
     s = re.sub(r'^(Splinter Cell|Ghost Recon|Rainbow Six|EndWar|HAWX)\b', r"Tom Clancy's \1", s, flags=re.I)
-    for pat, rep in ((r'\bGTA\b', 'Grand Theft Auto'), (r'^CoD\b', 'Call of Duty'), (r'^NFS\b', 'Need for Speed'), (r'^TES\b', 'The Elder Scrolls'), (r'\b(Grand Theft Auto)\s+3\b', r'\1 III'), (r'\b(Grand Theft Auto)\s+4\b', r'\1 IV'), (r'\b(Grand Theft Auto)\s+5\b', r'\1 V'), (r'\b(Final Fantasy)\s+8\b', r'\1 VIII'), (r'\b(Final Fantasy)\s+9\b', r'\1 IX'), (r'^Trepang\s+2\b', 'Trepang2')):
+    s = re.sub(r'\bTES\s*([1-5IVX]+)\b', r'The Elder Scrolls \1', s, flags=re.I)
+    s = re.sub(r'(?<!The\s)\bElder\s+Scrolls\b', 'The Elder Scrolls', s, flags=re.I)
+    s = re.sub(r'\b(The Elder Scrolls)\s+([1-5])\b', lambda m: f"{m.group(1)} {_AR_ROM[m.group(2)]}", s, flags=re.I)
+    s = re.sub(r'^Morrowind$', 'The Elder Scrolls III Morrowind', s, flags=re.I)
+    s = re.sub(r'^Oblivion$', 'The Elder Scrolls IV Oblivion', s, flags=re.I)
+    s = re.sub(r'^Skyrim$', 'The Elder Scrolls V Skyrim', s, flags=re.I)
+    for pat, rep in ((r'\bGTA\b', 'Grand Theft Auto'), (r'^CoD\b', 'Call of Duty'), (r'\bNFS\b', 'Need for Speed'), (r'\b(Grand Theft Auto)\s+3\b', r'\1 III'), (r'\b(Grand Theft Auto)\s+4\b', r'\1 IV'), (r'\b(Grand Theft Auto)\s+5\b', r'\1 V'), (r'\b(Final Fantasy)\s+8\b', r'\1 VIII'), (r'\b(Final Fantasy)\s+9\b', r'\1 IX'), (r'^Trepang\s+2\b', 'Trepang2')):
         s = re.sub(pat, rep, s, flags=re.I)
     return s
 
