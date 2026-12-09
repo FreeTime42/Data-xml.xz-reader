@@ -53,9 +53,9 @@ RE_COUNT_TOK = re.compile(
 # === END BLOCK: tags ===
 
 # === BLOCK: extract ===
-# BUILD: v3.1-filter-outdated-multilang-offline-and-dash-dates | DATE: 2026-12-09 16:48
+# BUILD: v3.3-filter-mgvdub-and-media-file-formats | DATE: 2026-12-09 16:55
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_mods_2_v31_filters_outdated_multilang_offline_tags_u8) — Filters outdated, multilanguage, offline, none, package, no cheats, and dash-date suffixes inside brackets/parens
+# CODE: (br_mods_2_v33_filters_mgvdub_and_media_formats_u8) — Filters MGVdub voiceover tag and media file format lists ([PDF, PNG, MP4]) without altering Roman or Arabic game numerals
 
 _PAR_SKIP_RX = re.compile(
     r'^(?:\d{4}|v?\d|b\d|beta|alpha|альфа|бета|final|rus|eng|nem|space|ground|lite|'
@@ -65,7 +65,7 @@ _PAR_SKIP_RX = re.compile(
     r'piggyback|futurepress|doublejump|versus\s+books|poker|roinfo\.ru|'
     r'криминальная\s+россия|тайные\s+тропы|архив\s+патчей|'
     r'directx|vcredist|xna|physx|openal|x86|amd64|europe|nfo\s*,|'
-    r'авторск(?:ая|ие)\s+работ|част[ьи]\s+\d|без\s+оригинала|md\s*revoice|'
+    r'авторск(?:ая|ие)\s+работ|част[ьи]\s+\d|без\s+оригинала|md\s*revoice|mgvdub|'
     r'более\s+\d|бонус\b|bonus\b|в\s+(?:переводе|т\.?\s*ч|интернете|игре)\b|'
     r'подходят|подростк|цвета\s+кожи|объект|одежд|прическ|мебел|скин|skins|sounds|'
     r'эромод|упакован|продолжени|трейлер|школьник|track\s+pack|wineskin|uk\s+retail|'
@@ -74,7 +74,11 @@ _PAR_SKIP_RX = re.compile(
     r'fixed|hotfix|cracked|install|build\s*\d|ver\.?\s*\d|multi\d+|any\s*>|color\s+fix|'
     r'custom\s+(?:maps|tracks)|developer|outdated|multilanguage|mutliplayer|multiplayer\s+mod|'
     r'offline|none|package|no\s+cheats|not\s+audi|notes|navi\s+version|all\s+addons|add[\s-]?on|'
-    r'gamedata|freight|passenger|iccup|cryengine|steam\s+workshop|эксклюзив|сборка|рсп|дополнение)',
+    r'gamedata|freight|passenger|iccup|cryengine|steam\s+workshop|эксклюзив|сборка|рсп|дополнение|'
+    r'полный\s+комплект|стандартн|профессиональн|сингл\b|обновляем|winter\s+(?:pack|update)|'
+    r'first\s+update|update\s+|wrapper|episodes?\s+\d|simulator\b|clone\s+hero|omod\b|'
+    r'part\s*\d|только\s+\.|с\s+инсталлом|русификация\s+с|original\s*\+|внимание|работает|'
+    r'pdf|png|mp4|cbr|cbz|epub|fb2|djvu|cartridge|complete\s+collections)',
     re.I,
 )
 
@@ -88,7 +92,7 @@ def pick_brackets(txt):
                 or re.search(r'\b(?:mod|мод|modification|patch|патч|текст|звук|озвучка|release|bain|nmm|enb|port|online|revoice|sdk|kit)\b', inner, re.I)):
             continue
         head_part = re.split(r'\s*(?:,(?!\d{3}\b)|/)\s*(?=\d|v?\d|b\d|build|upd|патч|верси)', inner, maxsplit=1, flags=re.I)[0]
-        head_part = re.split(r'\s+[-–—]\s+(?=v?\d+(?:\.\d+)?|\d+\s*dlc\b|episodes?\b)', head_part, maxsplit=1, flags=re.I)[0]
+        head_part = re.split(r'\s+(?:[-–—]\s+(?=v?\d+(?:\.\d+)?|\d+\s*dlc\b|episodes?\b)|\+\s*\d*\s*dlc\b)', head_part, maxsplit=1, flags=re.I)[0]
         segs = [s.strip() for s in re.split(r'\s*(?:,(?!\d{3}\b)|/)\s*', head_part) if s.strip()]
         if len(segs) == 2:
             if any(re.search(r'[А-Яа-яЁё]', x) for x in segs):

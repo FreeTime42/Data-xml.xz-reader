@@ -1,14 +1,14 @@
-# BUILD: v2.5-unify-strategy-rpg-shooter-abbreviations | DATE: 2026-12-09 16:40
+# BUILD: v2.7-strip-trailing-v-ver-mod-and-protect-live-for-speed | DATE: 2026-12-09 16:50
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_clean_2_v25_unifies_strategy_rpg_shooter_abbrs_u8) — Unifies C&C, DoW/W40k, M2TW, Civilization, HOMM, Stalker, GTA3/4, PES 08/15/6, Gothic, and Biohazard aliases in _ABBR_RULES
+# CODE: (br_clean_2_v27_strips_trailing_v_ver_mod_and_protects_lfs_u8) — Prevents 'Live For Speed' from losing 'Live For', strips trailing 'v/ver/mod/patch/version' tokens, and normalizes NWN, MTW2, X3, and Warcraft TFT aliases
 
 import re
 
 RE_PREFIX = re.compile(r'^(?:[»√*!?#TТ]\s*·\s*|\[\s*Опрос\s*\]\s*|[^A-Za-zА-Яа-яЁё0-9\[(]+)+', re.I)
-RE_ED = re.compile(r'\b(?:definitive|enhanced|remastered|redux|game\s+of\s+the\s+year|goty|complete|gold|deluxe|anniversary|classic|collection|collectors?(?:\'s)?|editon|edition|director\'?s\s*cut|next\s*gen|plus|ultimate\s+hd|(?:the\s+)?ultimate\s+box|game\s+of\s+the\s+yorha|bfg|atomic|upper\s+echelon|windows(?:\s+edition)?|windows[\s-]+native\s+версия|(?:золотое|серебряное|платиновое|коллекционное|полное|расширенное|подарочное|специальное)\s+издание)\b', re.I)
-RE_LEAD_TAGS = re.compile(r'^(?:\[[^\]]+\]\s*)+')
+RE_ED = re.compile(r'\b(?:definitive|enhanced|remastered|redux|game\s+of\s+the\s+year|goty|complete|gold|deluxe|anniversary|classic|collection|collectors?(?:\'s)?|editon|edition|director\'?s\s*cut|next\s*gen|plus|ultimate\s+hd|(?:the\s+)?ultimate\s+box|game\s+of\s+the\s+yorha|bfg|atomic|upper\s+echelon|season\s+update|windows(?:\s+edition)?|windows[\s-]+native\s+версия|(?:золотое|серебряное|платиновое|коллекционное|полное|расширенное|подарочное|специальное)\s+издание)\b', re.I)
+RE_LEAD_TAGS = re.compile(r'^(?:\[[^\]]+\]\s*|\[[A-Za-z]+\[)+')
 RE_SEP = re.compile(r'\s*(?:\+|,(?!\d{3}\b))\s*')
-RE_TAIL_VER = re.compile(r'(?:\s+(?:v?\d+\.\d+(?:[\.\d\w-]*)?|build\s*\d+|gog|steam|версия|обновлено))+$', re.I)
+RE_TAIL_VER = re.compile(r'(?:\s+(?:v?\d+\.\d+(?:[\.\d\w-]*)?|build\s*\d+|update\s*\d+|gog|steam|версия|обновлено|version|ver|mod|patch|v))+$', re.I)
 RE_TAIL_LET = re.compile(r'(?<!\bof)\s+[RCLPG]$', re.I)
 RE_CJK = re.compile(r'[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+')
 _ROM_EQ = {'i': '1', 'ii': '2', 'iii': '3', 'iv': '4', 'v': '5', 'vi': '6', 'vii': '7', 'viii': '8', 'ix': '9', 'x': '10', 'xi': '11', 'xii': '12', 'xiii': '13', 'xiv': '14', 'xv': '15', 'xvi': '16'}
@@ -23,21 +23,27 @@ _ABBR_RULES = (
     (r'^Morrowind$', 'The Elder Scrolls III Morrowind'), (r'^Oblivion$', 'The Elder Scrolls IV Oblivion'), (r'^Skyrim$', 'The Elder Scrolls V Skyrim'),
     (r'^The\s+Elder\s+Scrolls\s+(?:III|3)$', 'The Elder Scrolls III Morrowind'), (r'^The\s+Elder\s+Scrolls\s+(?:IV|4)$', 'The Elder Scrolls IV Oblivion'),
     (r'^The\s+Elder\s+Scrolls\s+(?:V|5)(?:\s+Skyrim(?:\s+(?:Special|Legendary|SSE|SLE))?)?$', 'The Elder Scrolls V Skyrim'),
-    (r'^CS(?:\s+1\.6)?$', 'Counter-Strike 1.6'), (r'\bGTA\s*3\b', 'Grand Theft Auto III'), (r'\bGTA\s*4\b', 'Grand Theft Auto IV'),
+    (r'^(?:CS(?:\s+1\.6)?|Counter[\s-]+S(?:tr|rt)ike\s*1\.6)$', 'Counter-Strike 1.6'),
+    (r'^(?:CS[\s:]*S|CSS|Counter[\s-]+Strike\s+Sour[sc]e)(?:\s+v?\d+.*)?$', 'Counter-Strike Source'),
+    (r'\bGTA\s*3\b', 'Grand Theft Auto III'), (r'\bGTA\s*4\b', 'Grand Theft Auto IV'),
     (r'\bGTA\s+SA\b', 'Grand Theft Auto San Andreas'), (r'\bGTA\s+VC\b', 'Grand Theft Auto Vice City'), (r'\bGTA\b', 'Grand Theft Auto'),
     (r'^(?:CoD\s*4|Call\s+of\s+Dury\s+4)(?:\s+Modern\s+Warfare)?$', 'Call of Duty 4 Modern Warfare'), (r'^CoD\b', 'Call of Duty'),
-    (r'\bNFS\b', 'Need for Speed'), (r'\bPES\s*(0[5-9]|1[0-9])\b', r'Pro Evolution Soccer 20\1'), (r'\bPES\s*(20\d{2}|[56])\b', r'Pro Evolution Soccer \1'),
-    (r'(?<!The\s)\b(?:Sims|Симс)\s*([234])\b', r'The Sims \1'), (r'\bThe\s+Sims\s+(?:II|2)\b', 'The Sims 2'), (r'\bThe\s+Sims\s+(?:III|3)\b', 'The Sims 3'), (r'\bThe\s+Sims\s+(?:IV|4)\b', 'The Sims 4'),
-    (r'\b(?:S\.?T\.?A\.?L\.?K\.?E\.?R\.?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?|Сталкер[а]?|Stalker)\s*(?:ТЧ|SHOC|Тен[ьи]\s+Чернобыля)\b', 'S.T.A.L.K.E.R. Shadow of Chernobyl'),
+    (r'\bNFS\b', 'Need for Speed'), (r'\beFootball\s+(?:PES|Pro\s+Evolution\s+Soccer)\b', 'Pro Evolution Soccer'),
+    (r'\bPES\s*(0[5-9]|1[0-9])\b', r'Pro Evolution Soccer 20\1'), (r'\bPES\s*(20\d{2}|[56])\b', r'Pro Evolution Soccer \1'),
+    (r'(?<!The\s)\b(?:Sims|Симс)\s*([234])\b', r'The Sims \1'), (r'\bThe\s+Sims\s*(?:II|2)\b', 'The Sims 2'), (r'\bThe\s+Sims\s*(?:III|3)\b', 'The Sims 3'), (r'\bThe\s+Sims\s*(?:IV|4)\b', 'The Sims 4'),
+    (r'\b(?:S\.?T\.?A\.?L\.?K\.?E\.?R\.?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?|Сталкер[а]?|Stalker)\s*(?:ТЧ|SHOC|Тен[ьи]\s+Чернобыля|Shado[vw]\s+of\s+[CS]hernobyl)\b', 'S.T.A.L.K.E.R. Shadow of Chernobyl'),
     (r'\b(?:S\.?T\.?A\.?L\.?K\.?E\.?R\.?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?|Сталкер[а]?|Stalker)\s*(?:ЗП|COP|Зов\s+Припяти)\b', 'S.T.A.L.K.E.R. Call of Pripyat'),
     (r'\b(?:S\.?T\.?A\.?L\.?K\.?E\.?R\.?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?|Сталкер[а]?|Stalker)\s*(?:ЧН|CS|Чистое\s+Небо)\b', 'S.T.A.L.K.E.R. Clear Sky'),
     (r'^(?:Stalker|Сталкер[а]?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?)$', 'S.T.A.L.K.E.R.'),
     (r'^Ведьмак(?:\s+([23]))?$', lambda m: f"The Witcher {m.group(1)}" if m.group(1) else 'The Witcher'),
-    (r'\b(?:Command\s+and\s+Conquer|C&C|CNC)\b', 'Command & Conquer'), (r'\bM2TW\b|\bMedieval\s+2\s+(?:TW|Total\s+War)\b', 'Medieval II Total War'),
+    (r'\b(?:Command\s+and\s+Conquer|C&C|CNC)\b', 'Command & Conquer'), (r'\bMTW2\b|\bM2TW\b|\bMedieval\s+2\s+(?:TW|Total\s+War)\b', 'Medieval II Total War'),
     (r'\bCiv(?:ilisation)?\s*([345IVX]+)\b', r'Civilization \1'), (r'\b(?:HOMM|Heroes|Геро[иев]+(?:\s+Меча\s+и\s+Магии)?)\s*([2-5IVX]+)\b', r'Heroes of Might and Magic \1'),
-    (r'\bBiohazard\b', 'Resident Evil'), (r'\bAliens\s+vs\.?\s+Predator\b', 'Aliens versus Predator'),
+    (r'\bWarCr(?:aw|a)ft\s*(?:3|III)\s*(?:TFT|Frozen\s+Throne)\b', 'Warcraft III The Frozen Throne'), (r'\bWarCr(?:aw|a)ft\s*3\b', 'Warcraft III'),
+    (r'\bNWN\s*2\b', 'Neverwinter Nights 2'), (r'^NWN$', 'Neverwinter Nights'), (r'^FALLOUT\s*3$', 'Fallout 3'),
+    (r'\bX[3³]\s+Земной\s+конфликт\b', 'X3 Terran Conflict'), (r'\bMount\s*(?:&|and)\s*Blade\b', 'Mount & Blade'),
+    (r'\b(?:ArmA\s*II|Armed\s+Assault\s*2)\b', 'Arma 2'), (r'\bArmA\s*3\b', 'Arma 3'),
+    (r'\bFarming\s*/?\s*Landwirtschafts\s+Simulator\b', 'Farming Simulator'), (r'\bBiohazard\b', 'Resident Evil'),
     (r'^Railworks(?:\s*3)?$', 'Train Simulator'), (r'^WWF\s+Raw$', 'WWE Raw'), (r'^Gothic\s+I$', 'Gothic'), (r'^Gothic\s+2$', 'Gothic II'),
-    (r'\b(Grand Theft Auto)\s+([345])\b', lambda m: f"{m.group(1)} {_AR_ROM[m.group(2)]}"), (r'\b(Final Fantasy)\s+8\b', r'\1 VIII'), (r'\b(Final Fantasy)\s+9\b', r'\1 IX'),
 )
 
 def pick_prim(head):
@@ -52,11 +58,11 @@ def pick_prim(head):
 def _norm_abbr(s):
     for pat, rep in _ABBR_RULES:
         s = re.sub(pat, rep, s, flags=re.I)
-    s = re.sub(r'\b(Of|For)\b', lambda m: m.group(1).lower(), s)
+    s = re.sub(r'\bOf\b', 'of', s)
+    s = re.sub(r'(?<!Live\s)\bFor\b', 'for', s)
     return re.sub(r'\b(The Elder Scrolls)\s+([1-5])\b', lambda m: f"{m.group(1)} {_AR_ROM[m.group(2)]}", s, flags=re.I)
 
 def _dedup_tail_num(s):
-    s = re.sub(r'\b(XIII\s+2)\s+13\s+2$', r'\1', s, flags=re.I)
     if m := re.match(r'^(.+?)\s+([IVX]{1,4}|\d{1,2})\s+\1\s+([IVX]{1,4}|\d{1,2})(.*)$', s, re.I):
         n1, n2 = m.group(2).lower(), m.group(3).lower()
         if _ROM_EQ.get(n1, n1) == _ROM_EQ.get(n2, n2):
@@ -68,16 +74,16 @@ def _dedup_tail_num(s):
     return s
 
 def clean_b(s):
-    s = re.sub(r'[`’´]', "'", pick_prim(s))
+    s = re.sub(r'[`’´]', "'", pick_prim(s)).lstrip('\\/ ')
     s = RE_ED.sub('', re.sub(r'[®™©]+', '', s))
     if RE_CJK.search(s) and re.search(r'[A-Za-z]{3,}', s): s = RE_CJK.sub(' ', s)
     if re.search(r'[A-Za-z]{5,}', s) and re.search(r'[А-Яа-яЁё]{4,}', s): s = re.sub(r'[А-Яа-яЁё]+', ' ', s)
     s = re.sub(r'\s+патчи\s+и\s+прочее.*$', '', s, flags=re.I)
-    s = re.sub(r'\s*[-–—:]+\s*', ' ', re.sub(r'[()\[\]~～"«»]+', ' ', re.sub(r'\(\d{1,2}\)', ' ', re.sub(r'\?{2,}', ' ', s)))).strip(' -–—:,+.*?/#•·')
-    s = re.sub(r'(?:\s+ч\.?\s*\d+|\s+\'s)+$', '', s, flags=re.I).strip(' -–—:,+.*?/#•·')
-    s = RE_TAIL_LET.sub('', RE_TAIL_VER.sub('', s).strip(' -–—:,+.*?/#•·')).strip(' -–—:,+.*?/#•·')
+    s = re.sub(r'\s*[-–—:]+\s*', ' ', re.sub(r'[()\[\]~～"«»]+', ' ', re.sub(r'\(\d{1,2}\)', ' ', re.sub(r'\?{2,}', ' ', s)))).strip(' -–—:,+.*?/#•·\\')
+    s = re.sub(r'(?:\s+ч\.?\s*\d+|\s+\'s)+$', '', s, flags=re.I).strip(' -–—:,+.*?/#•·\\')
+    s = RE_TAIL_LET.sub('', RE_TAIL_VER.sub('', s).strip(' -–—:,+.*?/#•·\\')).strip(' -–—:,+.*?/#•·\\')
     s = re.sub(r'^([A-Za-zА-Яа-яЁё]{3,})(\d+)\s+\1\s+\2\b', r'\1 \2', re.sub(r'^([A-Za-zА-Яа-яЁё]{3,})\s+\1\b', r'\1', re.sub(r'\bThe\s*$', '', s, flags=re.I).strip(), flags=re.I), flags=re.I)
-    out = _dedup_tail_num(_norm_abbr(re.sub(r'\s{2,}', ' ', s).strip(' -–—:,+.*?/#•·')))
+    out = _dedup_tail_num(_norm_abbr(re.sub(r'\s{2,}', ' ', s).strip(' -–—:,+.*?/#•·\\')))
     return out + '.' if re.search(r'(?:\.[A-Za-zА-Яа-яЁё]){2,}$', out) else out
 
 def get_franchise(p0):
