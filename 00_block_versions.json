@@ -296,16 +296,16 @@
   },
   "3_viewer.py": {
     "routes": {
-      "version": "v1.2",
-      "date": "2026-12-08 22:16",
-      "desc": "Подключаем GET /api/preview к автономному модулю 3_preview.py в 3_viewer.py (BLOCK: routes)"
+      "version": "v1.3",
+      "date": "2026-12-09 09:57",
+      "desc": "Добавляем POST /api/preview в 3_viewer.py (BLOCK: routes) для приёма списка основных раздач ветки в 3_preview.py"
     }
   },
   "3_preview.py": {
     "full": {
-      "version": "v1.3",
-      "date": "2026-12-08 22:29",
-      "desc": "Запускаем то же самое превью (обложка + 8 скриншотов 4x2) при наведении на кнопку Steam (button[data-sq]) в строке в 3_preview.py"
+      "version": "v1.4",
+      "date": "2026-12-09 09:57",
+      "desc": "Расширяем 3_preview.py для сбора живых скриншотов из .info всех основных раздач ветки (исключая моды и русификаторы при наличии нескольких раздач)"
     }
   },
   "3_stats_pill.py": {

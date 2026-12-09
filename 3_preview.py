@@ -1,8 +1,8 @@
-# BUILD: v1.5-hover-preview-on-steam-button | DATE: 2026-12-08 22:32
+# BUILD: v2.1-multi-release-info-screenshots | DATE: 2026-12-09 09:58
 # ENCODING: UTF-8 (no BOM)
-# CODE: (preview_3_v15_triggers_hover_preview_on_steam_button_u8) — Triggers the same 4x2 hover preview card when hovering over the row's Steam button (button[data-sq]) in addition to the game title
+# CODE: (preview_3_v21_collects_screenshots_across_main_releases_u8) — Collects candidate .info images across all non-addon releases in a multi-item branch until up to 9 live screenshots are filled
 
-def get_preview(stm, brg, q, hash_str='', forum='', title=''):
+def get_preview(stm, brg, q, hash_str='', forum='', title='', items=None):
     nk = stm._sd().norm_q(q or title)
     imgs, src, aid = [], '', ''
     if nk:
@@ -17,11 +17,15 @@ def get_preview(stm, brg, q, hash_str='', forum='', title=''):
                         imgs.extend(s.get('path_thumbnail') for s in (dt.get('screenshots') or [])[:8] if s.get('path_thumbnail'))
                         src = 'Steam (кэш)'; break
     if not imgs and not aid:
-        inf = brg.find_arc_info(hash_str, forum, title or q) or {}
-        if inf.get('poster'): imgs.append(inf['poster'])
-        imgs.extend(inf.get('shots') or [])
+        cands = items if isinstance(items, list) and items else [{'hash': hash_str, 'forum': forum, 'title': title or q}]
+        cands = sorted(cands, key=lambda x: (0 if x.get('ready') else 1))
+        for it in cands[:8]:
+            inf = brg.find_arc_info(it.get('hash', ''), it.get('forum', ''), it.get('title', '') or q) or {}
+            if inf.get('poster'): imgs.append(inf['poster'])
+            imgs.extend(inf.get('shots') or [])
+            if len(dict.fromkeys(imgs)) >= 32: break
         if imgs: src = 'Info раздачи'
-    return {'ok': bool(imgs or aid), 'src': src, 'aid': aid, 'imgs': list(dict.fromkeys(imgs))[:14]}
+    return {'ok': bool(imgs or aid), 'src': src, 'aid': aid, 'imgs': list(dict.fromkeys(imgs))[:32]}
 
 JS = r"""
 (function(){
@@ -64,9 +68,16 @@ JS = r"""
     el.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff">'+esc(title)+'</b><span style="background:'+bg+';color:'+fg+';padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700;flex-shrink:0">'+esc(src)+'</span></div>'+topImg+grid;
     el.style.display='block';place(tr);
   }
+  function pickItems(g){
+    const all=(g&&Array.isArray(g.items))?g.items:[];
+    if(all.length<=1)return all;
+    const base=all.filter(it=>typeof addonKind3==='function'?addonKind3(it)===0:true);
+    return base.length?base:all;
+  }
   async function showFor(tr){
     const gi=Number(tr.dataset.gi),g=(typeof GPS3!=='undefined'&&GPS3[gi])||null;if(!g)return;
-    const it0=(g.items&&g.items[0])||{},q=cleanStm(g.title),k=q+'|'+(it0.hash||'');
+    const rels=pickItems(g),it0=rels[0]||{};
+    const q=cleanStm(g.title),k=q+'|'+(it0.hash||'')+'|'+rels.length;
     curK=k;
     if(cache.has(k)){
       const c=cache.get(k);
@@ -76,9 +87,13 @@ JS = r"""
     }
     status(tr,g.title,'Проверка превью...','#90cdf4');
     const sl=String.fromCharCode(47);
-    const u=['','api','preview'].join(sl)+'?q='+encodeURIComponent(q)+'&hash='+encodeURIComponent(it0.hash||'')+'&forum='+encodeURIComponent(it0.db_forum||'')+'&title='+encodeURIComponent(it0.db_title||g.title);
+    const payload={
+      q:q,
+      items:rels.slice(0,8).map(it=>({hash:it.hash||'',forum:it.db_forum||'',title:it.db_title||it.full_title||g.title,ready:Boolean(it.info_ready)}))
+    };
     try{
-      const d=await (await fetch(u)).json();
+      const r=await fetch(['','api','preview'].join(sl),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const d=await r.json();
       if(curK!==k)return;
       if(d.imgs&&d.imgs.length&&d.src==='Steam (кэш)'){
         cache.set(k,d);paint(box(),tr,g.title,d.src,d.imgs);return;

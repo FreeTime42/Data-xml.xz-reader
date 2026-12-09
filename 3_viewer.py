@@ -48,9 +48,9 @@ def print_diag():
 # === END BLOCK: diag ===
 
 # === BLOCK: routes ===
-# BUILD: v3.5-mount-preview-route | DATE: 2026-12-08 22:24
+# BUILD: v3.6-post-preview-multi-items | DATE: 2026-12-09 09:58
 # ENCODING: UTF-8 (no BOM)
-# CODE: (viewer_3_v35_mounts_api_preview_to_3_preview_module_u8) — Routes GET /api/preview to standalone 3_preview.py module inside routes block
+# CODE: (viewer_3_v36_adds_post_api_preview_for_multi_releases_u8) — Adds POST /api/preview route passing candidate branch items to 3_preview.get_preview()
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -96,6 +96,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == '/api/marks': mrk3.save_marks(d); self._json({'ok': True})
             elif u.path == '/api/save_as': mrk3.save_named(d.get('name', ''), d.get('data', {})); self._json({'ok': True})
             elif u.path == '/api/load_save': self._json({'ok': True, 'data': mrk3.load_named(d.get('name', ''))})
+            elif u.path == '/api/preview': self._json(_ld_sub("prv3", "3_preview.py").get_preview(_ld_sub("stm3_live", "3_steam.py"), _ld_sub("brg3", "3_bridge.py"), d.get('q', ''), items=d.get('items')))
             elif u.path == '/api/steam_purge':
                 stm = _ld_sub("stm3_live", "3_steam.py"); nks = set(d.get('nks') or [])
                 with stm._LOCK:
