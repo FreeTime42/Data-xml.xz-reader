@@ -1,6 +1,6 @@
-# BUILD: v2.1-strip-cyrillic-dup-and-goty-phrase | DATE: 2026-12-09 12:36
+# BUILD: v2.3-normalize-series-abbreviations-and-cyrillic-titles | DATE: 2026-12-09 16:16
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_clean_2_v21_strips_duplicate_cyrillic_and_goty_phrase_u8) — Splits on | as well as /, strips full 'Game of the Year' phrase, and removes duplicate Cyrillic translation when Latin title >= 5 chars exists
+# CODE: (br_clean_2_v23_normalizes_series_abbr_and_cyrillic_titles_u8) — Unifies series abbreviations, Roman/Arabic numerals, and bilingual title variants in _norm_abbr()
 
 import re
 
@@ -8,34 +8,50 @@ RE_PREFIX = re.compile(r'^(?:[»√*!?#TТ]\s*·\s*|\[\s*Опрос\s*\]\s*|[^A-
 RE_ED = re.compile(r'\b(?:definitive|enhanced|remastered|redux|game\s+of\s+the\s+year|goty|complete|gold|deluxe|anniversary|classic|collection|collectors?(?:\'s)?|editon|edition|director\'?s\s*cut|next\s*gen|plus|ultimate\s+hd|(?:the\s+)?ultimate\s+box|game\s+of\s+the\s+yorha|bfg|atomic|upper\s+echelon|windows(?:\s+edition)?|windows[\s-]+native\s+версия|(?:золотое|серебряное|платиновое|коллекционное|полное|расширенное|подарочное|специальное)\s+издание)\b', re.I)
 RE_LEAD_TAGS = re.compile(r'^(?:\[[^\]]+\]\s*)+')
 RE_SEP = re.compile(r'\s*(?:\+|,(?!\d{3}\b))\s*')
-RE_TAIL_VER = re.compile(r'(?:\s+(?:v?\d+\.\d+(?:[\.\d\w-]*)?|build\s*\d+|gog|steam))+$', re.I)
+RE_TAIL_VER = re.compile(r'(?:\s+(?:v?\d+\.\d+(?:[\.\d\w-]*)?|build\s*\d+|gog|steam|версия|обновлено))+$', re.I)
 RE_TAIL_LET = re.compile(r'(?<!\bof)\s+[RCLPG]$', re.I)
 RE_CJK = re.compile(r'[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+')
 _ROM_EQ = {'i': '1', 'ii': '2', 'iii': '3', 'iv': '4', 'v': '5', 'vi': '6', 'vii': '7', 'viii': '8', 'ix': '9', 'x': '10', 'xi': '11', 'xii': '12', 'xiii': '13', 'xiv': '14', 'xv': '15', 'xvi': '16'}
 _AR_ROM = {'1': 'I', '2': 'II', '3': 'III', '4': 'IV', '5': 'V'}
 
+_ABBR_RULES = (
+    (r'\bWarhammer\s+40[\s,.]?000\b|\bWarhammer\s+40k\b', 'Warhammer 40,000'),
+    (r'\bH\.A\.W\.X\.?', 'HAWX'), (r'\bEnd\s+War\b', 'EndWar'),
+    (r'^(Splinter Cell|Ghost Recon|Rainbow Six|EndWar|HAWX)\b', r"Tom Clancy's \1"),
+    (r'\bTES\s*([1-5IVX]+)\b', r'The Elder Scrolls \1'),
+    (r'(?<!The\s)\bElder\s+Scrolls\b', 'The Elder Scrolls'),
+    (r'^Morrowind$', 'The Elder Scrolls III Morrowind'),
+    (r'^Oblivion$', 'The Elder Scrolls IV Oblivion'),
+    (r'^Skyrim$', 'The Elder Scrolls V Skyrim'),
+    (r'^CS(?:\s+1\.6)?$', 'Counter-Strike 1.6'),
+    (r'\bGTA\s+SA\b', 'Grand Theft Auto San Andreas'),
+    (r'\bGTA\s+VC\b', 'Grand Theft Auto Vice City'),
+    (r'\bGTA\b', 'Grand Theft Auto'), (r'^CoD\b', 'Call of Duty'),
+    (r'\bNFS\b', 'Need for Speed'), (r'\bPES\s*(20\d{2})\b', r'Pro Evolution Soccer \1'),
+    (r'(?<!The\s)\b(?:Sims|Симс)\s*([234])\b', r'The Sims \1'),
+    (r'\bThe\s+Sims\s+II\b', 'The Sims 2'), (r'\bThe\s+Sims\s+III\b', 'The Sims 3'), (r'\bThe\s+Sims\s+IV\b', 'The Sims 4'),
+    (r'\b(?:С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?|Сталкер|Stalker)\s*(?:ТЧ|Тени\s+Чернобыля)\b', 'S.T.A.L.K.E.R. Shadow of Chernobyl'),
+    (r'\b(?:С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?|Сталкер|Stalker)\s*(?:ЗП|Зов\s+Припяти)\b', 'S.T.A.L.K.E.R. Call of Pripyat'),
+    (r'\b(?:С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?|Сталкер|Stalker)\s*(?:ЧН|Чистое\s+Небо)\b', 'S.T.A.L.K.E.R. Clear Sky'),
+    (r'^Ведьмак(?:\s+([23]))?$', lambda m: f"The Witcher {m.group(1)}" if m.group(1) else 'The Witcher'),
+    (r'\b(Grand Theft Auto)\s+([345])\b', lambda m: f"{m.group(1)} {_AR_ROM[m.group(2)]}"),
+    (r'\b(Final Fantasy)\s+8\b', r'\1 VIII'), (r'\b(Final Fantasy)\s+9\b', r'\1 IX'),
+    (r'^Trepang\s+2\b', 'Trepang2'),
+)
+
 def pick_prim(head):
     pts = [p.strip() for p in re.split(r'\s+(?:/|\|)\s+', head) if p.strip()]
-    if len(pts) > 1 and (RE_CJK.search(pts[0]) or re.match(r'^\?{2,}', pts[0])):
-        lat = next((p for p in pts[1:] if not RE_CJK.search(p) and not re.match(r'^\?{2,}', p) and re.search(r'[A-Za-z]{2,}', p)), '')
+    if len(pts) == 1 and '/' in pts[0] and re.search(r'[А-Яа-яЁё]', pts[0]) and re.search(r'[A-Za-z]{3,}', pts[0]):
+        pts = [p.strip() for p in pts[0].split('/') if p.strip()]
+    if len(pts) > 1:
+        lat = next((p for p in pts if not RE_CJK.search(p) and not re.search(r'[А-Яа-яЁё]', p) and not re.match(r'^\?{2,}', p) and re.search(r'[A-Za-z]{2,}', p)), '')
         if lat: return lat
     return pts[0] if pts else head.strip()
 
 def _norm_abbr(s):
-    s = re.sub(r'\bWarhammer\s+40[\s,.]?000\b|\bWarhammer\s+40k\b', 'Warhammer 40,000', s, flags=re.I)
-    s = re.sub(r'\bH\.A\.W\.X\.?', 'HAWX', s, flags=re.I)
-    s = re.sub(r'\bEnd\s+War\b', 'EndWar', s, flags=re.I)
-    s = re.sub(r'^(Splinter Cell|Ghost Recon|Rainbow Six|EndWar|HAWX)\b', r"Tom Clancy's \1", s, flags=re.I)
-    s = re.sub(r'\bTES\s*([1-5IVX]+)\b', r'The Elder Scrolls \1', s, flags=re.I)
-    s = re.sub(r'(?<!The\s)\bElder\s+Scrolls\b', 'The Elder Scrolls', s, flags=re.I)
-    s = re.sub(r'\b(The Elder Scrolls)\s+([1-5])\b', lambda m: f"{m.group(1)} {_AR_ROM[m.group(2)]}", s, flags=re.I)
-    s = re.sub(r'^Morrowind$', 'The Elder Scrolls III Morrowind', s, flags=re.I)
-    s = re.sub(r'^Oblivion$', 'The Elder Scrolls IV Oblivion', s, flags=re.I)
-    s = re.sub(r'^Skyrim$', 'The Elder Scrolls V Skyrim', s, flags=re.I)
-    s = re.sub(r'^CS(?:\s+1\.6)?$', 'Counter-Strike 1.6', s, flags=re.I)
-    for pat, rep in ((r'\bGTA\b', 'Grand Theft Auto'), (r'^CoD\b', 'Call of Duty'), (r'\bNFS\b', 'Need for Speed'), (r'\b(Grand Theft Auto)\s+3\b', r'\1 III'), (r'\b(Grand Theft Auto)\s+4\b', r'\1 IV'), (r'\b(Grand Theft Auto)\s+5\b', r'\1 V'), (r'\b(Final Fantasy)\s+8\b', r'\1 VIII'), (r'\b(Final Fantasy)\s+9\b', r'\1 IX'), (r'^Trepang\s+2\b', 'Trepang2')):
+    for pat, rep in _ABBR_RULES:
         s = re.sub(pat, rep, s, flags=re.I)
-    return s
+    return re.sub(r'\b(The Elder Scrolls)\s+([1-5])\b', lambda m: f"{m.group(1)} {_AR_ROM[m.group(2)]}", s, flags=re.I)
 
 def _dedup_tail_num(s):
     s = re.sub(r'\b(XIII\s+2)\s+13\s+2$', r'\1', s, flags=re.I)
@@ -54,6 +70,7 @@ def clean_b(s):
     s = RE_ED.sub('', re.sub(r'[®™©]+', '', s))
     if RE_CJK.search(s) and re.search(r'[A-Za-z]{3,}', s): s = RE_CJK.sub(' ', s)
     if re.search(r'[A-Za-z]{5,}', s) and re.search(r'[А-Яа-яЁё]{4,}', s): s = re.sub(r'[А-Яа-яЁё]+', ' ', s)
+    s = re.sub(r'\s+патчи\s+и\s+прочее.*$', '', s, flags=re.I)
     s = re.sub(r'\s*[-–—:]+\s*', ' ', re.sub(r'[()\[\]~～"«»]+', ' ', re.sub(r'\(\d{1,2}\)', ' ', re.sub(r'\?{2,}', ' ', s)))).strip(' -–—:,+.*?/#•·')
     s = re.sub(r'(?:\s+ч\.?\s*\d+|\s+\'s)+$', '', s, flags=re.I).strip(' -–—:,+.*?/#•·')
     s = RE_TAIL_LET.sub('', RE_TAIL_VER.sub('', s).strip(' -–—:,+.*?/#•·')).strip(' -–—:,+.*?/#•·')

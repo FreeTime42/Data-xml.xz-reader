@@ -42,14 +42,17 @@ RE_COUNT_TOK = re.compile(
 # === END BLOCK: tags ===
 
 # === BLOCK: extract ===
-# BUILD: v2.1-skip-descriptive-addon-parens | DATE: 2026-12-09 16:08
+# BUILD: v2.2-protect-thousands-comma-and-skip-tech-parens | DATE: 2026-12-09 16:17
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_mods_2_v21_skips_descriptive_addon_parens_u8) — Rejects descriptive add-on parentheses ((обновлено), (набор скинов), (моды и патчи), (модули)) in _pick_parens() and strips chained prefixes in extract_mods_game()
+# CODE: (br_mods_2_v22_protects_thousands_comma_and_skips_tech_parens_u8) — Preserves thousands comma when splitting bracket lists, filters port/launcher/publisher parentheses, and prioritizes target prepositions
 
 _PAR_SKIP_RX = re.compile(
     r'^(?:\d{4}|v?\d|b\d|beta|alpha|final|rus|eng|nem|space|ground|lite|'
     r'для\s+|поддерживаем|верси|фанатск|обновлен|мод[ыаоу]?|mod[s]?\b|модул|'
-    r'звук|текст|патч|patch|набор\s+|сборник\s+|официальн|русификатор|перевод|исправлен)',
+    r'звук|текст|патч|patch|набор\s+|сборник\s+|официальн|русификатор|перевод|исправлен|'
+    r'открыти[ея]|unofficial|любой\s+патч|powerpack|launcher|randomizer|artbook|'
+    r'piggyback|futurepress|doublejump|versus\s+books|poker|roinfo\.ru|'
+    r'криминальная\s+россия|тайные\s+тропы|архив\s+патчей)',
     re.I,
 )
 
@@ -58,21 +61,22 @@ def pick_brackets(txt):
     for m in re.finditer(r'\[([^\[\]]{2,180})(?:\]|$)', txt):
         inner = m.group(1).strip()
         if (RE_TECH.match(inner) or RE_LANG_COMBO.match(inner) or RE_PUB_PAR.search(inner)
-                or re.match(r'^(?:v|b|r)?\d', inner, re.I) or re.match(r'^[A-ZА-ЯЁ]{2,4}$', inner)
-                or re.search(r'\b(?:mod|мод|patch|патч|текст|звук|озвучка|release|bain|nmm|enb)\b', inner, re.I)):
+                or _PAR_SKIP_RX.match(inner) or re.match(r'^(?:v|b|r)?\d', inner, re.I)
+                or re.match(r'^[A-ZА-ЯЁ]{2,4}$', inner)
+                or re.search(r'\b(?:mod|мод|modification|patch|патч|текст|звук|озвучка|release|bain|nmm|enb|port|online)\b', inner, re.I)):
             continue
-        head_part = re.split(r'\s*[,/]\s*(?=\d|v?\d|b\d|build|upd|патч|верси)', inner, maxsplit=1, flags=re.I)[0]
-        segs = [s.strip() for s in re.split(r'\s*[,/]\s*', head_part) if s.strip()]
+        head_part = re.split(r'\s*(?:,(?!\d{3}\b)|/)\s*(?=\d|v?\d|b\d|build|upd|патч|верси)', inner, maxsplit=1, flags=re.I)[0]
+        segs = [s.strip() for s in re.split(r'\s*(?:,(?!\d{3}\b)|/)\s*', head_part) if s.strip()]
         if len(segs) == 2 and any(re.search(r'[А-Яа-яЁё]', x) for x in segs):
             lat = next((x for x in segs if not re.search(r'[А-Яа-яЁё]', x) and re.search(r'[A-Za-z]{2,}', x)), '')
             if lat:
                 segs = [lat]
         for raw_s in segs:
-            if RE_COUNT_TOK.match(raw_s) or RE_PUB_PAR.search(raw_s):
+            if RE_COUNT_TOK.match(raw_s) or RE_PUB_PAR.search(raw_s) or _PAR_SKIP_RX.match(raw_s):
                 continue
             cb = clean_b(raw_s) or raw_s
             if (len(cb) >= 3 and not RE_TECH.match(cb) and not RE_LANG_COMBO.match(cb)
-                    and not RE_COUNT_TOK.match(cb) and not RE_PUB_PAR.search(cb)
+                    and not RE_COUNT_TOK.match(cb) and not RE_PUB_PAR.search(cb) and not _PAR_SKIP_RX.match(cb)
                     and cb.lower() != 'final' and not re.match(r'^(?:v|b|r)?[\d.]+$', cb, re.I)
                     and not re.match(r'^[A-ZА-ЯЁ]{2,4}$', cb) and cb not in out):
                 out.append(cb)
@@ -97,6 +101,10 @@ def extract_mods_game(no_lead):
     if re.match(r'^Windows\s+7\s+Games\s+for\b', no_lead, re.I):
         return ['Windows 7 Games']
     no_lead = re.sub(r'^(?:\([^)]+\)\s*|(?:Аддон(?:ы)?|Addons?|Чит(?:ы)?|Cheats?|Модификаци[яи]|Мод(?:ы)?|Mods?)\s*[-–—:]?\s*)+', '', no_lead, flags=re.I).strip()
+    if m_for := re.search(r'\b(?:Mod|Мод|дополнен(?:ие|ий)|модов|плагинов|объект(?:ы|ов)|прическ[иа]|одежд[аы])\s+(?:for|для|на)\s+(?:игры\s+)?([^(\[\]]+)', no_lead, re.I):
+        cb = clean_b(m_for.group(1))
+        if len(cb) >= 3 and not _PAR_SKIP_RX.match(cb):
+            return [cb]
     head = re.split(r'\s*(?:\(|\[|\\)', no_lead, maxsplit=1)[0].strip()
     if m_ad := re.match(r'^(.+?)\s+[-–—]\s+(?:Аддон(?:ы)?|Addons?|Мод(?:ы)?|Mods?)\b', head, re.I):
         cb = clean_b(m_ad.group(1))
@@ -109,13 +117,9 @@ def extract_mods_game(no_lead):
             cb = clean_b(left)
             if len(cb) >= 3:
                 return [cb]
-    if p_gs := _pick_parens(no_lead):
-        return p_gs
     if b_gs := pick_brackets(no_lead):
         return b_gs
-    if m_for := re.search(r'\b(?:Mod|Мод|дополнен(?:ие|ий)|модов|плагинов|объект(?:ы|ов)|прическ[иа]|одежд[аы])\s+(?:for|для|на)\s+(?:игры\s+)?([^(\[\]]+)', no_lead, re.I):
-        cb = clean_b(m_for.group(1))
-        if len(cb) >= 3:
-            return [cb]
+    if p_gs := _pick_parens(no_lead):
+        return p_gs
     return []
 # === END BLOCK: extract ===
