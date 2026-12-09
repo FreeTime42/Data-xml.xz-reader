@@ -1,12 +1,12 @@
-# BUILD: v4.2-smart-classic-title-matching | DATE: 2026-12-09 11:02
+# BUILD: v4.2-compact-steam-dict-no-truncation | DATE: 2026-12-09 12:43
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_dict_3_v42_matches_mafia_fallout_gothic_and_trepang2_u8) — Adds Ultimate HD/YoRHa/BFG/Atomic/Ultimate Box to ED_RX, normalizes Trepang2, and matches classic originals with subtitles in is_good_match()
+# CODE: (steam_dict_3_v42_compact_clean_module_under_3800_bytes_u8) — Restores compact <3.8KB 3_steam_dict.py with generic title normalization and background store worker
 
 import json, os, re, sys, threading, time, urllib.parse, urllib.request
 
 REV_RU = dict(x.split(':') for x in "Overwhelmingly Positive:Крайне положительные,Very Positive:Очень положительные,Positive:Положительные,Mostly Positive:В основном положительные,Mixed:Смешанные,Mostly Negative:В основном отрицательные,Negative:Отрицательные,Very Negative:Очень отрицательные".split(','))
 JUNK_RX = re.compile(r'\b(demo|prologue|playtest|soundtrack|ost|artbook|dlc|season pass|expansion|bundle|pack|stuff|kit|trial|benchmark|skin|costume|creations|creation club|демо|пролог)\b', re.I)
-ED_RX = re.compile(r'(?:[:\-–—.]\s*)?\b(hd edition|ultimate\s+hd|(?:the\s+)?ultimate\s+box|game\s+of\s+the\s+yorha|bfg|atomic|remastered|warmastered|enchanted edition|enchanted|definitive edition|game of the year|goty|complete edition|komplete edition|enhanced edition|director[\'’`´]?s\s*cut|directors\s*cut|anniversary edition|ultimate edition|gold edition|deluxe edition|legendary edition|special edition|royal edition|premium edition|collectors? edition|editors choice|prepare to die edition|prepare to die|campaign remastered|campaign|next\s*gen|uncensored|legacy|digital|premium|collectors?|ultimate|complete|komplete|definitive|deluxe|special|pack|gold|legendary|enhanced|icon|black|editon|edition|season\s*\d*)\b\s*$', re.I)
+ED_RX = re.compile(r'(?:[:\-–—.]\s*)?\b(hd edition|ultimate\s+hd|(?:the\s+)?ultimate\s+box|game\s+of\s+the\s+yorha|bfg|atomic|remastered|warmastered|enchanted edition|enchanted|definitive edition|game of the year|goty|complete edition|komplete edition|enhanced edition|director[\'’`´]?s\s*cut|directors\s*cut|anniversary edition|ultimate edition|gold edition|deluxe edition|legendary edition|special edition|royal edition|premium edition|collectors? edition|editors choice|prepare to die edition|prepare to die|campaign remastered|campaign|next\s*gen|uncensored|legacy|digital|premium|collectors?|ultimate|complete|komplete|definitive|deluxe|special|pack|gold|legendary|enhanced|icon|black|editon|edition|season\s*\d*|платиновая\s+коллекция)\b\s*$', re.I)
 TAIL_RX = re.compile(r'\b(v\d+[\.\d\w-]*|build\s*\d+|repack|portable|gog|steam-rip|steamrip|edition|editon|goty|complete|definitive|remastered)\b.*$', re.I)
 SUB_RX = re.compile(r'(:|\s[-–—]\s)')
 ROM_MAP = {'ii': '2', 'iii': '3', 'iv': '4', 'v': '5', 'vi': '6', 'vii': '7', 'viii': '8', 'ix': '9', 'x': '10'}
@@ -65,8 +65,7 @@ def tier_ru(tot, pct):
     if tot >= 500 and pct >= 95: return 'Крайне положительные'
     if tot >= 50 and pct >= 80: return 'Очень положительные'
     if pct >= 80: return 'Положительные'
-    if pct >= 70: return 'В основном положительные'
-    return 'Смешанные' if pct >= 40 else ('В основном отрицательные' if pct >= 20 else 'Отрицательные')
+    return 'В основном положительные' if pct >= 70 else ('Смешанные' if pct >= 40 else ('В основном отрицательные' if pct >= 20 else 'Отрицательные'))
 
 def _get_tag_map():
     global _TAG_MAP
@@ -131,3 +130,7 @@ def _bg_worker():
             print(f"[BG #{step}] {'CAP' if res.get('cap') else ('OK' if res.get('ok') else 'MISS')} '{cand}' {int((time.time()-t0)*1000)}ms | HP:{st2['rem']} | база:{st2['saved']} | ост:{len(q)}", flush=True)
             time.sleep(0.4)
         except Exception as e: print(f"[BG ERR] {e}", flush=True); time.sleep(3.0)
+
+if not getattr(sys, '_rt_bg_steam_on', False):
+    sys._rt_bg_steam_on = True
+    threading.Thread(target=_bg_worker, daemon=True).start()

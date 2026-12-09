@@ -212,9 +212,9 @@
   },
   "3_steam_dict.py": {
     "full": {
-      "version": "v1.17",
-      "date": "2026-12-09 11:02",
-      "desc": "[Шаг 2A/3] Улучшаем сопоставление названий Steam в 3_steam_dict.py (v4.2): добавляем суффиксы изданий (Ultimate HD, Game of the YoRHa, BFG, Atomic, Ultimate Box), Trepang2 и точное совпадение оригиналов с подзаголовками (Mafia, Fallout, Gothic)"
+      "version": "v1.18",
+      "date": "2026-12-09 12:40",
+      "desc": "Восстанавливаем компактный 3_steam_dict.py (v4.2, < 3.8 КБ) без частных словарей и обрезки при вставке"
     }
   },
   "0_chk_meta.py": {
