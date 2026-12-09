@@ -3,6 +3,11 @@
 
 HTML = (
 # === BLOCK: html ===
+# BUILD: v2.8-remove-duplicate-add-tag-btn | DATE: 2026-12-09 12:08
+# ENCODING: UTF-8 (no BOM)
+# CODE: (ui_tab3_3_v28_hides_duplicate_add_tag_button_u8) — Replaces visible + Тег button next to Сохранить/Загрузить with a hidden anchor so existing + buttons handle tag creation
+
+# === BLOCK: html ===
 r"""
 <div id="v3" style="display:none">
   <div class="bar">
@@ -16,11 +21,11 @@ r"""
       <div style="margin-left:auto;display:flex;gap:6px;align-items:center">
         <button class="btn bb" onclick="openSaveDlg3()">Сохранить</button>
         <button class="btn bd" onclick="openLoadDlg3()">Загрузить</button>
-        <button id="b_add_t3" class="btn bg" onclick="openTagPop3(event,'')">+ Тег</button>
+        <span id="b_add_t3" style="display:none!important"></span>
       </div>
     </div>
       </div>
-  <style>#v3 thead th{top:46px;z-index:12}#v3 button[data-sq]{background:#181c22;color:#718096;border:1px solid #2d3748}#v3 td:has(span[data-rq]:not(:empty)) button[data-sq]{background:#1b4d89!important;color:#fff!important;border-color:#4299e1!important}#v3 td:has(span[data-rq] [style*="fc8181"]) button[data-sq],#v3 button[data-sq][style*="4a1c24"]{background:#4a1c24!important;color:#feb2b2!important;border-color:#9b2c2c!important}</style>
+  <style>#v3 thead th{top:46px;z-index:12}#b_add_t3{display:none!important}#v3 button[data-sq]{background:#181c22;color:#718096;border:1px solid #2d3748}#v3 td:has(span[data-rq]:not(:empty)) button[data-sq]{background:#1b4d89!important;color:#fff!important;border-color:#4299e1!important}#v3 td:has(span[data-rq] [style*="fc8181"]) button[data-sq],#v3 button[data-sq][style*="4a1c24"]{background:#4a1c24!important;color:#feb2b2!important;border-color:#9b2c2c!important}</style>
     <div id="srch3_bar" style="position:sticky;top:0;z-index:15;background:#0f1115;padding:7px 0;height:46px;box-sizing:border-box;margin:0;border-bottom:1px solid #232934;display:flex;gap:8px;align-items:center;width:100%">
       <input id="q3" placeholder="Поиск во вкладке Сортировка..." oninput="render3(true)" style="flex:1">
       <select id="s3" onchange="onSelSort3(this.value)">
@@ -52,6 +57,7 @@ r"""
   <button id="jmp3_bot" class="btn pn" onclick="jumpWin3('bot')" title="В самый конец списка" onmouseenter="this.style.opacity=1" onmouseleave="this.style.opacity=.72" style="position:fixed;right:16px;bottom:16px;opacity:.72;transition:opacity .15s;z-index:950;width:28px;height:26px;padding:0;font-size:13px;font-weight:700;box-shadow:0 3px 10px rgba(0,0,0,.45)">⤓</button>
 </div>
 """
+# === END BLOCK: html ===
 # === END BLOCK: html ===
 )
 
