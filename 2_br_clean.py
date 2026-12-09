@@ -1,6 +1,6 @@
-# BUILD: v3.2-strip-v-dot-ver-3in1-and-fix-stalker-genitive | DATE: 2026-12-09 18:38
+# BUILD: v3.3-normalize-roman-dots-stalker-and-abbr-digits | DATE: 2026-12-09 19:35
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_clean_2_v32_strips_v_dot_ver_3in1_and_stalker_genitive_u8) — Strips 'v.34' dotted version tails, '3 в 1 Pack' and 'и т.п.' suffixes, fixes 'stalker'а', and spaces digits after abbreviations
+# CODE: (br_clean_2_v33_normalizes_roman_dots_stalker_and_abbr_digits_u8) — Strips dots after Roman numerals, enforces trailing dot on S.T.A.L.K.E.R., and spaces trailing digits on uppercase acronyms
 
 import re, unicodedata
 
@@ -35,7 +35,7 @@ _ABBR_RULES = (
     (r'\b(?:S\.?T\.?A\.?L\.?K\.?E\.?R\.?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?|Сталкер[а]?|Stalker)\s*(?:ТЧ|SHOC|Тен[ьи]\s+Чернобыля|Shado[vw]\s+of\s+[CS]hernobyl)\b', 'S.T.A.L.K.E.R. Shadow of Chernobyl'),
     (r'\b(?:S\.?T\.?A\.?L\.?K\.?E\.?R\.?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?|Сталкер[а]?|Stalker)\s*(?:ЗП|COP|Зов\s+Припяти)\b', 'S.T.A.L.K.E.R. Call of Pripyat'),
     (r'\b(?:S\.?T\.?A\.?L\.?K\.?E\.?R\.?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?|Сталкер[а]?|Stalker)\s*(?:ЧН|CS|Чистое\s+Небо)\b', 'S.T.A.L.K.E.R. Clear Sky'),
-    (r'^(?:Stalker(?:\'?а)?|Сталкер[а]?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?(?:\'?а)?)$', 'S.T.A.L.K.E.R.'),
+    (r'^(?:Stalker(?:\'?а)?|Сталкер[а]?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?(?:\'?а)?|S\.?T\.?A\.?L\.?K\.?E\.?R\.?)$', 'S.T.A.L.K.E.R.'),
     (r'^Ведьмак(?:\s+([23]))?$', lambda m: f"The Witcher {m.group(1)}" if m.group(1) else 'The Witcher'),
     (r'\b(?:Command\s+and\s+Conquer|C&C|CNC)\b', 'Command & Conquer'), (r'\bMTW2\b|\bM2TW\b|\bMedieval\s+2\s+(?:TW|Total\s+War)\b', 'Medieval II Total War'),
     (r'\bCiv(?:ilisation)?\s*([345IVX]+)\b', r'Civilization \1'), (r'\b(?:HOMM|(?<!the\s)Heroes|Геро[иев]+(?:\s+Меча\s+и\s+Магии)?)\s*([2-5IVX]+)\b', r'Heroes of Might and Magic \1'),
@@ -85,6 +85,8 @@ def clean_b(s):
     s = re.sub(r'(?:\s+ч\.?\s*\d+|\s+\'s)+$', '', s, flags=re.I).strip(' -–—:,+.*?/#•·\\')
     s = RE_TAIL_LET.sub('', RE_TAIL_VER.sub('', s).strip(' -–—:,+.*?/#•·\\')).strip(' -–—:,+.*?/#•·\\')
     s = re.sub(r'(\.[A-Za-z])(\d)', r'\1 \2', re.sub(r'\b(\d+)\s+(я|й|е|го|му)\b', r'\1-\2', s, flags=re.I))
+    s = re.sub(r'\b(I{1,3}|IV|V|VI{0,3}|IX|X)\.(?=\s|$)', r'\1', s)
+    s = re.sub(r'^([A-Z]{2,5})([2-9])\b', r'\1 \2', s)
     out = _dedup_tail_num(_norm_abbr(re.sub(r'\s{2,}', ' ', s).strip(' -–—:,+.*?/#•·\\')))
     return out + '.' if re.search(r'(?:\.[A-Za-zА-Яа-яЁё]){2,}$', out) else out
 

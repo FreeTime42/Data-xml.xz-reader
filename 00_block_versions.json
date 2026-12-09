@@ -332,9 +332,9 @@
   },
   "2_br_clean.py": {
     "full": {
-      "version": "v3.2-strip-v-dot-ver-3in1-and-fix-stalker-genitive",
-      "date": "2026-12-09 18:35",
-      "desc": "[Шаг 1/2] В 2_br_clean.py поддерживаем точку после v в версиях (v.34), отрезаем хвосты '3 в 1 Pack' и 'и т.п', чиним stalker'а и пробел после аббревиатуры перед цифрой (A.I.M. 2)"
+      "version": "v3.3-normalize-roman-dots-stalker-and-abbr-digits",
+      "date": "2026-12-09 19:30",
+      "desc": "[Шаг 1/2] В 2_br_clean.py убираем точку после римских цифр (III. -> III), фиксируем конечную точку в S.T.A.L.K.E.R. и отделяем цифру от аббревиатур (GTR2 -> GTR 2)"
     }
   },
   "3_q_hist.py": {
@@ -424,9 +424,9 @@
       "desc": "[Шаг 3/3] Передаём папку-источник fcat в br2.extract_branches(ft, fcat) в 2_test_parse.py (BLOCK: parser)"
     },
     "builder": {
-      "version": "v3.7-recover-basket-addons-from-info-xml-archives",
-      "date": "2026-12-09 19:27",
-      "desc": "В 2_test_parse.py (BLOCK: builder) добавляем автоматическую привязку неатрибутированных аддонов по полю 'Название игры:' из архивов Info (*.xml.xz) перед сохранением database.json"
+      "version": "v3.8-auto-unify-near-duplicate-branches-in-builder",
+      "date": "2026-12-09 19:30",
+      "desc": "[Шаг 2/2] В 2_test_parse.py (BLOCK: builder) добавляем авто-канонизацию почти-дублей имён веток по всей базе перед сохранением database.json"
     }
   }
 }
