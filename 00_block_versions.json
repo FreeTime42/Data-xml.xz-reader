@@ -50,9 +50,9 @@
   },
   "1_console.py": {
     "helpers": {
-      "version": "v1.3",
-      "date": "2026-12-08 17:30",
-      "desc": "Выравниваем колонки статуса баз и истории обновлений в 1_console.py (BLOCK: helpers) строго по вертикальной оси меню (позиция 54) 2/3"
+      "version": "v5.4-green-color-all-four-existing-data-files",
+      "date": "2026-12-09 21:34",
+      "desc": "Подсвечиваем зелёным цветом все 4 строки файлов с данными при их наличии (и красным при отсутствии) в db_status_line() внутри 1_console.py (BLOCK: helpers)"
     },
     "menu": {
       "version": "v6.1-add-steam-applist-update-item-to-submenu-9",

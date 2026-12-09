@@ -11,9 +11,10 @@ DATA_DIR = os.path.join(BASE, 'local_data', 'data')
 STATE_F = os.path.join(DATA_DIR, '_viewer.json')
 
 # === BLOCK: helpers ===
-# BUILD: v5.1-align-console-columns-to-pos54 | DATE: 2026-12-08 17:40
+# BUILD: v5.4-green-color-all-four-existing-data-files | DATE: 2026-12-09 21:38
 # ENCODING: UTF-8 (no BOM)
-# CODE: (console_1_v51_aligns_helpers_columns_to_menu_axis_u8) — Aligns database status and update history separators strictly to column 54 to match MENU_TPL right column
+# CODE: (console_1_v54_green_color_all_four_data_files_u8) — Highlights all 4 present data files in green (and missing ones in red) in db_status_line()
+
 import datetime, glob, re, time
 from urllib.request import Request, urlopen
 
@@ -82,31 +83,40 @@ def fmt_upd_and_task(hist):
     return "\n".join(rows)
 
 def db_status_line():
+    G, R, X = '\033[92m', '\033[91m', '\033[0m'
     xd = os.path.join(BASE, 'local_data', 'xml')
     xzs = glob.glob(os.path.join(glob.escape(xd), '*.xml.xz'))
     dbs = glob.glob(os.path.join(glob.escape(xd), '*.db'))
     jp = os.path.join(DATA_DIR, 'database.json')
+    sp = os.path.join(DATA_DIR, 'steam_clean.txt.xz')
     ax = max(xzs, key=os.path.getmtime) if xzs else ''
     ad = max(dbs, key=os.path.getmtime) if dbs else ''
-    s_xz = f"{os.path.basename(ax):<31} | {_fdate(ax)}" if ax else "нет"
-    s_db = f"{os.path.basename(ad):<31} | {_fdate(ad)}" if dbs else "нет"
-    s_js = "нет"
+    s_xz = f"{G}{os.path.basename(ax):<31}{X} | {_fdate(ax)}" if ax else f"{R}{'*.xml.xz (нет)':<31}{X} | -"
+    s_db = f"{G}{os.path.basename(ad):<31}{X} | {_fdate(ad)}" if ad else f"{R}{'*.db (нет)':<31}{X} | -"
     if os.path.exists(jp):
         try:
             d = json.load(open(jp, encoding='utf-8'))
-            s_js = f"{'database.json (' + str(len(d.get('items', []))) + ' зап.)':<31} | {d.get('updated_at', _fdate(jp))}"
+            lbl_js = f"database.json ({len(d.get('items', []))} зап.)"
+            s_js = f"{G}{lbl_js:<31}{X} | {d.get('updated_at', _fdate(jp))}"
         except Exception:
-            s_js = f"{'database.json':<31} | {_fdate(jp)}"
-    return f"  Архив (.xml.xz)   : {s_xz}\n  База SQLite (.db) : {s_db}\n  Сборка [4] (JSON) : {s_js}\n" + "-" * 78
+            s_js = f"{G}{'database.json':<31}{X} | {_fdate(jp)}"
+    else:
+        s_js = f"{R}{'database.json (нет)':<31}{X} | -"
+    if os.path.exists(sp):
+        mb = os.path.getsize(sp) / 1048576
+        s_st = f"{G}{f'steam_clean.txt.xz ({mb:.1f} МБ)':<31}{X} | {_fdate(sp)}"
+    else:
+        s_st = f"{R}{'steam_clean.txt.xz (нет)':<31}{X} | -"
+    return f"  Архив (.xml.xz)   : {s_xz}\n  База SQLite (.db) : {s_db}\n  Сборка [4] (JSON) : {s_js}\n  Архив Steam (.xz) : {s_st}\n" + "-" * 78
 
 def stop_server():
-    if not os.path.exists(STATE_F): return
-    pid, url = 0, ""
-    try:
-        st = json.load(open(STATE_F, encoding='utf-8'))
-        pid, url = int(st.get('pid', 0)), st.get('url', '').rstrip('/')
-    except Exception as e:
-        print(f"[DEBUG] stop_server read: {e}")
+    pid, url = 0, ''
+    if os.path.exists(STATE_F):
+        try:
+            st = json.load(open(STATE_F, encoding='utf-8'))
+            pid, url = int(st.get('pid') or 0), str(st.get('url') or '').rstrip('/')
+        except Exception as e:
+            print(f"[DEBUG] stop_server read: {e}")
     if url:
         try:
             urlopen(Request(url + '/api/shutdown', data=b'{}', method='POST'), timeout=1.0).read()
