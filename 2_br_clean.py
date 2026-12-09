@@ -1,11 +1,11 @@
-# BUILD: v2.0-strip-os-editions-and-mid-num-dedup | DATE: 2026-12-09 12:14
+# BUILD: v2.1-strip-cyrillic-dup-and-goty-phrase | DATE: 2026-12-09 12:36
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_clean_2_v20_strips_os_edition_suffixes_and_mid_dup_nums_u8) — Adds Windows Edition and windows-native version to RE_ED and deduplicates repeated Roman+Arabic numbers mid-title
+# CODE: (br_clean_2_v21_strips_duplicate_cyrillic_and_goty_phrase_u8) — Splits on | as well as /, strips full 'Game of the Year' phrase, and removes duplicate Cyrillic translation when Latin title >= 5 chars exists
 
 import re
 
 RE_PREFIX = re.compile(r'^(?:[»√*!?#TТ]\s*·\s*|\[\s*Опрос\s*\]\s*|[^A-Za-zА-Яа-яЁё0-9\[(]+)+', re.I)
-RE_ED = re.compile(r'\b(?:definitive|enhanced|remastered|redux|goty|complete|gold|deluxe|anniversary|classic|collection|collectors?(?:\'s)?|editon|edition|director\'?s\s*cut|next\s*gen|plus|ultimate\s+hd|(?:the\s+)?ultimate\s+box|game\s+of\s+the\s+yorha|bfg|atomic|upper\s+echelon|windows(?:\s+edition)?|windows[\s-]+native\s+версия|(?:золотое|серебряное|платиновое|коллекционное|полное|расширенное|подарочное|специальное)\s+издание)\b', re.I)
+RE_ED = re.compile(r'\b(?:definitive|enhanced|remastered|redux|game\s+of\s+the\s+year|goty|complete|gold|deluxe|anniversary|classic|collection|collectors?(?:\'s)?|editon|edition|director\'?s\s*cut|next\s*gen|plus|ultimate\s+hd|(?:the\s+)?ultimate\s+box|game\s+of\s+the\s+yorha|bfg|atomic|upper\s+echelon|windows(?:\s+edition)?|windows[\s-]+native\s+версия|(?:золотое|серебряное|платиновое|коллекционное|полное|расширенное|подарочное|специальное)\s+издание)\b', re.I)
 RE_LEAD_TAGS = re.compile(r'^(?:\[[^\]]+\]\s*)+')
 RE_SEP = re.compile(r'\s*(?:\+|,(?!\d{3}\b))\s*')
 RE_TAIL_VER = re.compile(r'(?:\s+(?:v?\d+\.\d+(?:[\.\d\w-]*)?|build\s*\d+|gog|steam))+$', re.I)
@@ -15,7 +15,7 @@ _ROM_EQ = {'i': '1', 'ii': '2', 'iii': '3', 'iv': '4', 'v': '5', 'vi': '6', 'vii
 _AR_ROM = {'1': 'I', '2': 'II', '3': 'III', '4': 'IV', '5': 'V'}
 
 def pick_prim(head):
-    pts = [p.strip() for p in head.split(' / ') if p.strip()]
+    pts = [p.strip() for p in re.split(r'\s+(?:/|\|)\s+', head) if p.strip()]
     if len(pts) > 1 and (RE_CJK.search(pts[0]) or re.match(r'^\?{2,}', pts[0])):
         lat = next((p for p in pts[1:] if not RE_CJK.search(p) and not re.match(r'^\?{2,}', p) and re.search(r'[A-Za-z]{2,}', p)), '')
         if lat: return lat
@@ -53,6 +53,7 @@ def clean_b(s):
     s = re.sub(r'[`’´]', "'", pick_prim(s))
     s = RE_ED.sub('', re.sub(r'[®™©]+', '', s))
     if RE_CJK.search(s) and re.search(r'[A-Za-z]{3,}', s): s = RE_CJK.sub(' ', s)
+    if re.search(r'[A-Za-z]{5,}', s) and re.search(r'[А-Яа-яЁё]{4,}', s): s = re.sub(r'[А-Яа-яЁё]+', ' ', s)
     s = re.sub(r'\s*[-–—:]+\s*', ' ', re.sub(r'[()\[\]~～"«»]+', ' ', re.sub(r'\(\d{1,2}\)', ' ', re.sub(r'\?{2,}', ' ', s)))).strip(' -–—:,+.*?/#•·')
     s = re.sub(r'(?:\s+ч\.?\s*\d+|\s+\'s)+$', '', s, flags=re.I).strip(' -–—:,+.*?/#•·')
     s = RE_TAIL_LET.sub('', RE_TAIL_VER.sub('', s).strip(' -–—:,+.*?/#•·')).strip(' -–—:,+.*?/#•·')

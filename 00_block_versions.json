@@ -317,9 +317,9 @@
   },
   "2_br_clean.py": {
     "full": {
-      "version": "v1.10",
-      "date": "2026-12-09 12:11",
-      "desc": "[Шаг 1/2] Добавляем суффиксы ОС-изданий (Windows Edition, windows-native версия) в RE_ED и дедупликацию дублирующихся номеров в середине строки в 2_br_clean.py (v2.0)"
+      "version": "v1.11",
+      "date": "2026-12-09 12:35",
+      "desc": "2_br_clean.py"
     }
   },
   "3_q_hist.py": {
