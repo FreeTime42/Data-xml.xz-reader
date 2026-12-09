@@ -220,9 +220,9 @@
       "desc": "[Шаг 2б/3] Обновляем блок main в 2_branches.py (extract_branches принимает fcat и определяет cat_addon по папке Прочее для Windows-игр)"
     },
     "addon": {
-      "version": "v6.1-reverse-target-prepositions-and-block-engine-noise",
-      "date": "2026-12-09 17:01",
-      "desc": "[Шаг 3/3] В 2_branches.py (BLOCK: addon) проверяем предлоги назначения с конца строки (для двойных 'для') и блокируем служебные слова после предлога (движка, одиночной, сборных)"
+      "version": "v6.2-filter-version-date-and-dlc-branches-globally",
+      "date": "2026-12-09 17:06",
+      "desc": "[Шаг 2/2] В 2_branches.py (BLOCK: addon) блокируем числовые ветки версий (0.1..11.2.0), дат, счётчиков DLC и одиночных хвостов в _clean_br() для всей базы"
     }
   },
   "3_steam_dict.py": {
@@ -332,9 +332,9 @@
   },
   "2_br_clean.py": {
     "full": {
-      "version": "v2.9-fix-stalker-apostrophe-and-pes-typo",
-      "date": "2026-12-09 17:00",
-      "desc": "[Шаг 1/3] В 2_br_clean.py исправляем родительный падеж с апострофом у S.T.A.L.K.E.R. и опечатку Pro Evoloution Soccer"
+      "version": "v3.0-fix-aliens-vs-predator-and-strip-1c-prefix",
+      "date": "2026-12-09 17:05",
+      "desc": "[Шаг 1/2] В 2_br_clean.py исправляем дубль 'versus vs.' у Aliens vs. Predator, защищаем 'An Elder Scrolls Legend' и снимаем ведущий префикс издателя '1С '"
     }
   },
   "3_q_hist.py": {

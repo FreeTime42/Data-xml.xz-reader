@@ -1,10 +1,10 @@
-# BUILD: v2.9-fix-stalker-apostrophe-and-pes-typo | DATE: 2026-12-09 17:04
+# BUILD: v3.0-fix-aliens-vs-predator-and-strip-1c-prefix | DATE: 2026-12-09 17:10
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_clean_2_v29_fixes_stalker_apostrophe_and_pes_typo_u8) — Normalizes Cyrillic S.T.A.L.K.E.R. with genitive apostrophe and fixes 'Pro Evoloution Soccer' spelling typo
+# CODE: (br_clean_2_v30_fixes_aliens_vs_predator_and_1c_prefix_u8) — Fixes 'Aliens versus vs. Predator' duplication, prevents 'An The Elder Scrolls', and strips leading '1С ' publisher prefix
 
 import re
 
-RE_PREFIX = re.compile(r'^(?:[»√*!?#TТ]\s*·\s*|\[\s*Опрос\s*\]\s*|[^A-Za-zА-Яа-яЁё0-9\[(]+)+', re.I)
+RE_PREFIX = re.compile(r'^(?:[»√*!?#TТ]\s*·\s*|\[\s*Опрос\s*\]\s*|1[СC]\s+|[^A-Za-zА-Яа-яЁё0-9\[(]+)+', re.I)
 RE_ED = re.compile(r'\b(?:definitive|enhanced|remastered|redux|game\s+of\s+the\s+year|goty|complete|gold|deluxe|anniversary|classic|collection|collectors?(?:\'s)?|editon|edition|director\'?s\s*cut|next\s*gen|plus|ultimate\s+hd|(?:the\s+)?ultimate\s+box|game\s+of\s+the\s+yorha|bfg|atomic|upper\s+echelon|season\s+update|windows(?:\s+edition)?|windows[\s-]+native\s+версия|(?:золотое|серебряное|платиновое|коллекционное|полное|расширенное|подарочное|специальное)\s+издание)\b', re.I)
 RE_LEAD_TAGS = re.compile(r'^(?:\[[^\]]+\]\s*|\[[A-Za-z]+\[)+')
 RE_SEP = re.compile(r'\s*(?:\+|,(?!\d{3}\b))\s*')
@@ -19,7 +19,7 @@ _ABBR_RULES = (
     (r'\bDoW\s+(Dark\s+Crusade|Soulstorm|Winter\s+Assault)\b', r'Warhammer 40,000 Dawn of War \1'),
     (r'\bH\.A\.W\.X\.?', 'HAWX'), (r'\bEnd\s+War\b', 'EndWar'),
     (r'^(Splinter Cell|Ghost Recon|Rainbow Six|EndWar|HAWX)\b', r"Tom Clancy's \1"),
-    (r'\bTES\s*([1-5IVX]+)\b', r'The Elder Scrolls \1'), (r'(?<!The\s)\bElder\s+Scrolls\b', 'The Elder Scrolls'),
+    (r'\bTES\s*([1-5IVX]+)\b', r'The Elder Scrolls \1'), (r'(?<!The\s)(?<!An\s)\bElder\s+Scrolls\b', 'The Elder Scrolls'),
     (r'^Morrowind$', 'The Elder Scrolls III Morrowind'), (r'^Oblivion$', 'The Elder Scrolls IV Oblivion'), (r'^Skyrim$', 'The Elder Scrolls V Skyrim'),
     (r'^The\s+Elder\s+Scrolls\s+(?:III|3)$', 'The Elder Scrolls III Morrowind'), (r'^The\s+Elder\s+Scrolls\s+(?:IV|4)$', 'The Elder Scrolls IV Oblivion'),
     (r'^The\s+Elder\s+Scrolls\s+(?:V|5)(?:\s+Skyrim(?:\s+(?:Special|Legendary|SSE|SLE))?)?$', 'The Elder Scrolls V Skyrim'),
@@ -43,6 +43,7 @@ _ABBR_RULES = (
     (r'\bNWN\s*2\b', 'Neverwinter Nights 2'), (r'^NWN$', 'Neverwinter Nights'), (r'^FALLOUT\s*3$', 'Fallout 3'),
     (r'\bX[3³]\s+Земной\s+конфликт\b', 'X3 Terran Conflict'), (r'\bMount\s*(?:&|and)\s*Blade\b', 'Mount & Blade'),
     (r'\b(?:ArmA\s*II|Armed\s+Assault\s*2)\b', 'Arma 2'), (r'\bArmA\s*3\b', 'Arma 3'), (r'\bBiohazard\b', 'Resident Evil'),
+    (r'\bAliens\s+(?:versus\s+)?vs\.?\s+Predators?\b', 'Aliens vs. Predator'), (r'\bAliens\s+versus\s+Predators?\b', 'Aliens vs. Predator'),
     (r'^Railworks(?:\s*3)?$', 'Train Simulator'), (r'^WWF\s+Raw$', 'WWE Raw'), (r'^Gothic\s+I$', 'Gothic'), (r'^Gothic\s+2$', 'Gothic II'),
 )
 
