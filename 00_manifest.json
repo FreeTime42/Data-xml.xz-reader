@@ -29,6 +29,7 @@
       "blocks": [],
       "functions": [
         "check_naming",
+        "check_chain",
         "check_hash",
         "check_size",
         "_extract_funcs",
@@ -88,7 +89,6 @@
       "role": "Главная консоль управления: меню команд, статус баз, управление сервером и авто-вставка Ctrl+V",
       "blocks": [
         "helpers",
-        "menu",
         "menu"
       ],
       "functions": [
@@ -99,13 +99,16 @@
         "db_status_line",
         "stop_server",
         "run_py",
+        "_fmt_box",
         "_get_io",
         "pause",
-        "read_cmd"
+        "read_cmd",
+        "_run_svc_cmd",
+        "_service_menu"
       ]
     },
     "2_br_clean.py": {
-      "role": "Splits on | as well as /, strips full 'Game of the Year' phrase, and removes duplicate Cyrillic translation when Latin title >= 5 chars exists",
+      "role": "Strips 'v.34' dotted version tails, '3 в 1 Pack' and 'и т.п.' suffixes, fixes 'stalker'а', and spaces digits after abbreviations",
       "blocks": [],
       "functions": [
         "pick_prim",
@@ -116,8 +119,11 @@
       ]
     },
     "2_br_mods.py": {
-      "role": "Adds OS/platform names (Windows, Linux, MacOS, DOS, JPN) to RE_TECH and keeps Windows 7 Games pack as a single branch",
-      "blocks": [],
+      "role": "Splits 2_br_mods.py into blocks (tags, extract) under 4.5 KB and filters publisher/version noise in brackets and parentheses",
+      "blocks": [
+        "tags",
+        "extract"
+      ],
       "functions": [
         "pick_brackets",
         "_pick_parens",
@@ -126,9 +132,13 @@
     },
     "2_branches.py": {
       "role": "Нормализация названий раздач, выделение базовых игр, франшиз и объединение антологий в ветки",
-      "blocks": [],
+      "blocks": [
+        "addon",
+        "main"
+      ],
       "functions": [
         "_imp",
+        "_clean_br",
         "_extract_addon_game",
         "extract_branches"
       ]
@@ -408,54 +418,40 @@
     },
     "3_ui_tab3.py": {
       "role": "Вкладка 1 (Игры): главная таблица веток, сортировка, теги 3x2, статусы Steam и экспорт списков",
-      "blocks": [
-        "html",
-        "html",
-        "tags",
-        "tag_dlg",
-        "save_dlg",
-        "helpers_tbl",
-        "helpers_tbl_actions",
-        "helpers_tbl_status",
-        "render"
-      ],
+      "blocks": [],
       "functions": [
-        "fmtTag3",
-        "fmtSz3",
-        "getStmStat3",
-        "paintSumBtn3",
-        "togSumCol3",
-        "passStmFlt3",
-        "togStmOnly3",
-        "initTab3",
-        "saveMarks3",
-        "setM3",
-        "renderTagBar3",
-        "togHide3",
-        "unhideGrp3",
-        "togItemTag3",
-        "badgesHtml3",
-        "mkBox3",
-        "closeOut",
-        "openTagPop3",
-        "renderList",
-        "moveTag3",
-        "openTagDlg3",
-        "addTag3",
-        "openSaveDlg3",
-        "openLoadDlg3",
-        "cpBtn3",
-        "isGameCat",
-        "cleanStm",
-        "hasCyr",
-        "actPair3",
-        "rowLinks3",
-        "cpRow3",
-        "addonKind3",
-        "isMmo3",
-        "moveJunkEnd",
-        "okLang"
+        "_load_tab3_js"
       ]
+    },
+    "3_ui_tab3_0.py": {
+      "role": "Adds CHAIN (1/6 -> 3_ui_tab3_1.py) and PROVIDES markers to 3_ui_tab3_0.py",
+      "blocks": [],
+      "functions": []
+    },
+    "3_ui_tab3_1.py": {
+      "role": "Adds CHAIN (2/6: 3_ui_tab3_0.py <-> 3_ui_tab3_2.py) and PROVIDES markers to 3_ui_tab3_1.py",
+      "blocks": [],
+      "functions": []
+    },
+    "3_ui_tab3_2.py": {
+      "role": "Adds CHAIN (3/6: 3_ui_tab3_1.py <-> 3_ui_tab3_3.py) and PROVIDES markers to 3_ui_tab3_2.py",
+      "blocks": [],
+      "functions": []
+    },
+    "3_ui_tab3_3.py": {
+      "role": "Adds CHAIN (4/6: 3_ui_tab3_2.py <-> 3_ui_tab3_4.py) and PROVIDES markers to 3_ui_tab3_3.py",
+      "blocks": [],
+      "functions": []
+    },
+    "3_ui_tab3_4.py": {
+      "role": "Adds CHAIN (5/6: 3_ui_tab3_3.py <-> 3_ui_tab3_5.py) and PROVIDES markers to 3_ui_tab3_4.py",
+      "blocks": [],
+      "functions": []
+    },
+    "3_ui_tab3_5.py": {
+      "role": "Selects the best-capitalized branch title when merging case-insensitive duplicate groups in buildGroups3()",
+      "blocks": [],
+      "functions": []
     },
     "3_ui_tab4.py": {
       "role": "Вкладка 4 (Поиск): дерево категорий и полнотекстовый поиск по модульным базам SQLite",

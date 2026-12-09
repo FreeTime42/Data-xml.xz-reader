@@ -131,9 +131,9 @@ def run_py(fn, new_win=False):
 # === END BLOCK: helpers ===
 
 # === BLOCK: menu ===
-# BUILD: v5.6-sequential-numbers-in-submenu-9 | DATE: 2026-12-09 14:58
+# BUILD: v5.7-promote-start-report-to-slot1-in-red | DATE: 2026-12-09 19:15
 # ENCODING: UTF-8 (no BOM)
-# CODE: (console_1_v56_orders_service_submenu_items_1_to_7_u8) — Orders [9] service submenu items sequentially [1]..[7] with [0] back while keeping legacy direct shortcuts in main menu
+# CODE: (console_1_v57_promotes_start_report_to_slot1_in_red_u8) — Moves 'Собрать стартовый отчёт для ИИ (000_Start_log)' to position [1] in submenu [9] with red ANSI highlighting and shifts remaining items sequentially
 
 import msvcrt, time
 from importlib.util import spec_from_file_location, module_from_spec
@@ -145,15 +145,18 @@ _MAIN_ITEMS = [
     ("  [4] Собрать / обновить базу из local_data/textData", "2_test_parse.py"),
     ("  [6] Открыть папку local_data/", "базы, выгрузки, XML"),
     ("  [8] Открыть инструкцию и заметки по обновлениям", "99_help.py"),
-    ("  [9] Служебные (сводка, очистка, тесты, отчёты)", "подменю 1..7"),
+    ("  [9] Служебные (отчёты ИИ, сводка, очистка, тесты)", "подменю 1..7"),
     ("  [0] Выход", "закрыть сервер и консоль"),
 ]
 
+_SVC1_RAW = f"{'  [1] Собрать стартовый отчёт для ИИ (000_Start_log)':<54}(project_report_generator)"
+_SVC1_RED = f"\033[91m{_SVC1_RAW}\033[0m"
+
 _SVC_ITEMS = [
-    ("  [1] Показать сводку по базе и пропущенным", "5_stats.py"),
-    ("  [2] Очистить локальные куки, кэш и базу", "4_clean.py"),
-    ("  [3] Запустить автотесты парсеров (unittest)", "tests/test_parsers.py"),
-    ("  [4] Собрать стартовый отчёт для ИИ (000_Start_log)", "project_report_generator"),
+    ("{svc1}", ""),
+    ("  [2] Показать сводку по базе и пропущенным", "5_stats.py"),
+    ("  [3] Очистить локальные куки, кэш и базу", "4_clean.py"),
+    ("  [4] Запустить автотесты парсеров (unittest)", "tests/test_parsers.py"),
     ("  [5] Открыть служебный отчёт в отдельном окне", "96_sys_info.py"),
     ("  [6] Проверить здоровье проекта (базы и связи)", "97_health_check.py"),
     ("  [7] Убрать личные файлы и подготовить к GitHub", "98_github_prep.py"),
@@ -165,12 +168,12 @@ def _fmt_box(title, items):
         "=" * 78,
         f"{title:^78}",
         "=" * 78,
-        *[l if l == "{line2}" else f"{l:<54}({r})" for l, r in items],
+        *[l if l in ("{line2}", "{svc1}") else f"{l:<54}({r})" for l, r in items],
         "=" * 78,
     ])
 
-MENU_TPL = _fmt_box("АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ (v5.6)", _MAIN_ITEMS)
-SVC_TPL = _fmt_box("СЛУЖЕБНЫЕ ИНСТРУМЕНТЫ И ДИАГНОСТИКА", _SVC_ITEMS)
+MENU_TPL = _fmt_box("АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ (v5.7)", _MAIN_ITEMS)
+SVC_TPL = _fmt_box("СЛУЖЕБНЫЕ ИНСТРУМЕНТЫ И ДИАГНОСТИКА", _SVC_ITEMS).format(svc1=_SVC1_RED)
 
 _IO_MOD = None
 def _get_io():
@@ -217,12 +220,7 @@ def read_cmd(max_len=5):
         elif ch.isprintable(): buf.append(ch); print(ch, end='', flush=True)
 
 def _run_svc_cmd(cmd):
-    if cmd == '1': run_py('5_stats.py'); pause(); return True
-    if cmd == '2': stop_server(); run_py('4_clean.py'); return True
-    if cmd in ('3', '94'):
-        print("\n=== ЗАПУСК МОДУЛЬНЫХ ТЕСТОВ (tests/test_parsers.py) ===\n")
-        run_py(os.path.join('tests', 'test_parsers.py')); pause(); return True
-    if cmd in ('4', '95'):
+    if cmd in ('1', '95'):
         try:
             sp_m = spec_from_file_location("map0", os.path.join(BASE, "0_map.py"))
             m0 = module_from_spec(sp_m); sp_m.loader.exec_module(m0); m0.build_manifest()
@@ -234,6 +232,11 @@ def _run_svc_cmd(cmd):
         except Exception as e:
             print(f"\n\033[91m[ERR] Сборка отчёта: {e}\033[0m")
         pause(); return True
+    if cmd == '2': run_py('5_stats.py'); pause(); return True
+    if cmd == '3': stop_server(); run_py('4_clean.py'); return True
+    if cmd in ('4', '94'):
+        print("\n=== ЗАПУСК МОДУЛЬНЫХ ТЕСТОВ (tests/test_parsers.py) ===\n")
+        run_py(os.path.join('tests', 'test_parsers.py')); pause(); return True
     if cmd in ('5', '96'): run_py('96_sys_info.py', new_win=True); return True
     if cmd in ('6', '97'): run_py('97_health_check.py'); return True
     if cmd in ('7', '98'): stop_server(); run_py('98_github_prep.py'); pause(); return True
