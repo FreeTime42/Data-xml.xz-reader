@@ -1,7 +1,7 @@
-# BUILD: v1.12-point-self-check-to-000-start-ai | DATE: 2026-12-08 16:48
+# BUILD: v1.13-validate-chain-and-provides-headers | DATE: 2026-12-09 15:49
 # ENCODING: UTF-8 (no BOM)
-# CODE: (chk_meta_0_v112_points_self_check_to_000_start_ai_u8) — Updates the # SELF_CHECK reminder comment in 0_chk_meta.py to reference 000_start_ai.py
-# SELF_CHECK: ОБЯЗАТЕЛЬНЫЙ ПРОГОН ПЕРЕД ВЫДАЧЕЙ ЛЮБОГО КУСКА (см. 000_start_ai.py).
+# CODE: (chk_meta_0_v113_validates_chain_and_provides_headers_u8) — Validates # CHAIN: (PREV/NEXT file existence) and # PROVIDES: (declared symbols presence) in 0_chk_meta.py
+
 import os, re
 
 MOD_NAME = '0_chk_meta.py'
@@ -30,6 +30,21 @@ def check_naming(rel_path, base):
         return f"Файл кода '{fn}' нарушает стандарт (нужен snake_case без сокращений, пример: data_processor.py)"
     return ""
 
+def check_chain(base, body):
+    head = '\n'.join(body.split('\n')[:12])
+    if m_ch := re.search(r'(?m)^#\s*CHAIN:\s*(.+)$', head):
+        for ref in re.findall(r'\b(?:PREV|NEXT):\s*([A-Za-z0-9_./-]+\.(?:py|js))', m_ch.group(1)):
+            if not os.path.exists(os.path.join(base, *ref.split('/'))):
+                return f"В # CHAIN: указан несуществующий файл '{ref}'"
+    if m_pr := re.search(r'(?m)^#[^\n]*\bPROVIDES:\s*([^\n|]+)', head):
+        items = [x.strip() for x in m_pr.group(1).split(',') if x.strip() and x.strip() != '-']
+        if items:
+            declared = _extract_funcs(body) | set(re.findall(r'\b(?:let|const|var)\s+([A-Za-z0-9_$]+)\b', body))
+            miss = [x for x in items if x not in declared and not re.search(rf'\b{re.escape(x)}\s*=', body)]
+            if miss:
+                return f"В # PROVIDES: заявлены отсутствующие символы: {', '.join(miss)}"
+    return ""
+
 def check_hash(fn, body, bn=""):
     base = os.path.dirname(os.path.abspath(__file__))
     bname = os.path.basename(fn)
@@ -42,6 +57,8 @@ def check_hash(fn, body, bn=""):
             ls = [l.strip() for l in body.split('\n') if l.strip()]
             if len(ls) < 3 or not ls[0].startswith('# BUILD:') or not ls[1].startswith('# ENCODING:') or not ls[2].startswith('# CODE:'):
                 return body, f"В {fn} не хватает шапки (# BUILD / # ENCODING / # CODE)"
+        if err := check_chain(base, body):
+            return body, err
     return body, ""
 
 def check_size(fn, body):

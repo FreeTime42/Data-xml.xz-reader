@@ -224,9 +224,9 @@
   },
   "0_chk_meta.py": {
     "full": {
-      "version": "v1.3",
-      "date": "2026-12-08 16:48",
-      "desc": "Обновляем ссылку на 000_start_ai.py в 0_chk_meta.py (v1.12), переносим старый 000_Start_Gemini.py в local_data/legacy-archive/ и обновляем 0_map.py (v4.6) 2/2"
+      "version": "v1.13-validate-chain-and-provides-headers",
+      "date": "2026-12-09 15:49",
+      "desc": "[Условие 2/2] Добавляем в 0_chk_meta.py проверку связующих меток # CHAIN: (PREV/NEXT) и # PROVIDES:"
     }
   },
   "bootstrap/context_snapshot_builder.py": {
@@ -280,9 +280,9 @@
   },
   "000_start_ai.py": {
     "full": {
-      "version": "v1.2",
-      "date": "2026-12-09 13:29",
-      "desc": "Добавляем правило №12 (визуальные схемы ДО -> ПОСЛЕ вместо длинных текстов при планировании правок UI и парсера) в 000_start_ai.py (v6.8)"
+      "version": "v6.9-patch-size-margin-and-chain-markers-rule",
+      "date": "2026-12-09 15:48",
+      "desc": "[Условие 1/2] Фиксируем в 000_start_ai.py стандарт запаса размера патча <= 4.5 КБ без сжатия кода и обязательные метки CHAIN/REQUIRES/PROVIDES для разрезанных модулей"
     }
   },
   "tests/test_parsers.py": {
