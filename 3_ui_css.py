@@ -31,13 +31,18 @@ r"""
 # === END BLOCK: tabs ===
 +
 # === BLOCK: table ===
-# BUILD: v2.6-increase-ftags-font-size | DATE: 2026-12-08 20:36
+# BUILD: v2.8-narrow-viewport-table-auto-and-wrap | DATE: 2026-12-09 13:04
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_css_3_v26_increases_ftags_chip_font_by_half_px_u8) — Adds .ftags-box font-size:10px!important override in table block (+0.5px over 9.5px)
+# CODE: (ui_css_3_v28_fixes_narrow_table_layout_and_status_overlap_u8) — Switches #v3 table to auto layout with min-width on first column at <820px, wraps status cell to prevent overlap, and hides tags column at <620px
+
+# === BLOCK: table ===
+# BUILD: v2.8-narrow-viewport-table-auto-and-wrap | DATE: 2026-12-09 13:04
+# ENCODING: UTF-8 (no BOM)
+# CODE: (ui_css_3_v28_fixes_narrow_table_layout_and_status_overlap_u8) — Switches #v3 table to auto layout with min-width on first column at <820px, wraps status cell to prevent overlap, and hides tags column at <620px
 
 r"""
 table{width:100%;border-collapse:collapse;table-layout:fixed}
-th,td{padding:7px 9px;border-bottom:1px solid #2b3342;border-right:2px solid #2d3646;text-align:left;vertical-align:middle;overflow-wrap:anywhere}
+th,td{padding:7px 9px;border-bottom:1px solid #2b3342;border-right:2px solid #2d3646;text-align:left;vertical-align:middle;overflow-wrap:break-word;word-break:normal}
 th:last-child,td:last-child{border-right:none}
 th{background:#1d222b;color:#a0aec0;position:sticky;top:0;z-index:2;font-weight:600;user-select:none;border-right:2px solid #414d63;border-bottom:2px solid #414d63;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .col-res{position:absolute;top:0;right:-5px;width:10px;height:100%;cursor:col-resize;z-index:5}
@@ -45,6 +50,8 @@ th{background:#1d222b;color:#a0aec0;position:sticky;top:0;z-index:2;font-weight:
 th:hover .col-res::after,.col-res:hover::after,.col-res.act::after{background:#4299e1;top:0;bottom:0;width:3px}
 .col-guide{position:fixed;top:0;bottom:0;width:3px;background:#4299e1;z-index:999;pointer-events:none;box-shadow:0 0 8px #4299e1}
 tr.sub{display:none;background:#13161c}tr.sub.open{display:table-row}
+tr.sub td:first-child>div{flex-wrap:wrap!important;gap:4px 8px!important}
+tr.sub td:first-child>div>div:first-child{flex:1 1 160px;min-width:120px;line-height:1.35}
 .gbox{position:relative;padding-left:16px;min-width:0;flex:1}
 .ico{position:absolute;left:0;top:1px;width:14px;color:#63b3ed;font-weight:700}
 .badge{display:inline-block;white-space:nowrap;vertical-align:middle;background:#2b6cb0;color:#fff;padding:1px 6px;border-radius:10px;font-size:11px;margin-left:6px}
@@ -54,7 +61,30 @@ tr.sub{display:none;background:#13161c}tr.sub.open{display:table-row}
 .fldr{color:#8b95a5;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ftags-box{max-height:29px!important}
 .ftags-box span{font-size:10px!important;line-height:12px!important}
+@media (max-width:1180px){
+  body{padding:0 8px 10px;font-size:12.5px}
+  .tabs{flex-wrap:wrap;margin:0 -8px 8px;padding:6px 8px 4px;gap:4px}
+  #stmTopWrap{flex-basis:100%;margin-left:0!important;padding-top:4px;justify-content:space-between;flex-wrap:wrap}
+  th,td{padding:5px 6px}
+  .tab{padding:5px 10px;font-size:12px}
+}
+@media (max-width:820px){
+  input{min-width:110px}
+  #v3 table{table-layout:auto!important}
+  #v3 th{width:auto!important}
+  #v3 th:nth-child(5),#v3 td:nth-child(5),#v3 th:nth-child(6),#v3 td:nth-child(6){display:none}
+  #v3 th:first-child,#v3 td:first-child{min-width:170px;width:46%!important}
+  #v3 td:nth-child(3)>div{flex-wrap:wrap!important;gap:3px!important;justify-content:flex-end}
+  #v3 th:nth-child(4),#v3 td:nth-child(4){width:74px!important;white-space:nowrap}
+  .ftags-box span{font-size:9px!important;padding:0 4px!important}
+}
+@media (max-width:620px){
+  #v3 th:nth-child(2),#v3 td:nth-child(2){display:none}
+  #v3 th:first-child,#v3 td:first-child{min-width:150px;width:62%!important}
+}
 """
+# === END BLOCK: table ===
+# === END BLOCK: table ===
 # === END BLOCK: table ===
 +
 # === BLOCK: xml_cats ===
