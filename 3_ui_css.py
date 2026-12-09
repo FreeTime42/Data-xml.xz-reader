@@ -31,14 +31,14 @@ r"""
 # === END BLOCK: tabs ===
 +
 # === BLOCK: table ===
-# BUILD: v2.9-compact-status-and-numeric-columns | DATE: 2026-12-09 13:08
+# BUILD: v3.6-remove-top-hp-duplicate-keep-sticky-table-hp | DATE: 2026-12-09 13:22
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_css_3_v29_compacts_status_text_and_numeric_headers_u8) — Hides verbose Steam tier text on <=1320px viewports, shrinks Status/Size/Seeds/Downloads widths, and replaces Seeds/Downloads labels with ▲/⬇ icons
+# CODE: (ui_css_3_v36_hides_top_hp_duplicate_and_keeps_sticky_table_hp_u8) — Hides redundant top #stmLoad pill across all viewports so tabs and filters align cleanly while keeping sticky #stm_tbl_hp in table header
 
 # === BLOCK: table ===
-# BUILD: v2.9-compact-status-and-numeric-columns | DATE: 2026-12-09 13:08
+# BUILD: v3.6-remove-top-hp-duplicate-keep-sticky-table-hp | DATE: 2026-12-09 13:22
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_css_3_v29_compacts_status_text_and_numeric_headers_u8) — Hides verbose Steam tier text on <=1320px viewports, shrinks Status/Size/Seeds/Downloads widths, and replaces Seeds/Downloads labels with ▲/⬇ icons
+# CODE: (ui_css_3_v36_hides_top_hp_duplicate_and_keeps_sticky_table_hp_u8) — Hides redundant top #stmLoad pill across all viewports so tabs and filters align cleanly while keeping sticky #stm_tbl_hp in table header
 
 r"""
 table{width:100%;border-collapse:collapse;table-layout:fixed}
@@ -61,6 +61,7 @@ tr.sub td:first-child>div>div:first-child{flex:1 1 160px;min-width:120px;line-he
 .fldr{color:#8b95a5;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ftags-box{max-height:29px!important}
 .ftags-box span{font-size:10px!important;line-height:12px!important}
+#stmLoad{display:none!important}
 @media (max-width:1320px){
   span[data-rq]>div>div:first-child:not(:last-child){display:none!important}
   #v3 th:nth-child(3){width:146px!important}
@@ -73,26 +74,48 @@ tr.sub td:first-child>div>div:first-child{flex:1 1 160px;min-width:120px;line-he
 }
 @media (max-width:1180px){
   body{padding:0 8px 10px;font-size:12.5px}
-  .tabs{flex-wrap:wrap;margin:0 -8px 8px;padding:6px 8px 4px;gap:4px}
-  #stmTopWrap{flex-basis:100%;margin-left:0!important;padding-top:4px;justify-content:space-between;flex-wrap:wrap}
+  .tabs{flex-wrap:wrap;align-items:flex-end;margin:0 -8px 8px;padding:6px 8px 4px;gap:4px}
+  .tabs>.tab{flex-shrink:0;padding:5px 10px;font-size:12px}
+  #stmTopWrap{flex:1 1 auto;margin-left:auto!important;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px 6px}
+  #stmTopTools{flex:0 1 auto;margin-left:0!important;flex-wrap:wrap!important;gap:4px 6px;justify-content:flex-end}
+  #stm_tbl_hp{display:inline-flex!important;min-width:0!important;max-width:128px!important;padding:1px 6px!important;font-size:10.5px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important}
+  #v3 .bar>div>div:has(#b_add_t3){flex:1 1 auto!important;margin-left:0!important;padding-right:0!important;border-right:none!important;justify-content:flex-end}
+  #stm_tri_cnt{width:auto!important;flex:1 1 140px!important;margin-left:0!important}
+  #srch3_bar{position:static!important;height:auto!important;min-height:40px;flex-wrap:wrap!important;padding:5px 0!important;gap:6px!important}
+  #v3 thead th{top:0!important}
+  #q3{flex:1 1 200px!important;min-width:120px!important}
+  #s3{flex:0 1 auto}
+  #st3{margin-left:auto;white-space:nowrap}
   th,td{padding:5px 6px}
-  .tab{padding:5px 10px;font-size:12px}
 }
 @media (max-width:820px){
-  input{min-width:110px}
-  #v3 table{table-layout:auto!important}
-  #v3 th{width:auto!important}
+  input{min-width:80px}
+  #stmTopWrap{flex-basis:100%;padding-top:4px;border-top:1px solid #21262d;justify-content:flex-start}
+  #stmTopTools{justify-content:flex-start}
+  #v3 table{table-layout:fixed!important;width:100%!important}
   #v3 th:nth-child(5),#v3 td:nth-child(5),#v3 th:nth-child(6),#v3 td:nth-child(6){display:none}
-  #v3 th:first-child,#v3 td:first-child{min-width:170px;width:46%!important}
+  #v3 th:first-child{width:40%!important}
+  #v3 th:nth-child(2){width:24%!important}
+  #v3 th:nth-child(2) input{min-width:28px!important;width:100%!important;padding:2px 4px!important;font-size:11px!important}
+  #v3 th:nth-child(3){width:22%!important}
   #v3 td:nth-child(3)>div{flex-wrap:wrap!important;gap:3px!important;justify-content:flex-end}
-  #v3 th:nth-child(4),#v3 td:nth-child(4){width:74px!important;white-space:nowrap}
+  #v3 th:nth-child(4){width:14%!important}
   .ftags-box span{font-size:9px!important;padding:0 4px!important}
 }
-@media (max-width:620px){
+@media (max-width:640px){
+  .tabs>.tab{padding:4px 6px;font-size:11px;white-space:nowrap}
   #v3 th:nth-child(2),#v3 td:nth-child(2){display:none}
-  #v3 th:first-child,#v3 td:first-child{min-width:150px;width:62%!important}
+  #v3 th:first-child{width:54%!important}
+  #v3 th:nth-child(3){width:30%!important}
+  #v3 th:nth-child(4){width:16%!important}
 }
 """
+# === END BLOCK: table ===
+# === END BLOCK: table ===
+# === END BLOCK: table ===
+# === END BLOCK: table ===
+# === END BLOCK: table ===
+# === END BLOCK: table ===
 # === END BLOCK: table ===
 # === END BLOCK: table ===
 # === END BLOCK: table ===
