@@ -53,9 +53,9 @@ RE_COUNT_TOK = re.compile(
 # === END BLOCK: tags ===
 
 # === BLOCK: extract ===
-# BUILD: v3.0-skip-author-modes-and-strip-for-prefix-in-parens | DATE: 2026-12-09 16:40
+# BUILD: v3.1-filter-outdated-multilang-offline-and-dash-dates | DATE: 2026-12-09 16:48
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_mods_2_v30_skips_author_modes_and_strips_for_prefix_u8) — Filters author tags (by ...), game modes, and technical suffixes in brackets/parens, and strips leading 'for' / 'addon for' inside game brackets
+# CODE: (br_mods_2_v31_filters_outdated_multilang_offline_tags_u8) — Filters outdated, multilanguage, offline, none, package, no cheats, and dash-date suffixes inside brackets/parens
 
 _PAR_SKIP_RX = re.compile(
     r'^(?:\d{4}|v?\d|b\d|beta|alpha|альфа|бета|final|rus|eng|nem|space|ground|lite|'
@@ -71,7 +71,10 @@ _PAR_SKIP_RX = re.compile(
     r'эромод|упакован|продолжени|трейлер|школьник|track\s+pack|wineskin|uk\s+retail|'
     r'scens/|vista|works\s+on|отдельно|распакован|различн|неизвестно|не\s+требуется|не\s+важно|'
     r'by\s+|релиз\s+|capture\s+the\s+flag|death\s*match|assault|domination|campaigns|'
-    r'fixed|hotfix|cracked|install|build\s*\d|ver\.?\s*\d|multi\d+|any\s*>|color\s+fix|custom\s+(?:maps|tracks)|developer)',
+    r'fixed|hotfix|cracked|install|build\s*\d|ver\.?\s*\d|multi\d+|any\s*>|color\s+fix|'
+    r'custom\s+(?:maps|tracks)|developer|outdated|multilanguage|mutliplayer|multiplayer\s+mod|'
+    r'offline|none|package|no\s+cheats|not\s+audi|notes|navi\s+version|all\s+addons|add[\s-]?on|'
+    r'gamedata|freight|passenger|iccup|cryengine|steam\s+workshop|эксклюзив|сборка|рсп|дополнение)',
     re.I,
 )
 
@@ -85,7 +88,7 @@ def pick_brackets(txt):
                 or re.search(r'\b(?:mod|мод|modification|patch|патч|текст|звук|озвучка|release|bain|nmm|enb|port|online|revoice|sdk|kit)\b', inner, re.I)):
             continue
         head_part = re.split(r'\s*(?:,(?!\d{3}\b)|/)\s*(?=\d|v?\d|b\d|build|upd|патч|верси)', inner, maxsplit=1, flags=re.I)[0]
-        head_part = re.split(r'\s+[-–—]\s+(?=v?\d+\.\d+|\d+\s*dlc\b|episodes?\b)', head_part, maxsplit=1, flags=re.I)[0]
+        head_part = re.split(r'\s+[-–—]\s+(?=v?\d+(?:\.\d+)?|\d+\s*dlc\b|episodes?\b)', head_part, maxsplit=1, flags=re.I)[0]
         segs = [s.strip() for s in re.split(r'\s*(?:,(?!\d{3}\b)|/)\s*', head_part) if s.strip()]
         if len(segs) == 2:
             if any(re.search(r'[А-Яа-яЁё]', x) for x in segs):

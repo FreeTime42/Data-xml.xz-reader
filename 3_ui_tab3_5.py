@@ -1,10 +1,11 @@
-# BUILD: v1.1-add-chain-and-provides-markers | DATE: 2026-12-09 15:54
+# BUILD: v1.2-smart-title-case-selection-in-groups | DATE: 2026-12-09 16:45
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_tab3_5_3_v11_adds_chain_and_provides_headers_u8) — Adds CHAIN (6/6: 3_ui_tab3_4.py -> none) and PROVIDES markers to 3_ui_tab3_5.py
+# CODE: (ui_tab3_5_3_v12_prefers_proper_title_case_in_groups_u8) — Selects the best-capitalized branch title when merging case-insensitive duplicate groups in buildGroups3()
 # CHAIN: 3_ui_tab3.py [6/6] | PREV: 3_ui_tab3_4.py | NEXT: none
 # REQUIRES: ORD3, OPEN_UI3, GPS3, TM3, WS3, WE3, SCR_T3, SDIR3, RX_IVX3, normNumStr3, baseBr3, normKey3, paintColHdr3, ak3, makeTr3, MRK, M3, TF3, OPEN3, key3, SUM_SD3, SUM_DL3, SUM_SZ3, getStmStat3, STM_ONLY3, passStmFlt3, RAW, schedRevVis | PROVIDES: paintWin3, jumpWin3, checkScroll3, filterItems3, buildGroups3, render3
 
 JS_PART = r"""
+const capScore3=s=>{const t=String(s||'').trim();if(!t)return -999;const up=(t.match(/[A-ZА-ЯЁ]/g)||[]).length,lo=(t.match(/[a-zа-яё]/g)||[]).length;if(up>3&&lo===0)return -50;return (t[0]>='A'&&t[0]<='Z'||t[0]>='А'&&t[0]<='Я'?10:0)+up*2+(RX_IVX3.test(t)?5:0);};
 function paintWin3(s,e,keepPos){
   const tb=document.getElementById('tb3');if(!tb)return;
   let ai=-1,at=0;
@@ -50,7 +51,7 @@ function buildGroups3(flt,sk,iCmp){
   const map=new Map();
   flt.forEach(x=>{
     const bs=(x.branches&&x.branches.length)?x.branches:[x.name],seenK=new Set();
-    bs.forEach(b=>{const bt=baseBr3(b),k=normKey3(bt);if(k&&!seenK.has(k)){seenK.add(k);if(!map.has(k))map.set(k,{key:k,title:bt,items:[]});const g=map.get(k);if(!ak3(x)&&RX_IVX3.test(bt))g.title=bt;g.items.push(x);}});
+    bs.forEach(b=>{const bt=baseBr3(b),k=normKey3(bt);if(k&&!seenK.has(k)){seenK.add(k);if(!map.has(k))map.set(k,{key:k,title:bt,items:[]});const g=map.get(k);if(!ak3(x)&&capScore3(bt)>capScore3(g.title))g.title=bt;g.items.push(x);}});
   });
   return [...map.values()].map(g=>{
     g.items.sort(iCmp);const mi=g.items.filter(i=>!ak3(i)),bi=mi.length?mi:g.items;
