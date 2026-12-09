@@ -1,6 +1,6 @@
-# BUILD: v3.1-protect-white-gold-and-nfkc-normalize | DATE: 2026-12-09 17:14
+# BUILD: v3.2-strip-v-dot-ver-3in1-and-fix-stalker-genitive | DATE: 2026-12-09 18:38
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_clean_2_v31_protects_white_gold_and_nfkc_normalizes_u8) — Protects 'White Gold' and 'Go for Gold' from edition stripping, applies NFKC normalization, and strips 'авторская CD/DL' and '№N' prefixes
+# CODE: (br_clean_2_v32_strips_v_dot_ver_3in1_and_stalker_genitive_u8) — Strips 'v.34' dotted version tails, '3 в 1 Pack' and 'и т.п.' suffixes, fixes 'stalker'а', and spaces digits after abbreviations
 
 import re, unicodedata
 
@@ -8,7 +8,7 @@ RE_PREFIX = re.compile(r'^(?:[»√*!?#TТ]\s*·\s*|\[\s*Опрос\s*\]\s*|1[С
 RE_ED = re.compile(r'\b(?:definitive|enhanced|remastered|remaster|redux|game\s+of\s+the\s+year|goty|complete|(?<!for\s)(?<!White\s)gold|deluxe|anniversary|classic|collection|collectors?(?:\'s)?|editon|edition|director\'?s\s*cut|next\s*gen|plus|ultimate\s+hd|(?:the\s+)?ultimate\s+box|game\s+of\s+the\s+yorha|bfg|atomic|upper\s+echelon|season\s+update|windows(?:\s+edition)?|windows[\s-]+native\s+версия|(?:золотое|серебряное|платиновое|коллекционное|полное|расширенное|подарочное|специальное)\s+издание)\b', re.I)
 RE_LEAD_TAGS = re.compile(r'^(?:\[[^\]]+\]\s*|\[[A-Za-z]+\[)+')
 RE_SEP = re.compile(r'\s*(?:\+|,(?!\d{3}\b))\s*')
-RE_TAIL_VER = re.compile(r'(?:\s+(?:v?\d+\.\d+(?:[\.\d\w-]*)?|build\s*\d+|update\s*\d+|gog|steam|версия|обновлено|version|ver|patch|v))+$', re.I)
+RE_TAIL_VER = re.compile(r'(?:\s+(?:v?\.?\d+\.\d+(?:[\.\d\w-]*)?|build\s*\d+|update\s*\d+|gog|steam|версия|обновлено|version|ver|patch|v))+$', re.I)
 RE_TAIL_LET = re.compile(r'(?<!\bof)\s+[RCLPG]$', re.I)
 RE_CJK = re.compile(r'[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+')
 _ROM_EQ = {'i': '1', 'ii': '2', 'iii': '3', 'iv': '4', 'v': '5', 'vi': '6', 'vii': '7', 'viii': '8', 'ix': '9', 'x': '10', 'xi': '11', 'xii': '12', 'xiii': '13', 'xiv': '14', 'xv': '15', 'xvi': '16'}
@@ -24,7 +24,7 @@ _ABBR_RULES = (
     (r'^The\s+Elder\s+Scrolls\s+(?:III|3)$', 'The Elder Scrolls III Morrowind'), (r'^The\s+Elder\s+Scrolls\s+(?:IV|4)$', 'The Elder Scrolls IV Oblivion'),
     (r'^The\s+Elder\s+Scrolls\s+(?:V|5)(?:\s+Skyrim(?:\s+(?:Special|Legendary|SSE|SLE))?)?$', 'The Elder Scrolls V Skyrim'),
     (r'^(?:CS(?:\s+1\.6)?|Counter[\s-]+S(?:tr|rt)ike\s*1\.6)$', 'Counter-Strike 1.6'),
-    (r'^(?:CS[\s:]*S|CSS|Counter[\s-]+Strike\s+Sour[sc]e)(?:\s+v?\d+.*)?$', 'Counter-Strike Source'),
+    (r'^(?:CS[\s:]*S|CSS|Counter[\s-]+Strike\s+Sour[sc]e)(?:\s+v?\.?\d+.*)?$', 'Counter-Strike Source'),
     (r'\bGTA\s*3\b', 'Grand Theft Auto III'), (r'\bGTA\s*4\b', 'Grand Theft Auto IV'),
     (r'\bGTA\s+SA\b', 'Grand Theft Auto San Andreas'), (r'\bGTA\s+VC\b', 'Grand Theft Auto Vice City'), (r'\bGTA\b', 'Grand Theft Auto'),
     (r'^(?:CoD\s*4|Call\s+of\s+Dury\s+4)(?:\s+Modern\s+Warfare)?$', 'Call of Duty 4 Modern Warfare'), (r'^CoD\b', 'Call of Duty'),
@@ -35,10 +35,10 @@ _ABBR_RULES = (
     (r'\b(?:S\.?T\.?A\.?L\.?K\.?E\.?R\.?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?|Сталкер[а]?|Stalker)\s*(?:ТЧ|SHOC|Тен[ьи]\s+Чернобыля|Shado[vw]\s+of\s+[CS]hernobyl)\b', 'S.T.A.L.K.E.R. Shadow of Chernobyl'),
     (r'\b(?:S\.?T\.?A\.?L\.?K\.?E\.?R\.?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?|Сталкер[а]?|Stalker)\s*(?:ЗП|COP|Зов\s+Припяти)\b', 'S.T.A.L.K.E.R. Call of Pripyat'),
     (r'\b(?:S\.?T\.?A\.?L\.?K\.?E\.?R\.?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?|Сталкер[а]?|Stalker)\s*(?:ЧН|CS|Чистое\s+Небо)\b', 'S.T.A.L.K.E.R. Clear Sky'),
-    (r'^(?:Stalker|Сталкер[а]?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?(?:\'?а)?)$', 'S.T.A.L.K.E.R.'),
+    (r'^(?:Stalker(?:\'?а)?|Сталкер[а]?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?(?:\'?а)?)$', 'S.T.A.L.K.E.R.'),
     (r'^Ведьмак(?:\s+([23]))?$', lambda m: f"The Witcher {m.group(1)}" if m.group(1) else 'The Witcher'),
     (r'\b(?:Command\s+and\s+Conquer|C&C|CNC)\b', 'Command & Conquer'), (r'\bMTW2\b|\bM2TW\b|\bMedieval\s+2\s+(?:TW|Total\s+War)\b', 'Medieval II Total War'),
-    (r'\bCiv(?:ilisation)?\s*([345IVX]+)\b', r'Civilization \1'), (r'\b(?:HOMM|Heroes|Геро[иев]+(?:\s+Меча\s+и\s+Магии)?)\s*([2-5IVX]+)\b', r'Heroes of Might and Magic \1'),
+    (r'\bCiv(?:ilisation)?\s*([345IVX]+)\b', r'Civilization \1'), (r'\b(?:HOMM|(?<!the\s)Heroes|Геро[иев]+(?:\s+Меча\s+и\s+Магии)?)\s*([2-5IVX]+)\b', r'Heroes of Might and Magic \1'),
     (r'^Warcraft\s+III\s+Reign\s+of\s+Chaos.*$', 'Warcraft III'), (r'\bWarCr(?:aw|a)ft\s*(?:3|III)\s*(?:TFT|Frozen\s+Throne)\b', 'Warcraft III The Frozen Throne'), (r'\bWarCr(?:aw|a)ft\s*3\b', 'Warcraft III'),
     (r'\bNWN\s*2\b', 'Neverwinter Nights 2'), (r'^NWN$', 'Neverwinter Nights'), (r'^FALLOUT\s*3$', 'Fallout 3'),
     (r'\bX3\s+Земной\s+конфликт\b', 'X3 Terran Conflict'), (r'\bMount\s*(?:&|and)\s*Blade\b', 'Mount & Blade'),
@@ -80,11 +80,11 @@ def clean_b(s):
     s = RE_ED.sub('', re.sub(r'[®™©]+', '', s))
     if RE_CJK.search(s) and re.search(r'[A-Za-z]{3,}', s): s = RE_CJK.sub(' ', s)
     if re.search(r'[A-Za-z]{5,}', s) and re.search(r'[А-Яа-яЁё]{4,}', s): s = re.sub(r'[А-Яа-яЁё]+', ' ', s)
-    s = re.sub(r'\s+патчи\s+и\s+прочее.*$', '', s, flags=re.I)
+    s = re.sub(r'(?:\s+патчи\s+и\s+прочее.*|\s+\d+\s+в\s+1(?:\s+Pack)?.*|\s+и\s+т\.?\s*п\.?)$', '', s, flags=re.I)
     s = re.sub(r'\s*[-–—:]+\s*', ' ', re.sub(r'[()\[\]~～"«»]+', ' ', re.sub(r'\(\d{1,2}\)', ' ', re.sub(r'\?{2,}', ' ', s)))).strip(' -–—:,+.*?/#•·\\')
     s = re.sub(r'(?:\s+ч\.?\s*\d+|\s+\'s)+$', '', s, flags=re.I).strip(' -–—:,+.*?/#•·\\')
     s = RE_TAIL_LET.sub('', RE_TAIL_VER.sub('', s).strip(' -–—:,+.*?/#•·\\')).strip(' -–—:,+.*?/#•·\\')
-    s = re.sub(r'^([A-Za-zА-Яа-яЁё]{3,})(\d+)\s+\1\s+\2\b', r'\1 \2', re.sub(r'^([A-Za-zА-Яа-яЁё]{3,})\s+\1\b', r'\1', re.sub(r'\bThe\s*$', '', s, flags=re.I).strip(), flags=re.I), flags=re.I)
+    s = re.sub(r'(\.[A-Za-z])(\d)', r'\1 \2', re.sub(r'\b(\d+)\s+(я|й|е|го|му)\b', r'\1-\2', s, flags=re.I))
     out = _dedup_tail_num(_norm_abbr(re.sub(r'\s{2,}', ' ', s).strip(' -–—:,+.*?/#•·\\')))
     return out + '.' if re.search(r'(?:\.[A-Za-zА-Яа-яЁё]){2,}$', out) else out
 
