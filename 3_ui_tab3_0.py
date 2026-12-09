@@ -1,6 +1,8 @@
-# BUILD: v1.2-tab3-part0-tags-only | DATE: 2026-12-09 15:32
+# BUILD: v1.3-add-chain-and-provides-markers | DATE: 2026-12-09 15:54
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_tab3_0_3_v12_stores_tags_and_filters_part0_u8) — Compact part 0 (<4.9 KB) for 3_ui_tab3.py containing tag state MRK, Steam filters, and tag bar rendering
+# CODE: (ui_tab3_0_3_v13_adds_chain_and_provides_headers_u8) — Adds CHAIN (1/6 -> 3_ui_tab3_1.py) and PROVIDES markers to 3_ui_tab3_0.py
+# CHAIN: 3_ui_tab3.py [1/6] | PREV: none | NEXT: 3_ui_tab3_1.py
+# REQUIRES: isGameCat, cleanStm, normStmK, REV_M, esc, render3 | PROVIDES: MRK, M3, TF3, OPEN3, key3, initTab3, renderTagBar3, badgesHtml3, togHide3, unhideGrp3, togItemTag3, setM3, togSumCol3, togStmOnly3
 
 JS_PART = r"""
 let MRK={tags:[],hidden:[],item_tags:{}},M3='show',TF3='',STM_ONLY3='',SUM_SZ3=false,SUM_SD3=false,SUM_DL3=false,POP3=null,DLG3=null,OPEN3=new Set();

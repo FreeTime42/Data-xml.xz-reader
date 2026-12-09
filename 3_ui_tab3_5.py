@@ -1,6 +1,8 @@
-# BUILD: v1.0-tab3-part5-window-and-render3 | DATE: 2026-12-09 15:34
+# BUILD: v1.1-add-chain-and-provides-markers | DATE: 2026-12-09 15:54
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_tab3_5_3_v10_stores_window_virtualization_and_render3_u8) — Compact part 5 (<2.5 KB) for 3_ui_tab3.py containing paintWin3, jumpWin3, checkScroll3, filterItems3, buildGroups3, and render3
+# CODE: (ui_tab3_5_3_v11_adds_chain_and_provides_headers_u8) — Adds CHAIN (6/6: 3_ui_tab3_4.py -> none) and PROVIDES markers to 3_ui_tab3_5.py
+# CHAIN: 3_ui_tab3.py [6/6] | PREV: 3_ui_tab3_4.py | NEXT: none
+# REQUIRES: ORD3, OPEN_UI3, GPS3, TM3, WS3, WE3, SCR_T3, SDIR3, RX_IVX3, normNumStr3, baseBr3, normKey3, paintColHdr3, ak3, makeTr3, MRK, M3, TF3, OPEN3, key3, SUM_SD3, SUM_DL3, SUM_SZ3, getStmStat3, STM_ONLY3, passStmFlt3, RAW, schedRevVis | PROVIDES: paintWin3, jumpWin3, checkScroll3, filterItems3, buildGroups3, render3
 
 JS_PART = r"""
 function paintWin3(s,e,keepPos){

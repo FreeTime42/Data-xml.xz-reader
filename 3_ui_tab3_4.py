@@ -1,6 +1,8 @@
-# BUILD: v1.2-tab3-part4-rows-and-addon-badge | DATE: 2026-12-09 15:33
+# BUILD: v1.3-add-chain-and-provides-markers | DATE: 2026-12-09 15:53
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_tab3_4_3_v12_stores_row_renderer_and_addon_badge_u8) — Compact part 4 (<2.7 KB) for 3_ui_tab3.py containing row rendering makeTr3 with АДДОН pill badge and window virtualization
+# CODE: (ui_tab3_4_3_v13_adds_chain_and_provides_headers_u8) — Adds CHAIN (5/6: 3_ui_tab3_3.py <-> 3_ui_tab3_5.py) and PROVIDES markers to 3_ui_tab3_4.py
+# CHAIN: 3_ui_tab3.py [5/6] | PREV: 3_ui_tab3_3.py | NEXT: 3_ui_tab3_5.py
+# REQUIRES: MRK, M3, OPEN3, key3, isGameCat, cleanStm, normStmK, REV_M, fmtRevInline, actPair3, stCell3, SUM_SZ3, fmtSz3, setGrpStyle3, mkSub3, esc, norm, render3 | PROVIDES: ORD3, OPEN_UI3, GPS3, TM3, WS3, WE3, SCR_T3, SDIR3, RX_IVX3, normNumStr3, baseBr3, normKey3, paintColHdr3, onSelSort3, togColSort3, ak3, makeTr3
 
 JS_PART = r"""
 let ORD3=new Map(),OPEN_UI3=new Map(),GPS3=[],TM3=new Map(),WS3=0,WE3=0,SCR_T3=null,SDIR3=-1;

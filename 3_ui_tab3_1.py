@@ -1,6 +1,8 @@
-# BUILD: v1.0-tab3-part1-dialogs | DATE: 2026-12-09 15:33
+# BUILD: v1.1-add-chain-and-provides-markers | DATE: 2026-12-09 15:55
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_tab3_1_3_v10_stores_tag_and_save_dialogs_part1_u8) — Compact part 1 (<5.0 KB) for 3_ui_tab3.py containing tag editor popups and save/load list dialogs
+# CODE: (ui_tab3_1_3_v11_adds_chain_and_provides_headers_u8) — Adds CHAIN (2/6: 3_ui_tab3_0.py <-> 3_ui_tab3_2.py) and PROVIDES markers to 3_ui_tab3_1.py
+# CHAIN: 3_ui_tab3.py [2/6] | PREV: 3_ui_tab3_0.py | NEXT: 3_ui_tab3_2.py
+# REQUIRES: MRK, TF3, MAX_TAGS3, fmtTag3, togItemTag3, saveMarks3, renderTagBar3, render3, esc | PROVIDES: mkBox3, openTagPop3, moveTag3, openTagDlg3, addTag3, openSaveDlg3, openLoadDlg3
 
 JS_PART = r"""
 const COLS3=['#2f855a','#2b6cb0','#805ad5','#c05621','#c53030','#2c7a7b','#b7791f','#4a5568'];

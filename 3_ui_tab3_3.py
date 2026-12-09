@@ -1,6 +1,8 @@
-# BUILD: v1.0-tab3-part3-status | DATE: 2026-12-09 15:36
+# BUILD: v1.1-add-chain-and-provides-markers | DATE: 2026-12-09 15:56
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_tab3_3_3_v10_stores_table_status_part3_u8) — Compact part 3 (<5.0 KB) for 3_ui_tab3.py containing status cells, sub-rows mkSub3, folder/Steam tag chips, and column alignment observer
+# CODE: (ui_tab3_3_3_v11_adds_chain_and_provides_headers_u8) — Adds CHAIN (4/6: 3_ui_tab3_2.py <-> 3_ui_tab3_4.py) and PROVIDES markers to 3_ui_tab3_3.py
+# CHAIN: 3_ui_tab3.py [4/6] | PREV: 3_ui_tab3_2.py | NEXT: 3_ui_tab3_4.py
+# REQUIRES: MRK, M3, key3, badgesHtml3, addonKind3, isMmo3, rowLinks3, cpBtn3, moveJunkEnd, REV_M, normStmK, esc | PROVIDES: stmCell3, stCell3, setGrpStyle3, mkSub3, _renderFldrTags3, _moveStmToStatusCol3
 
 JS_PART = r"""
 function stmCell3(){return '';}

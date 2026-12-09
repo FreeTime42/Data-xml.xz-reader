@@ -1,6 +1,8 @@
-# BUILD: v1.0-tab3-part2-actions | DATE: 2026-12-09 15:35
+# BUILD: v1.1-add-chain-and-provides-markers | DATE: 2026-12-09 15:52
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_tab3_2_3_v10_stores_table_actions_part2_u8) — Compact part 2 (<5.0 KB) for 3_ui_tab3.py containing copy/Steam buttons, Magnet links, addonKind3, isMmo3, and moveJunkEnd
+# CODE: (ui_tab3_2_3_v11_adds_chain_and_provides_headers_u8) — Adds CHAIN (3/6: 3_ui_tab3_1.py <-> 3_ui_tab3_3.py) and PROVIDES markers to 3_ui_tab3_2.py
+# CHAIN: 3_ui_tab3.py [3/6] | PREV: 3_ui_tab3_1.py | NEXT: 3_ui_tab3_3.py
+# REQUIRES: REV_M, REV_IN, normStmK, esc, mkInfoLinks, openStmPop | PROVIDES: cpBtn3, isGameCat, cleanStm, actPair3, rowLinks3, cpRow3, addonKind3, isMmo3, moveJunkEnd
 
 JS_PART = r"""
 function cpBtn3(txt,tip){
