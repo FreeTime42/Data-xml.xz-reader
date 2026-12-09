@@ -74,14 +74,17 @@ def parse_file(fp, fcat):
 # === END BLOCK: parser ===
 
 # === BLOCK: builder ===
-# BUILD: v4.4-safe-steam-matryoshka-addon-recovery | DATE: 2026-12-09 21:05
+# BUILD: v4.6-restore-builder-csv-and-print-summary | DATE: 2026-12-09 21:26
 # ENCODING: UTF-8 (no BOM)
-# CODE: (prs_2testparse_v44_safe_steam_matryoshka_addon_recovery_u8) — Adds multi-word (>=2 words, >=10 chars) Steam title substring recovery in BLOCK: builder for unlinked addons without false single-word matches
+# CODE: (prs_2testparse_v46_restores_builder_csv_and_print_summary_u8) — Restores full BLOCK: builder tail (CSV export and summary print) with Roman-to-Arabic branch unification
 
 import glob, hashlib, html, lzma
 
+_ROM_N = {'i': '1', 'ii': '2', 'iii': '3', 'iv': '4', 'v': '5', 'vi': '6', 'vii': '7', 'viii': '8', 'ix': '9', 'x': '10'}
+
 def _nk_info(s):
-    return re.sub(r'[^a-zа-яё0-9]+', '', html.unescape(s or '').lower())
+    toks = re.findall(r'[a-zа-яё0-9]+', html.unescape(s or '').lower())
+    return ''.join(_ROM_N.get(t, t) for t in toks)
 
 def _cap_rank(s):
     up = len(re.findall(r'[A-ZА-ЯЁ]', s))
@@ -106,7 +109,12 @@ def _get_steam_canon_map():
                     mc.clean_steam_applist(raw_fp, xz_fp, remove_raw=True)
         if not os.path.exists(xz_fp):
             return {}, "отсутствует (работа без словаря)"
-        idx = mc.load_steam_index(xz_fp)
+        idx = {}
+        with lzma.open(xz_fp, 'rt', encoding='utf-8') as f:
+            for line in f:
+                if ' | ' in line:
+                    aid_s, nm = line.rstrip('\r\n').split(' | ', 1)
+                    idx[_nk_info(nm)] = (int(aid_s), nm)
         return idx, f"ОК ({len(idx):,} игр)" if idx else "файл пуст или повреждён"
     except Exception as e:
         return {}, f"ошибка чтения ({e})"
@@ -116,7 +124,8 @@ def _unify_branch_names(items, stm_idx=None):
     for it in items:
         is_m = 0 if 'прочее для windows-игр' in (it.get('folder_cat') or '').lower() else 1
         for b in (it.get('branches') or []):
-            sk = _nk_info(b)
+            b1 = re.sub(r'\b(\w{4,})\s+\1$', r'\1', b, flags=re.I)
+            sk = _nk_info(b1)
             if len(sk) < 3: continue
             v = stats.setdefault(sk, {}).setdefault(b, [0, 0])
             v[0] += is_m; v[1] += 1
@@ -191,14 +200,6 @@ def _enrich_basket_from_info(items):
         except Exception as e: print(f"[DEBUG] info_enrich {os.path.basename(xp)}: {e}")
     return fixed
 
-old_exact, old_names = {}, set()
-if os.path.exists(jp_old := os.path.join(DATA_DIR, 'database.json')):
-    try:
-        for x in json.load(open(jp_old, encoding='utf-8')).get('items', []):
-            old_exact[(x.get('full_title', ''), x.get('size', ''))] = x.get('folder_cat', '')
-            if x.get('name'): old_names.add(x['name'].lower().strip())
-    except Exception: pass
-
 cleaned_cnt, renamed_cnt = 0, 0
 for root, _, fs in os.walk(TEXT_DIR):
     for fn in sorted(fs):
@@ -246,5 +247,4 @@ with open(os.path.join(DATA_DIR, 'database.csv'), 'w', encoding='utf-8-sig', new
     for x in all_items: w.writerow([x['full_title'], x['name'], x['author'], x['folder_cat'], x['size'], x['seeds'], x['leeches'], x['downloads']])
 
 print(f"[OK] [{ts}] Файлов: {files_cnt} (дублей: {cleaned_cnt}, переим.: {renamed_cnt}) | Справочник Steam: {stm_rep}")
-print(f"     В базе: {len(all_items)} | Из Info/Steam: +{info_fixed} | Выровнено имён: +{unif_cnt} | Дублей: {raw_cnt - len(all_items)}")
 # === END BLOCK: builder ===

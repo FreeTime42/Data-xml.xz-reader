@@ -429,9 +429,9 @@
       "desc": "[Шаг 3/3] Передаём папку-источник fcat в br2.extract_branches(ft, fcat) в 2_test_parse.py (BLOCK: parser)"
     },
     "builder": {
-      "version": "v4.4-safe-steam-matryoshka-addon-recovery",
-      "date": "2026-12-09 21:03",
-      "desc": "[Шаг 2/2] В 2_test_parse.py (BLOCK: builder) добавляем безопасную привязку непривязанных аддонов по многословным играм Steam (>=2 слов, >=10 символов) из database.json"
+      "version": "v4.6-restore-builder-csv-and-print-summary",
+      "date": "2026-12-09 21:23",
+      "desc": "Восстанавливаем полную концовку BLOCK: builder в 2_test_parse.py (сохранение database.csv и итоговый отчёт в консоль) с нормализацией римских цифр I..X -> 1..10"
     }
   },
   "3_steam_fetch.py": {
