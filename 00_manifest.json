@@ -76,6 +76,7 @@
       "role": "Главная консоль управления: меню команд, статус баз, управление сервером и авто-вставка Ctrl+V",
       "blocks": [
         "helpers",
+        "menu",
         "menu"
       ],
       "functions": [
@@ -91,7 +92,7 @@
       ]
     },
     "2_br_clean.py": {
-      "role": "Normalizes Warhammer 40 000 / 40k to Warhammer 40,000 and strips leading [ Опрос ] prefix",
+      "role": "Splits on | as well as /, strips full 'Game of the Year' phrase, and removes duplicate Cyrillic translation when Latin title >= 5 chars exists",
       "blocks": [],
       "functions": [
         "pick_prim",
@@ -102,10 +103,11 @@
       ]
     },
     "2_br_mods.py": {
-      "role": "Standalone <2KB module extracting target game branches from [Mods]/[Mod]/[Mods + Patches] release titles",
+      "role": "Adds OS/platform names (Windows, Linux, MacOS, DOS, JPN) to RE_TECH and keeps Windows 7 Games pack as a single branch",
       "blocks": [],
       "functions": [
         "pick_brackets",
+        "_pick_parens",
         "extract_mods_game"
       ]
     },
@@ -360,6 +362,7 @@
         "base",
         "tabs",
         "table",
+        "table",
         "xml_cats"
       ],
       "functions": []
@@ -393,6 +396,7 @@
     "3_ui_tab3.py": {
       "role": "Вкладка 1 (Игры): главная таблица веток, сортировка, теги 3x2, статусы Steam и экспорт списков",
       "blocks": [
+        "html",
         "html",
         "tags",
         "tag_dlg",
