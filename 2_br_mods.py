@@ -10,6 +10,10 @@ _bc = module_from_spec(_sp); _sp.loader.exec_module(_bc)
 clean_b = _bc.clean_b
 
 # === BLOCK: tags ===
+# BUILD: v2.3-block-localization-studios-in-brackets | DATE: 2026-12-09 16:22
+# ENCODING: UTF-8 (no BOM)
+# CODE: (br_mods_2_v23_blocks_localization_studios_in_brackets_u8) — Adds voiceover and fan-localization teams to RE_PUB_PAR in BLOCK: tags of 2_br_mods.py
+
 RE_TECH = re.compile(
     r'^(?:RUS|ENG|NEM|GER|MULTI|JPN|CHI|KOR|ZHS|ZHT|FRA|SPA|ITA|P|L|DL|P2P|Scene|ISO|RIP|'
     r'GOG|Steam|Origin|Uplay|Epic|EGS|Portable|Repack|Demo|Alpha|Beta|Звук|Текст|Нейросеть|'
@@ -18,7 +22,7 @@ RE_TECH = re.compile(
     r'Maps?|PS3|PS4|PS5|Switch|Xbox|Guide|Mods?(?:\s*\+\s*Patches|\s*/\s*Addon)?|Other|Save|'
     r'CODEX|PLAZA|RUNE|TENOKE|EMPRESS|FLT|DODI|FitGirl|Full|Space|Pack|Plugins?|Interface|'
     r'BAIN\s*ready|NMM\s*версии|RELEASE\s*\d*|lite|ENBseries.*|Full\s+CarsPack|Windows|Linux|'
-    r'MacOS|DOS|нет|2D|3D|любая|любой|версия|обновленное\s+издание)$',
+    r'MacOS|DOS|нет|2D|3D|любая|любой|версия|обновленное\s+издание|online|runlimited)$',
     re.I,
 )
 RE_LANG_COMBO = re.compile(
@@ -28,7 +32,11 @@ RE_LANG_COMBO = re.compile(
 )
 RE_PUB_PAR = re.compile(
     r'(?:\b(?:Акелла|1[СC]|Бука|Новый\s+Диск|Руссобит(?:-М)?|Фаргус|Триада|7\s*Волк|'
-    r'Snowball|GSC|Nival|Larian|Ubisoft|EA|Valve)\b|\b(?:ENG|RUS|NEM|GER|FRA|SPA|ITA|MULTI)\b\s*,|'
+    r'Snowball|GSC|Nival|Larian|Ubisoft|EA|Electronic\s+Arts|Valve|Bethesda|Activision|'
+    r'TTL\s*T\.?Community|COOL[\s-]GAMES|SynthVoice(?:Ru)?|GamesVoice|Mechanics\s+VoiceOver|'
+    r'R\.?G\.?\s*MVO|Strategic\s+Music|ElikaStudio|Eloquence\s+Studio|Replika|Voice\s+of\s+Folk|'
+    r'DreamVoice|ZoG(?:\s+Forum\s+Team)?|ENPY|Tolma4(?:\s+Team)?|Siberian\s+Studio|RUnlimited)\b|'
+    r'\b(?:ENG|RUS|NEM|GER|FRA|SPA|ITA|MULTI)\b\s*,|'
     r'^(?:для\s+(?:русской|английской|немецкой|любой)\s+версии|поддерживаемая\s+версия|'
     r'фанатский\s+порт|версия\s+игры|оригинал\s+от))',
     re.I,
@@ -42,9 +50,9 @@ RE_COUNT_TOK = re.compile(
 # === END BLOCK: tags ===
 
 # === BLOCK: extract ===
-# BUILD: v2.2-protect-thousands-comma-and-skip-tech-parens | DATE: 2026-12-09 16:17
+# BUILD: v2.4-dedup-bilingual-and-alias-brackets | DATE: 2026-12-09 16:22
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_mods_2_v22_protects_thousands_comma_and_skips_tech_parens_u8) — Preserves thousands comma when splitting bracket lists, filters port/launcher/publisher parentheses, and prioritizes target prepositions
+# CODE: (br_mods_2_v24_dedups_alias_brackets_and_strips_ver_dash_u8) — Deduplicates [Full/Alias] pairs in brackets, strips '- version + DLC' tails inside brackets, and filters redistributable component lists
 
 _PAR_SKIP_RX = re.compile(
     r'^(?:\d{4}|v?\d|b\d|beta|alpha|final|rus|eng|nem|space|ground|lite|'
@@ -52,7 +60,8 @@ _PAR_SKIP_RX = re.compile(
     r'звук|текст|патч|patch|набор\s+|сборник\s+|официальн|русификатор|перевод|исправлен|'
     r'открыти[ея]|unofficial|любой\s+патч|powerpack|launcher|randomizer|artbook|'
     r'piggyback|futurepress|doublejump|versus\s+books|poker|roinfo\.ru|'
-    r'криминальная\s+россия|тайные\s+тропы|архив\s+патчей)',
+    r'криминальная\s+россия|тайные\s+тропы|архив\s+патчей|'
+    r'directx|vcredist|xna|physx|openal|x86|nfo\s*,)',
     re.I,
 )
 
@@ -66,11 +75,14 @@ def pick_brackets(txt):
                 or re.search(r'\b(?:mod|мод|modification|patch|патч|текст|звук|озвучка|release|bain|nmm|enb|port|online)\b', inner, re.I)):
             continue
         head_part = re.split(r'\s*(?:,(?!\d{3}\b)|/)\s*(?=\d|v?\d|b\d|build|upd|патч|верси)', inner, maxsplit=1, flags=re.I)[0]
+        head_part = re.split(r'\s+[-–—]\s+(?=v?\d+\.\d+|\d+\s*dlc\b)', head_part, maxsplit=1, flags=re.I)[0]
         segs = [s.strip() for s in re.split(r'\s*(?:,(?!\d{3}\b)|/)\s*', head_part) if s.strip()]
-        if len(segs) == 2 and any(re.search(r'[А-Яа-яЁё]', x) for x in segs):
-            lat = next((x for x in segs if not re.search(r'[А-Яа-яЁё]', x) and re.search(r'[A-Za-z]{2,}', x)), '')
-            if lat:
-                segs = [lat]
+        if len(segs) == 2:
+            if any(re.search(r'[А-Яа-яЁё]', x) for x in segs):
+                lat = next((x for x in segs if not re.search(r'[А-Яа-яЁё]', x) and re.search(r'[A-Za-z]{2,}', x)), '')
+                segs = [lat] if lat else segs[:1]
+            elif '/' in head_part:
+                segs = segs[:1]
         for raw_s in segs:
             if RE_COUNT_TOK.match(raw_s) or RE_PUB_PAR.search(raw_s) or _PAR_SKIP_RX.match(raw_s):
                 continue
