@@ -1,6 +1,6 @@
-# BUILD: v1.8-shift-save-buttons-left-of-divider | DATE: 2026-12-09 09:28
+# BUILD: v2.0-pixel-align-vertical-dividers | DATE: 2026-12-09 09:32
 # ENCODING: UTF-8 (no BOM)
-# CODE: (stats_pill_3_v18_moves_save_load_tag_left_and_pins_counter_right_u8) — Shifts Save/Load/+Tag container left next to user tags and keeps #stm_tri_cnt right-aligned below the update buttons
+# CODE: (stats_pill_3_v20_pixel_aligns_vertical_divider_with_upd_box_u8) — Matches #stm_tri_cnt width to #stm_upd_box width so top and bottom vertical divider lines align seamlessly
 
 JS = r"""
 (function(){
@@ -93,17 +93,22 @@ JS = r"""
     const addBtn=document.getElementById('b_add_t3');
     const host=addBtn&&addBtn.parentElement,bar=host&&host.parentElement;
     if(!host||!bar)return;
-    if(host.style.marginLeft!=='14px')host.style.marginLeft='14px';
+    host.style.cssText='margin-left:auto;display:flex;gap:6px;align-items:center;padding-right:10px;border-right:1px solid #2d3748';
     const st=calcTri();if(!st)return;
     let box=document.getElementById('stm_tri_cnt');
     if(!box){
       box=document.createElement('div');box.id='stm_tri_cnt';
-      box.style.cssText='margin-left:auto;display:inline-flex;align-items:center;gap:5px;padding:3px 9px;font-size:11.5px;background:#141920;border:1px solid #2d3748;border-radius:6px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;user-select:none';
+      box.style.cssText='margin-left:4px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:3px 10px;font-size:11.5px;background:#141920;border:1px solid #2d3748;border-radius:6px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;user-select:none;box-sizing:border-box';
       box.innerHTML='<span id="tri_b" style="color:#63b3ed">0</span><span style="color:#4a5568">/</span><span id="tri_r" style="color:#feb2b2">0</span><span style="color:#4a5568">/</span><span id="tri_u" style="color:#8f98a0">0</span>';
       box.onclick=e=>e.stopPropagation();
       box.onmouseleave=()=>{if(typeof hideStmTip==='function')hideStmTip();};
     }
     if(box.parentElement!==bar)bar.appendChild(box);
+    const ub=document.getElementById('stm_upd_box');
+    if(ub){
+      const uw=ub.getBoundingClientRect().width;
+      if(uw>100)box.style.width=Math.round(uw)+'px';
+    }
     const sig=st.blu+'|'+st.red+'|'+st.unk;
     if(_LAST_SIG!==sig){
       _LAST_SIG=sig;
