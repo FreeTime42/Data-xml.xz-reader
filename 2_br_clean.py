@@ -1,11 +1,11 @@
-# BUILD: v1.3-clean-hawx-dot-and-dashes | DATE: 2026-12-09 11:20
+# BUILD: v1.4-clean-collectors-s-ru-editions-and-gta | DATE: 2026-12-09 11:20
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_clean_2_v13_fixes_hawx_trailing_dot_and_en_dashes_u8) — Strips trailing dot after H.A.W.X. so HAWX. 2 becomes HAWX 2 and normalizes dashes inside clean_b
+# CODE: (br_clean_2_v14_strips_collectors_s_part_nums_and_ru_editions_u8) — Strips trailing 's from Collector's, quest part numbers (ч. 21), Russian edition labels, and expands GTA anywhere in title
 
 import re
 
 RE_PREFIX = re.compile(r'^(?:[»√*!?#TТ]\s*·\s*|[^A-Za-zА-Яа-яЁё0-9\[(]+)+')
-RE_ED = re.compile(r'\b(?:definitive|enhanced|remastered|redux|goty|complete|gold|deluxe|anniversary|classic|collection|collectors?|editon|edition|director\'?s\s*cut|next\s*gen|plus|ultimate\s+hd|(?:the\s+)?ultimate\s+box|game\s+of\s+the\s+yorha|bfg|atomic|upper\s+echelon)\b', re.I)
+RE_ED = re.compile(r'\b(?:definitive|enhanced|remastered|redux|goty|complete|gold|deluxe|anniversary|classic|collection|collectors?(?:\'s)?|editon|edition|director\'?s\s*cut|next\s*gen|plus|ultimate\s+hd|(?:the\s+)?ultimate\s+box|game\s+of\s+the\s+yorha|bfg|atomic|upper\s+echelon|(?:золотое|серебряное|платиновое|коллекционное|полное|расширенное|подарочное|специальное)\s+издание)\b', re.I)
 RE_LEAD_TAGS = re.compile(r'^(?:\[[^\]]+\]\s*)+')
 RE_SEP = re.compile(r'\s*(?:\+|,(?!\d{3}\b))\s*')
 RE_TAIL_VER = re.compile(r'(?:\s+(?:v?\d+\.\d+(?:[\.\d\w-]*)?|build\s*\d+|gog|steam))+$', re.I)
@@ -24,7 +24,7 @@ def _norm_abbr(s):
     s = re.sub(r'\bH\.A\.W\.X\.?', 'HAWX', s, flags=re.I)
     s = re.sub(r'\bEnd\s+War\b', 'EndWar', s, flags=re.I)
     s = re.sub(r'^(Splinter Cell|Ghost Recon|Rainbow Six|EndWar|HAWX)\b', r"Tom Clancy's \1", s, flags=re.I)
-    for pat, rep in ((r'^GTA\b', 'Grand Theft Auto'), (r'^CoD\b', 'Call of Duty'), (r'^NFS\b', 'Need for Speed'), (r'^TES\b', 'The Elder Scrolls'), (r'^(Grand Theft Auto)\s+3\b', r'\1 III'), (r'^(Grand Theft Auto)\s+4\b', r'\1 IV'), (r'^(Grand Theft Auto)\s+5\b', r'\1 V'), (r'^(Final Fantasy)\s+8\b', r'\1 VIII'), (r'^(Final Fantasy)\s+9\b', r'\1 IX'), (r'^Trepang\s+2\b', 'Trepang2')):
+    for pat, rep in ((r'\bGTA\b', 'Grand Theft Auto'), (r'^CoD\b', 'Call of Duty'), (r'^NFS\b', 'Need for Speed'), (r'^TES\b', 'The Elder Scrolls'), (r'\b(Grand Theft Auto)\s+3\b', r'\1 III'), (r'\b(Grand Theft Auto)\s+4\b', r'\1 IV'), (r'\b(Grand Theft Auto)\s+5\b', r'\1 V'), (r'\b(Final Fantasy)\s+8\b', r'\1 VIII'), (r'\b(Final Fantasy)\s+9\b', r'\1 IX'), (r'^Trepang\s+2\b', 'Trepang2')):
         s = re.sub(pat, rep, s, flags=re.I)
     return s
 
@@ -41,6 +41,7 @@ def clean_b(s):
     s = RE_ED.sub('', re.sub(r'[®™©]+', '', s))
     if RE_CJK.search(s) and re.search(r'[A-Za-z]{3,}', s): s = RE_CJK.sub(' ', s)
     s = re.sub(r'\s*[-–—:]+\s*', ' ', re.sub(r'[()\[\]~～"«»]+', ' ', re.sub(r'\(\d{1,2}\)', ' ', re.sub(r'\?{2,}', ' ', s)))).strip(' -–—:,+.*?/#•·')
+    s = re.sub(r'(?:\s+ч\.?\s*\d+|\s+\'s)+$', '', s, flags=re.I).strip(' -–—:,+.*?/#•·')
     s = RE_TAIL_LET.sub('', RE_TAIL_VER.sub('', s).strip(' -–—:,+.*?/#•·')).strip(' -–—:,+.*?/#•·')
     s = re.sub(r'^([A-Za-zА-Яа-яЁё]{3,})(\d+)\s+\1\s+\2\b', r'\1 \2', re.sub(r'^([A-Za-zА-Яа-яЁё]{3,})\s+\1\b', r'\1', re.sub(r'\bThe\s*$', '', s, flags=re.I).strip(), flags=re.I), flags=re.I)
     return _dedup_tail_num(_norm_abbr(re.sub(r'\s{2,}', ' ', s).strip(' -–—:,+.*?/#•·')))

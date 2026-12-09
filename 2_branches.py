@@ -1,6 +1,6 @@
-# BUILD: v3.7-block-version-and-scene-anthology-tags | DATE: 2026-12-09 11:22
+# BUILD: v3.8-clean-anthology-lists-and-tail-mods | DATE: 2026-12-09 11:20
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_2_v37_blocks_version_brackets_and_scene_anthologies_u8) — Rejects version brackets (v1.02) and translation tags in _pick_bracket_games and strips Scene/ISO tags in anthology titles
+# CODE: (br_2_v38_cleans_anthology_lists_and_trailing_mods_u8) — Cleans Scene/ISO tags and comma lists in anthologies, filters official patch brackets, and links '<Game> ... Mods' to <Game>
 
 import os, re
 from importlib.util import spec_from_file_location, module_from_spec
@@ -13,7 +13,7 @@ RE_VR_ONLY = re.compile(r'(?:\bvr\s*only\b|\bonly\s*vr\b|только\s*vr)', re
 RE_STUDIO_HEAD = re.compile(r'^(?:SynthvoiceRu|GamesVoice|Mechanics\s+VoiceOver|R\.?G\.?\s*MVO|Cool-Games|Strategic\s+Music|ElikaStudio)\b\s*[-—:–]?\s*', re.I)
 RE_ADDON_HEAD = re.compile(r'^(?:Все\s+)?(?:Русификатор(?:\s+(?:текста|звука|озвучки|текста\s+и\s+звука))?|Озвучка(?:\s+от)?|Модификаци[яи]|Мод(?:ы|пак)?|Сборник(?:и)?\s+(?:модов|карт|чартов|песен|треков|кампаний|дополнений)|Сборка\s+(?:модов|дополнений)|(?:\d+\s+(?:лучших\s+)?)?Дополнительн(?:ые|ая|ый|ых)\s+(?:карты|моды|сценарии|миссии|кампаний|компаний)|Набор(?:\s+[а-яё]+){0,3}|Карты|Скины|4К\s+HD\s+скины|High\s+Quality\s+Graphics|HD\s+Textures?|Сценарии|Столы|Руководство|Guide|Прохождение|Редактор(?:\s+сохранений)?|Утилита|Патч(?:\s*\+\s*Crack)?|Дополнение|Пак)\b', re.I)
 RE_ADDON_TAIL = re.compile(r'(?:\s+[-–—]\s+(?:Пакет|Русификатор|Озвучка|Перевод|Текст|Звук|Мод|Сборка|Версия|Адаптация|v?\d|от\s)|\s+(?:с\s+[\d.]+\s+по\s+[\d.]+|v?\d+\.\d+[\.\d\w-]*|Текст|Звук|Озвучка|Benchmark|Правильный\s+Русификатор)\b|\.\s*(?:Fan\s+Map\s+Pack|Map\s+Pack|Набор\s+.*)).*$', re.I)
-RE_TECH_TAG = re.compile(r'^(?:RUS|ENG|MULTI|JPN|CHI|KOR|ZHS|ZHT|FRA|GER|SPA|ITA|P|L|DL|P2P|Scene|ISO|RIP|GOG|Steam|Origin|Uplay|Epic|EGS|Portable|Repack|Demo|Alpha|Beta|Звук|Текст|Нейросеть|Озвучка|VR|All\s+In\s+One|Online\s+Ready|Лицензия|Пиратка|Таблетка|Кряк|Crack|NoDVD|NoCD|Update|Patch|Fixed\s+Patch|Официальные\s+патчи|DLC|Maps?|PS3|PS4|PS5|Switch|Xbox|Guide|Mods?|Other|Save|CODEX|PLAZA|RUNE|TENOKE|EMPRESS|FLT|DODI|FitGirl)$', re.I)
+RE_TECH_TAG = re.compile(r'^(?:RUS|ENG|MULTI|JPN|CHI|KOR|ZHS|ZHT|FRA|GER|SPA|ITA|P|L|DL|P2P|Scene|ISO|RIP|GOG|Steam|Origin|Uplay|Epic|EGS|Portable|Repack|Demo|Alpha|Beta|Звук|Текст|Нейросеть|Озвучка|VR|All\s+In\s+One|Online\s+Ready|Лицензия|Пиратка|Таблетка|Кряк|Crack|NoDVD|NoCD|Update|Patch|Fixed\s+Patch|Официальн(?:ые|ый)\s+патч[и]?|DLC|Maps?|PS3|PS4|PS5|Switch|Xbox|Guide|Mods?|Other|Save|CODEX|PLAZA|RUNE|TENOKE|EMPRESS|FLT|DODI|FitGirl)$', re.I)
 
 def _pick_bracket_games(txt):
     out = []
@@ -27,6 +27,9 @@ def _pick_bracket_games(txt):
 
 def _extract_addon_game(clean):
     no_lead = RE_LEAD_TAGS.sub('', clean).strip()
+    if m_tmod := re.match(r'^(.+?)\s+(?:Adult\s+)?(?:Mods|Моды)\s*$', re.split(r'\s*(?:\[|\()', no_lead, maxsplit=1)[0].strip(), re.I):
+        cb = clean_b(m_tmod.group(1))
+        if len(cb) >= 3 and not RE_ADDON_HEAD.match(cb): return [cb]
     if re.match(r'^\[(?:Patch|Патч|Mod|Мод|DLC|Update|Maps?)\]', clean, re.I) and not RE_ADDON_HEAD.match(no_lead):
         base_m = pick_prim(re.split(r'\s*(?:\[|\()', no_lead, maxsplit=1)[0].strip())
         if ' - ' in base_m and re.search(r'(?:Pack|DLC|Map|Versus)', base_m, re.I): base_m = base_m.split(' - ', 1)[0]
@@ -74,7 +77,7 @@ def extract_branches(raw):
         no_a = re.sub(r'\[(?:Антология|Anthology|Scene|ISO|RIP|P2P|L|P|RUS|ENG|GOG|Steam)\]', ' ', clean, flags=re.I).strip()
         prim = pick_prim(re.split(r'\s*(?:\(|\[P\]|\[L\]|\[RUS|\[ENG|\(\d{4})', RE_LEAD_TAGS.sub('', no_a).strip(), maxsplit=1)[0].strip())
         base = clean_b(prim) or prim
-        sub = re.sub(r'\s+I\s*,\s*II\b.*$', '', re.sub(r'^антология\s*[:\-–—]?\s*', '', base, flags=re.I).strip() if base.lower().startswith('антология') else prim, flags=re.I).strip()
+        sub = re.split(r'\s*(?:,|\+|I\s*,\s*II\b)', re.sub(r'^антология\s*[:\-–—]?\s*', '', base, flags=re.I).strip() if base.lower().startswith('антология') else prim, maxsplit=1, flags=re.I)[0].strip()
         fran = get_franchise(sub) if sub else ''
         return [f"Антология: {fran}" if len(fran) >= 3 else (base if base.lower().startswith('антология') else f"Антология: {base}")], False
     if addon_gs := _extract_addon_game(clean): return addon_gs, len(addon_gs) > 1
