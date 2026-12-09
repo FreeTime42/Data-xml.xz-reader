@@ -74,7 +74,57 @@ def parse_file(fp, fcat):
 # === END BLOCK: parser ===
 
 # === BLOCK: builder ===
-import hashlib
+# BUILD: v3.7-recover-basket-addons-from-info-xml-archives | DATE: 2026-12-09 19:30
+# ENCODING: UTF-8 (no BOM)
+# CODE: (prs_2testparse_v37_recovers_basket_addons_from_info_archives_u8) — Enriches unattributed basket addons in BLOCK: builder by matching 'Название игры:' metadata from local Info *.xml.xz archives against main database games
+
+import glob, hashlib, html, lzma
+
+def _nk_info(s):
+    return re.sub(r'[^a-zа-яё0-9]+', '', html.unescape(s or '').lower())
+
+def _enrich_basket_from_info(items):
+    main_g, bsk = {}, {}
+    for it in items:
+        fc = (it.get('folder_cat') or '').lower()
+        if 'прочее для windows-игр' not in fc:
+            for b in (it.get('branches') or []):
+                k = _nk_info(b)
+                if len(k) >= 3: main_g.setdefault(k, b)
+        elif 'Прочее (моды и патчи)' in (it.get('branches') or []):
+            k = _nk_info(it.get('full_title', ''))
+            if len(k) >= 6: bsk.setdefault(k, []).append(it)
+    if not bsk or not main_g: return 0
+    loc_d = os.path.join(BASE, 'local_data')
+    xzs = [p for p in glob.glob(os.path.join(glob.escape(loc_d), '**', '*.xml.xz'), recursive=True) if any(w in os.path.basename(p).lower() for w in ('prochee', 'mody', 'igry')) and '20261128' not in os.path.basename(p)]
+    rx_t = re.compile(r'<title>(.*?)</title>', re.S | re.I)
+    rx_c = re.compile(r'<content>(.*?)</content>', re.S | re.I)
+    rx_g = re.compile(r'(?:\[b\])?\s*(?:Название\s+игры|Требуемая\s+игра|Установленная\s+игра|Оригинальная\s+игра)\s*(?:\[/b\])?\s*[:\-–—]\s*([^\r\n\[]+)', re.I)
+    fixed = 0
+    for xp in xzs:
+        try:
+            with lzma.open(xp, 'rt', encoding='utf-8', errors='replace') as f:
+                buf = ''
+                for ch in iter(lambda: f.read(1048576), ''):
+                    buf += ch; pts = buf.split('</torrent>'); buf = pts.pop()
+                    for pt in pts:
+                        mt = rx_t.search(pt)
+                        if not mt: continue
+                        k = _nk_info(mt.group(1))
+                        if k not in bsk: continue
+                        mc = rx_c.search(pt)
+                        if not mc: continue
+                        mg = rx_g.search(html.unescape(mc.group(1)))
+                        if not mg: continue
+                        raw_g = re.sub(r'\s+(?:v?\d+\.\d+.*|\(.*|\[.*)$', '', mg.group(1)).strip(' .:-–—"\'«»')
+                        cands = [raw_g] + br2.extract_branches(raw_g, 'Моды, дополнения, утилиты, патчи')[0]
+                        hit = next((main_g[_nk_info(c)] for c in cands if _nk_info(c) in main_g), '')
+                        if hit:
+                            for it in bsk.pop(k):
+                                it['branches'] = [hit]; it['name'] = hit; fixed += 1
+        except Exception as e:
+            print(f"[DEBUG] info_enrich {os.path.basename(xp)}: {e}")
+    return fixed
 
 old_exact, old_names = {}, set()
 jp_old = os.path.join(DATA_DIR, 'database.json')
@@ -121,6 +171,7 @@ all_items = [v[1] for v in best_map.values()]
 if not all_items and files_cnt > 0:
     print("[ОШИБКА] Распознано 0 раздач — перезапись базы заблокирована!"); sys.exit(1)
 
+info_fixed = _enrich_basket_from_info(all_items)
 added_new, updated_ver, moved_cat = 0, 0, 0
 for it in all_items:
     k = (it['full_title'], it['size'])
@@ -140,5 +191,5 @@ with open(os.path.join(DATA_DIR, 'database.csv'), 'w', encoding='utf-8-sig', new
 
 dups = raw_cnt - len(all_items)
 print(f"[OK] [{ts}] Файлов: {files_cnt} (дублей файлов: {cleaned_cnt}, переименовано: {renamed_cnt})")
-print(f"     В базе: {len(all_items)} | Новых: +{added_new} | Версий: +{updated_ver} | Перенесено разделов: +{moved_cat} | Дублей убрано: {dups}")
+print(f"     В базе: {len(all_items)} | Новых: +{added_new} | Версий: +{updated_ver} | Перенесено: +{moved_cat} | Из Info привязано: +{info_fixed} | Дублей: {dups}")
 # === END BLOCK: builder ===

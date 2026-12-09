@@ -422,6 +422,11 @@
       "version": "v3.6-pass-folder-cat-to-extract-branches",
       "date": "2026-12-09 16:04",
       "desc": "[Шаг 3/3] Передаём папку-источник fcat в br2.extract_branches(ft, fcat) в 2_test_parse.py (BLOCK: parser)"
+    },
+    "builder": {
+      "version": "v3.7-recover-basket-addons-from-info-xml-archives",
+      "date": "2026-12-09 19:27",
+      "desc": "В 2_test_parse.py (BLOCK: builder) добавляем автоматическую привязку неатрибутированных аддонов по полю 'Название игры:' из архивов Info (*.xml.xz) перед сохранением database.json"
     }
   }
 }
