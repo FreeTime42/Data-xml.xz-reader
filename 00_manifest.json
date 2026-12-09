@@ -62,9 +62,21 @@
         "wait_any_exit"
       ]
     },
+    "0_upd_stage.py": {
+      "role": "Implements two-pass in-memory validation, sequential per-file staging, backup/rollback commit, and post-commit 42_analyzer execution",
+      "blocks": [],
+      "functions": [
+        "write_atomic",
+        "run_pass1",
+        "run_pass2"
+      ]
+    },
     "0_update.py": {
       "role": "Модульный обновлятор кода из буфера обмена (Ctrl+V) с валидаторами и авто-запуском 42_analyzer.py",
-      "blocks": [],
+      "blocks": [
+        "helpers",
+        "pipeline"
+      ],
       "functions": [
         "step_msg",
         "load_mod",
@@ -87,6 +99,7 @@
         "db_status_line",
         "stop_server",
         "run_py",
+        "_get_io",
         "pause",
         "read_cmd"
       ]

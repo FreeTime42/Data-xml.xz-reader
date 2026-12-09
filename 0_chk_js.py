@@ -1,6 +1,7 @@
-# BUILD: v1.2-js-func-length-and-nesting-check | DATE: 2026-12-06 17:20
+# BUILD: v1.3-support-fstring-js-prefixes | DATE: 2026-12-09 14:28
 # ENCODING: UTF-8 (no BOM)
-# CODE: (chk_js_0_v12_enforces_max_js_function_length_and_nesting_u8) — Blocks JS functions >150 lines, warns on >75 lines or >5 curly nesting levels, and checks bracket/quote balance
+# CODE: (chk_js_0_v13_matches_fstring_and_raw_js_blocks_u8) — Updates check_code regex in 0_chk_js.py to match JS = (?:[rRfF]{0,2})?""" so f-string JS blocks are validated too
+
 import re
 
 MOD_NAME = "0_chk_js.py"
@@ -66,7 +67,7 @@ def _scan_js(js, start_line):
 def check_code(fn, code):
     if not fn.endswith('.py'):
         return ""
-    for m in re.finditer(r'(?:^|\n)\s*JS\s*=\s*r?"""([\s\S]*?)"""', code):
+    for m in re.finditer(r'(?:^|\n)\s*JS\s*=\s*(?:[rRfF]{0,2})?"""([\s\S]*?)"""', code):
         start_ln = code[:m.start(1)].count('\n') + 1
         if err := _scan_js(m.group(1), start_ln):
             return err

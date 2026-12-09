@@ -131,14 +131,14 @@ def run_py(fn, new_win=False):
 # === END BLOCK: helpers ===
 
 # === BLOCK: menu ===
-# BUILD: v5.3-stop-server-before-db-build | DATE: 2026-12-09 12:38
+# BUILD: v5.4-clipboard-target-check-in-read-cmd | DATE: 2026-12-09 14:27
 # ENCODING: UTF-8 (no BOM)
-# CODE: (console_1_v53_stops_server_before_db_rebuild_u8) — Calls stop_server() before running 2_test_parse.py in menu option [4] and restarts 3_viewer.py after build completes
+# CODE: (console_1_v54_verifies_target_tag_on_paste_in_read_cmd_u8) — Lazy-loads 0_upd_io.py in read_cmd() to verify # TARGET: in clipboard before triggering 0_update.py --auto and cleans duplicate BLOCK: menu header
 
 # === BLOCK: menu ===
-# BUILD: v5.3-stop-server-before-db-build | DATE: 2026-12-09 12:38
+# BUILD: v5.4-clipboard-target-check-in-read-cmd | DATE: 2026-12-09 14:27
 # ENCODING: UTF-8 (no BOM)
-# CODE: (console_1_v53_stops_server_before_db_rebuild_u8) — Calls stop_server() before running 2_test_parse.py in menu option [4] and restarts 3_viewer.py after build completes
+# CODE: (console_1_v54_verifies_target_tag_on_paste_in_read_cmd_u8) — Lazy-loads 0_upd_io.py in read_cmd() to verify # TARGET: in clipboard before triggering 0_update.py --auto and cleans duplicate BLOCK: menu header
 import msvcrt, time
 from importlib.util import spec_from_file_location, module_from_spec
 
@@ -161,11 +161,19 @@ _MENU_ITEMS = [
 
 MENU_TPL = "\n".join([
     "=" * 78,
-    "                        АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ (v5.3)",
+    "                        АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ (v5.4)",
     "=" * 78,
     *[l if l == "{line2}" else f"{l:<54}({r})" for l, r in _MENU_ITEMS],
     "=" * 78,
 ])
+
+_IO_MOD = None
+def _get_io():
+    global _IO_MOD
+    if _IO_MOD is None:
+        sp = spec_from_file_location("upd_io0", os.path.join(BASE, "0_upd_io.py"))
+        m = module_from_spec(sp); sp.loader.exec_module(m); _IO_MOD = m
+    return _IO_MOD
 
 def run_py(fn, new_win=False):
     fp = os.path.join(BASE, fn)
@@ -186,12 +194,17 @@ def read_cmd(max_len=5):
     buf = []
     while True:
         ch = msvcrt.getwch()
-        if ch in ('\r', '\n', '\x16') or len(buf) >= max_len:
-            if ch == '\x16' or len(buf) >= max_len or msvcrt.kbhit():
-                time.sleep(0.05)
-                while msvcrt.kbhit(): msvcrt.getch()
-                print("\n\033[92m[⚡] Обнаружена вставка — запускаю [1] Обновление...\033[0m")
+        if ch == '\x16' or msvcrt.kbhit():
+            time.sleep(0.05)
+            while msvcrt.kbhit(): msvcrt.getch()
+            clip = _get_io().get_clip()
+            if re.search(r'(?m)^#\s*TARGET:', clip):
+                print("\n\033[92m[⚡] Обнаружен патч в буфере — запускаю [1] Обновление...\033[0m")
                 return '1_auto'
+            print("\n\033[93m[INFO] В буфере нет патча (# TARGET:) — вставка отклонена.\033[0m")
+            return ''
+        if ch in ('\r', '\n') or len(buf) >= max_len:
+            if ch not in ('\r', '\n'): buf.append(ch); print(ch, end='', flush=True)
             print(); return ''.join(buf).strip()
         if ch == '\x03': return '0'
         if ch == '\b':
@@ -248,5 +261,6 @@ while True:
     elif cmd == '96': run_py('96_sys_info.py', new_win=True)
     elif cmd == '97': run_py('97_health_check.py')
     elif cmd == '0': stop_server(); break
+# === END BLOCK: menu ===
 # === END BLOCK: menu ===
 # === END BLOCK: menu ===
