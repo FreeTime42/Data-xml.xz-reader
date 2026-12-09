@@ -50,9 +50,9 @@ RE_COUNT_TOK = re.compile(
 # === END BLOCK: tags ===
 
 # === BLOCK: extract ===
-# BUILD: v2.5-skip-author-work-part-episode-brackets | DATE: 2026-12-09 16:25
+# BUILD: v2.6-skip-more-count-and-in-parens | DATE: 2026-12-09 16:28
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_mods_2_v25_skips_author_work_part_episode_brackets_u8) — Rejects (авторская работа), (часть N), (без оригинала игры), and [MD REVOICE] in brackets/parens and strips '- Episode 1-5' tails
+# CODE: (br_mods_2_v26_skips_more_count_and_in_parens_u8) — Rejects '(более N ...)', '(бонус)', and '(в ...)' descriptive parentheses in _PAR_SKIP_RX
 
 _PAR_SKIP_RX = re.compile(
     r'^(?:\d{4}|v?\d|b\d|beta|alpha|альфа|бета|final|rus|eng|nem|space|ground|lite|'
@@ -62,7 +62,8 @@ _PAR_SKIP_RX = re.compile(
     r'piggyback|futurepress|doublejump|versus\s+books|poker|roinfo\.ru|'
     r'криминальная\s+россия|тайные\s+тропы|архив\s+патчей|'
     r'directx|vcredist|xna|physx|openal|x86|nfo\s*,|'
-    r'авторск(?:ая|ие)\s+работ|част[ьи]\s+\d|без\s+оригинала|md\s*revoice)',
+    r'авторск(?:ая|ие)\s+работ|част[ьи]\s+\d|без\s+оригинала|md\s*revoice|'
+    r'более\s+\d|бонус\b|в\s+(?:переводе|т\.?\s*ч|интернете|игре)\b)',
     re.I,
 )
 
