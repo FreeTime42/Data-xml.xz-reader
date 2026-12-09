@@ -220,9 +220,9 @@
       "desc": "[Шаг 2б/3] Обновляем блок main в 2_branches.py (extract_branches принимает fcat и определяет cat_addon по папке Прочее для Windows-игр)"
     },
     "addon": {
-      "version": "v5.8-remove-false-in-preposition-and-block-igre",
-      "date": "2026-12-09 16:35",
-      "desc": "[Шаг 2/2] В 2_branches.py (BLOCK: addon) убираем ложный предлог 'в' (устраняя ветку 'игре') и блокируем слово 'игре' в RE_JUNK_BR"
+      "version": "v5.9-parens-before-preposition-and-proper-noun-guard",
+      "date": "2026-12-09 16:38",
+      "desc": "[Шаг 3/3] В 2_branches.py (BLOCK: addon) ставим круглые скобки с игрой выше предлога назначения и разрешаем извлечение по предлогу только для имён собственных (с заглавной буквы или латиницей, <= 5 слов)"
     }
   },
   "3_steam_dict.py": {
@@ -332,9 +332,9 @@
   },
   "2_br_clean.py": {
     "full": {
-      "version": "v2.4-unify-case-stalker-tes-and-cnc-variants",
-      "date": "2026-12-09 16:35",
-      "desc": "[Шаг 1/2] В 2_br_clean.py унифицируем регистр предлогов (Of/For/sims), S.T.A.L.K.E.R. с русскими подзаголовками, The Elder Scrolls III-V, Command & Conquer, Aliens versus Predator и Railworks"
+      "version": "v2.5-unify-strategy-rpg-shooter-abbreviations",
+      "date": "2026-12-09 16:40",
+      "desc": "[Шаг 1/2] В 2_br_clean.py унифицируем сокращения стратегий, шутеров и RPG (C&C, DoW, M2TW, Civ, HOMM, Stalker, GTA3/4, PES 08/15/6, Gothic, Biohazard)"
     }
   },
   "3_q_hist.py": {
@@ -351,14 +351,14 @@
       "desc": "[Шаг 1/3] Размечаем 2_br_mods.py на блоки (tags, extract) и блокируем в скобках издателей ([Фаргус]), заглушки ([любая]) и версии ((для Русской/Английской версии), (фанатский порт))"
     },
     "extract": {
-      "version": "v2.7-block-cyrillic-phrase-and-comma-parens",
-      "date": "2026-12-09 16:30",
-      "desc": "[Шаг 1/2] В 2_br_mods.py (BLOCK: extract) запрещаем _pick_parens() брать русские описательные фразы и списки через запятую как названия игр"
+      "version": "v3.0-skip-author-modes-and-strip-for-prefix-in-parens",
+      "date": "2026-12-09 16:41",
+      "desc": "[Шаг 2/2] В 2_br_mods.py (BLOCK: extract) исключаем авторские скобки (by ..., релиз ...), режимы игры и технические суффиксы, а также очищаем ведущий предлог for/addon for внутри скобок"
     },
     "tags": {
-      "version": "v2.3-block-localization-studios-in-brackets",
-      "date": "2026-12-09 16:21",
-      "desc": "[Шаг 1/2] Добавляем в RE_PUB_PAR (2_br_mods.py, BLOCK: tags) студии озвучки и команды локализации, чтобы их теги в скобках не создавали ложные ветки игр"
+      "version": "v2.8-add-remaining-publishers-and-stub-tags",
+      "date": "2026-12-09 16:38",
+      "desc": "[Шаг 1/3] Добавляем в RE_TECH и RE_PUB_PAR (2_br_mods.py, BLOCK: tags) оставшихся издателей/релиз-группы и технические слова-заглушки из слепка раздела модов"
     }
   },
   "0_upd_stage.py": {

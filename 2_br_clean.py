@@ -1,6 +1,6 @@
-# BUILD: v2.4-unify-case-stalker-tes-and-cnc-variants | DATE: 2026-12-09 16:36
+# BUILD: v2.5-unify-strategy-rpg-shooter-abbreviations | DATE: 2026-12-09 16:40
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_clean_2_v24_unifies_case_stalker_tes_cnc_variants_u8) — Unifies preposition casing, Latin S.T.A.L.K.E.R. + Cyrillic subtitles, The Elder Scrolls III-V, Command & Conquer, Aliens versus Predator, and Railworks
+# CODE: (br_clean_2_v25_unifies_strategy_rpg_shooter_abbrs_u8) — Unifies C&C, DoW/W40k, M2TW, Civilization, HOMM, Stalker, GTA3/4, PES 08/15/6, Gothic, and Biohazard aliases in _ABBR_RULES
 
 import re
 
@@ -15,35 +15,29 @@ _ROM_EQ = {'i': '1', 'ii': '2', 'iii': '3', 'iv': '4', 'v': '5', 'vi': '6', 'vii
 _AR_ROM = {'1': 'I', '2': 'II', '3': 'III', '4': 'IV', '5': 'V'}
 
 _ABBR_RULES = (
-    (r'\bWarhammer\s+40[\s,.]?000\b|\bWarhammer\s+40k\b', 'Warhammer 40,000'),
+    (r'\b(?:Warhammer\s+40[\s,.]?000|Warhammer\s+40k|W40k|Warhammer\s+DOW)\b', 'Warhammer 40,000'),
+    (r'\bDoW\s+(Dark\s+Crusade|Soulstorm|Winter\s+Assault)\b', r'Warhammer 40,000 Dawn of War \1'),
     (r'\bH\.A\.W\.X\.?', 'HAWX'), (r'\bEnd\s+War\b', 'EndWar'),
     (r'^(Splinter Cell|Ghost Recon|Rainbow Six|EndWar|HAWX)\b', r"Tom Clancy's \1"),
-    (r'\bTES\s*([1-5IVX]+)\b', r'The Elder Scrolls \1'),
-    (r'(?<!The\s)\bElder\s+Scrolls\b', 'The Elder Scrolls'),
-    (r'^Morrowind$', 'The Elder Scrolls III Morrowind'),
-    (r'^Oblivion$', 'The Elder Scrolls IV Oblivion'),
-    (r'^Skyrim$', 'The Elder Scrolls V Skyrim'),
-    (r'^The\s+Elder\s+Scrolls\s+(?:III|3)$', 'The Elder Scrolls III Morrowind'),
-    (r'^The\s+Elder\s+Scrolls\s+(?:IV|4)$', 'The Elder Scrolls IV Oblivion'),
-    (r'^The\s+Elder\s+Scrolls\s+(?:V|5)(?:\s+Skyrim\s+Special)?$', 'The Elder Scrolls V Skyrim'),
-    (r'^CS(?:\s+1\.6)?$', 'Counter-Strike 1.6'),
-    (r'\bGTA\s+SA\b', 'Grand Theft Auto San Andreas'),
-    (r'\bGTA\s+VC\b', 'Grand Theft Auto Vice City'),
-    (r'\bGTA\b', 'Grand Theft Auto'), (r'^CoD\b', 'Call of Duty'),
-    (r'\bNFS\b', 'Need for Speed'), (r'\bPES\s*(20\d{2})\b', r'Pro Evolution Soccer \1'),
-    (r'(?<!The\s)\b(?:Sims|Симс)\s*([234])\b', r'The Sims \1'),
-    (r'\bThe\s+Sims\s+II\b', 'The Sims 2'), (r'\bThe\s+Sims\s+III\b', 'The Sims 3'), (r'\bThe\s+Sims\s+IV\b', 'The Sims 4'),
-    (r'\bThe\s+sims\s+([234])\b', r'The Sims \1'),
-    (r'\b(?:S\.?T\.?A\.?L\.?K\.?E\.?R\.?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?|Сталкер|Stalker)\s*(?:ТЧ|Тен[ьи]\s+Чернобыля)\b', 'S.T.A.L.K.E.R. Shadow of Chernobyl'),
-    (r'\b(?:S\.?T\.?A\.?L\.?K\.?E\.?R\.?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?|Сталкер|Stalker)\s*(?:ЗП|Зов\s+Припяти)\b', 'S.T.A.L.K.E.R. Call of Pripyat'),
-    (r'\b(?:S\.?T\.?A\.?L\.?K\.?E\.?R\.?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?|Сталкер|Stalker)\s*(?:ЧН|Чистое\s+Небо)\b', 'S.T.A.L.K.E.R. Clear Sky'),
+    (r'\bTES\s*([1-5IVX]+)\b', r'The Elder Scrolls \1'), (r'(?<!The\s)\bElder\s+Scrolls\b', 'The Elder Scrolls'),
+    (r'^Morrowind$', 'The Elder Scrolls III Morrowind'), (r'^Oblivion$', 'The Elder Scrolls IV Oblivion'), (r'^Skyrim$', 'The Elder Scrolls V Skyrim'),
+    (r'^The\s+Elder\s+Scrolls\s+(?:III|3)$', 'The Elder Scrolls III Morrowind'), (r'^The\s+Elder\s+Scrolls\s+(?:IV|4)$', 'The Elder Scrolls IV Oblivion'),
+    (r'^The\s+Elder\s+Scrolls\s+(?:V|5)(?:\s+Skyrim(?:\s+(?:Special|Legendary|SSE|SLE))?)?$', 'The Elder Scrolls V Skyrim'),
+    (r'^CS(?:\s+1\.6)?$', 'Counter-Strike 1.6'), (r'\bGTA\s*3\b', 'Grand Theft Auto III'), (r'\bGTA\s*4\b', 'Grand Theft Auto IV'),
+    (r'\bGTA\s+SA\b', 'Grand Theft Auto San Andreas'), (r'\bGTA\s+VC\b', 'Grand Theft Auto Vice City'), (r'\bGTA\b', 'Grand Theft Auto'),
+    (r'^(?:CoD\s*4|Call\s+of\s+Dury\s+4)(?:\s+Modern\s+Warfare)?$', 'Call of Duty 4 Modern Warfare'), (r'^CoD\b', 'Call of Duty'),
+    (r'\bNFS\b', 'Need for Speed'), (r'\bPES\s*(0[5-9]|1[0-9])\b', r'Pro Evolution Soccer 20\1'), (r'\bPES\s*(20\d{2}|[56])\b', r'Pro Evolution Soccer \1'),
+    (r'(?<!The\s)\b(?:Sims|Симс)\s*([234])\b', r'The Sims \1'), (r'\bThe\s+Sims\s+(?:II|2)\b', 'The Sims 2'), (r'\bThe\s+Sims\s+(?:III|3)\b', 'The Sims 3'), (r'\bThe\s+Sims\s+(?:IV|4)\b', 'The Sims 4'),
+    (r'\b(?:S\.?T\.?A\.?L\.?K\.?E\.?R\.?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?|Сталкер[а]?|Stalker)\s*(?:ТЧ|SHOC|Тен[ьи]\s+Чернобыля)\b', 'S.T.A.L.K.E.R. Shadow of Chernobyl'),
+    (r'\b(?:S\.?T\.?A\.?L\.?K\.?E\.?R\.?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?|Сталкер[а]?|Stalker)\s*(?:ЗП|COP|Зов\s+Припяти)\b', 'S.T.A.L.K.E.R. Call of Pripyat'),
+    (r'\b(?:S\.?T\.?A\.?L\.?K\.?E\.?R\.?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?|Сталкер[а]?|Stalker)\s*(?:ЧН|CS|Чистое\s+Небо)\b', 'S.T.A.L.K.E.R. Clear Sky'),
+    (r'^(?:Stalker|Сталкер[а]?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?)$', 'S.T.A.L.K.E.R.'),
     (r'^Ведьмак(?:\s+([23]))?$', lambda m: f"The Witcher {m.group(1)}" if m.group(1) else 'The Witcher'),
-    (r'\bCommand\s+and\s+Conquer\b', 'Command & Conquer'),
-    (r'\bAliens\s+vs\.?\s+Predator\b', 'Aliens versus Predator'),
-    (r'^Railworks$', 'Train Simulator'), (r'^WWF\s+Raw$', 'WWE Raw'),
-    (r'\b(Grand Theft Auto)\s+([345])\b', lambda m: f"{m.group(1)} {_AR_ROM[m.group(2)]}"),
-    (r'\b(Final Fantasy)\s+8\b', r'\1 VIII'), (r'\b(Final Fantasy)\s+9\b', r'\1 IX'),
-    (r'^Trepang\s+2\b', 'Trepang2'),
+    (r'\b(?:Command\s+and\s+Conquer|C&C|CNC)\b', 'Command & Conquer'), (r'\bM2TW\b|\bMedieval\s+2\s+(?:TW|Total\s+War)\b', 'Medieval II Total War'),
+    (r'\bCiv(?:ilisation)?\s*([345IVX]+)\b', r'Civilization \1'), (r'\b(?:HOMM|Heroes|Геро[иев]+(?:\s+Меча\s+и\s+Магии)?)\s*([2-5IVX]+)\b', r'Heroes of Might and Magic \1'),
+    (r'\bBiohazard\b', 'Resident Evil'), (r'\bAliens\s+vs\.?\s+Predator\b', 'Aliens versus Predator'),
+    (r'^Railworks(?:\s*3)?$', 'Train Simulator'), (r'^WWF\s+Raw$', 'WWE Raw'), (r'^Gothic\s+I$', 'Gothic'), (r'^Gothic\s+2$', 'Gothic II'),
+    (r'\b(Grand Theft Auto)\s+([345])\b', lambda m: f"{m.group(1)} {_AR_ROM[m.group(2)]}"), (r'\b(Final Fantasy)\s+8\b', r'\1 VIII'), (r'\b(Final Fantasy)\s+9\b', r'\1 IX'),
 )
 
 def pick_prim(head):

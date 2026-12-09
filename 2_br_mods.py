@@ -10,9 +10,9 @@ _bc = module_from_spec(_sp); _sp.loader.exec_module(_bc)
 clean_b = _bc.clean_b
 
 # === BLOCK: tags ===
-# BUILD: v2.3-block-localization-studios-in-brackets | DATE: 2026-12-09 16:22
+# BUILD: v2.8-add-remaining-publishers-and-stub-tags | DATE: 2026-12-09 16:40
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_mods_2_v23_blocks_localization_studios_in_brackets_u8) — Adds voiceover and fan-localization teams to RE_PUB_PAR in BLOCK: tags of 2_br_mods.py
+# CODE: (br_mods_2_v28_adds_remaining_publishers_and_stub_tags_u8) — Adds remaining Russian publishers, scene groups, and status stub words to RE_TECH and RE_PUB_PAR
 
 RE_TECH = re.compile(
     r'^(?:RUS|ENG|NEM|GER|MULTI|JPN|CHI|KOR|ZHS|ZHT|FRA|SPA|ITA|P|L|DL|P2P|Scene|ISO|RIP|'
@@ -20,9 +20,11 @@ RE_TECH = re.compile(
     r'Озвучка|VR|All\s+In\s+One|Online\s+Ready|Лицензия|Пиратка|Таблетка|Кряк|Crack|NoDVD|'
     r'NoCD|Update|Patch|Fixed\s+Patch|Официальн(?:ые|ый)\s+патч[и]?|DLC|Аддон(?:ы)?|Addons?|'
     r'Maps?|PS3|PS4|PS5|Switch|Xbox|Guide|Mods?(?:\s*\+\s*Patches|\s*/\s*Addon)?|Other|Save|'
-    r'CODEX|PLAZA|RUNE|TENOKE|EMPRESS|FLT|DODI|FitGirl|Full|Space|Pack|Plugins?|Interface|'
-    r'BAIN\s*ready|NMM\s*версии|RELEASE\s*\d*|lite|ENBseries.*|Full\s+CarsPack|Windows|Linux|'
-    r'MacOS|DOS|нет|2D|3D|любая|любой|версия|обновленное\s+издание|online|runlimited)$',
+    r'CODEX|PLAZA|RUNE|TENOKE|EMPRESS|FLT|DODI|FitGirl|SKIDROW|RELOADED|RAWLEX|REVOLT|'
+    r'Full|Space|Pack|Plugins?|Interface|BAIN\s*ready|NMM\s*версии|RELEASE\s*\d*|lite|'
+    r'ENBseries.*|Full\s+CarsPack|Windows|Linux|MacOS|DOS|нет|2D|3D|любая|любой|версия|'
+    r'обновленное\s+издание|online|runlimited|финал|финальный\s+релиз|распакованный|'
+    r'различные|неизвестно|не\s+требуется|не\s+важно|русский|все|vanilla|stable|server|serv|серв)$',
     re.I,
 )
 RE_LANG_COMBO = re.compile(
@@ -32,11 +34,12 @@ RE_LANG_COMBO = re.compile(
 )
 RE_PUB_PAR = re.compile(
     r'(?:\b(?:Акелла|1[СC]|Бука|Новый\s+Диск|Руссобит(?:-М)?|Фаргус|Триада|7\s*Волк|'
-    r'Snowball|GSC|Nival|Larian|Ubisoft|EA|Electronic\s+Arts|Valve|Bethesda|Activision|'
-    r'TTL\s*T\.?Community|COOL[\s-]GAMES|SynthVoice(?:Ru)?|GamesVoice|Mechanics\s+VoiceOver|'
-    r'R\.?G\.?\s*MVO|Strategic\s+Music|ElikaStudio|Eloquence\s+Studio|Replika|Voice\s+of\s+Folk|'
-    r'DreamVoice|ZoG(?:\s+Forum\s+Team)?|ENPY|Tolma4(?:\s+Team)?|Siberian\s+Studio|RUnlimited)\b|'
-    r'\b(?:ENG|RUS|NEM|GER|FRA|SPA|ITA|MULTI)\b\s*,|'
+    r'СофтКлаб|Экс[Фф]орс|МедиаХауз|Медиа-Сервис|Snowball|GSC|Nival|Larian|Ubisoft|EA|'
+    r'Electronic\s+Arts|Valve|Bethesda|Activision|Paradox\s+Interactive|Sega|Piranha\s+Bytes|'
+    r'SCS\s+Software|TTL\s*T\.?Community|COOL[\s-]GAMES|SynthVoice(?:Ru)?|GamesVoice|'
+    r'Mechanics\s+VoiceOver|R\.?G\.?\s*MVO|Strategic\s+Music|ElikaStudio|Eloquence\s+Studio|'
+    r'Replika|Voice\s+of\s+Folk|DreamVoice|ZoG(?:\s+Forum\s+Team)?|ENPY|Tolma4(?:\s+Team)?|'
+    r'Siberian\s+Studio|RUnlimited|САРМАТ|SARMAT)\b|\b(?:ENG|RUS|NEM|GER|FRA|SPA|ITA|MULTI)\b\s*,|'
     r'^(?:для\s+(?:русской|английской|немецкой|любой)\s+версии|поддерживаемая\s+версия|'
     r'фанатский\s+порт|версия\s+игры|оригинал\s+от))',
     re.I,
@@ -50,32 +53,36 @@ RE_COUNT_TOK = re.compile(
 # === END BLOCK: tags ===
 
 # === BLOCK: extract ===
-# BUILD: v2.7-block-cyrillic-phrase-and-comma-parens | DATE: 2026-12-09 16:33
+# BUILD: v3.0-skip-author-modes-and-strip-for-prefix-in-parens | DATE: 2026-12-09 16:40
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_mods_2_v27_blocks_cyrillic_phrase_and_comma_parens_u8) — Rejects Cyrillic descriptive phrases and comma-separated content lists inside parentheses in _pick_parens()
+# CODE: (br_mods_2_v30_skips_author_modes_and_strips_for_prefix_u8) — Filters author tags (by ...), game modes, and technical suffixes in brackets/parens, and strips leading 'for' / 'addon for' inside game brackets
 
 _PAR_SKIP_RX = re.compile(
     r'^(?:\d{4}|v?\d|b\d|beta|alpha|альфа|бета|final|rus|eng|nem|space|ground|lite|'
-    r'для\s+|поддерживаем|верси|фанатск|обновлен|мод[ыаоу]?|mod[s]?\b|модул|'
-    r'звук|текст|патч|patch|набор\s+|сборник\s+|официальн|русификатор|перевод|исправлен|'
+    r'для\s+|поддерживаем|верси|фанатск|фан[\s-]мод|обновлен|обновл[её]н|мод[ыаоу]?|mod[s]?\b|модул|'
+    r'звук|текст|патч|patch|набор\s+|сборник\s+|официальн|офиц\b|русификатор|перевод|исправлен|'
     r'открыти[ея]|unofficial|любой\s+патч|powerpack|launcher|randomizer|artbook|'
     r'piggyback|futurepress|doublejump|versus\s+books|poker|roinfo\.ru|'
     r'криминальная\s+россия|тайные\s+тропы|архив\s+патчей|'
-    r'directx|vcredist|xna|physx|openal|x86|nfo\s*,|'
+    r'directx|vcredist|xna|physx|openal|x86|amd64|europe|nfo\s*,|'
     r'авторск(?:ая|ие)\s+работ|част[ьи]\s+\d|без\s+оригинала|md\s*revoice|'
-    r'более\s+\d|бонус\b|в\s+(?:переводе|т\.?\s*ч|интернете|игре)\b|'
-    r'подходят|подростк|цвета\s+кожи|объект|одежд|прическ|мебел|скин)',
+    r'более\s+\d|бонус\b|bonus\b|в\s+(?:переводе|т\.?\s*ч|интернете|игре)\b|'
+    r'подходят|подростк|цвета\s+кожи|объект|одежд|прическ|мебел|скин|skins|sounds|'
+    r'эромод|упакован|продолжени|трейлер|школьник|track\s+pack|wineskin|uk\s+retail|'
+    r'scens/|vista|works\s+on|отдельно|распакован|различн|неизвестно|не\s+требуется|не\s+важно|'
+    r'by\s+|релиз\s+|capture\s+the\s+flag|death\s*match|assault|domination|campaigns|'
+    r'fixed|hotfix|cracked|install|build\s*\d|ver\.?\s*\d|multi\d+|any\s*>|color\s+fix|custom\s+(?:maps|tracks)|developer)',
     re.I,
 )
 
 def pick_brackets(txt):
     out = []
     for m in re.finditer(r'\[([^\[\]]{2,180})(?:\]|$)', txt):
-        inner = m.group(1).strip()
+        inner = re.sub(r'^(?:addon\s+for|for|a)\s+', '', m.group(1).strip(), flags=re.I).strip(' "«»')
         if (RE_TECH.match(inner) or RE_LANG_COMBO.match(inner) or RE_PUB_PAR.search(inner)
                 or _PAR_SKIP_RX.match(inner) or re.match(r'^(?:v|b|r)?\d', inner, re.I)
                 or re.match(r'^[A-ZА-ЯЁ]{2,4}$', inner)
-                or re.search(r'\b(?:mod|мод|modification|patch|патч|текст|звук|озвучка|release|bain|nmm|enb|port|online|revoice)\b', inner, re.I)):
+                or re.search(r'\b(?:mod|мод|modification|patch|патч|текст|звук|озвучка|release|bain|nmm|enb|port|online|revoice|sdk|kit)\b', inner, re.I)):
             continue
         head_part = re.split(r'\s*(?:,(?!\d{3}\b)|/)\s*(?=\d|v?\d|b\d|build|upd|патч|верси)', inner, maxsplit=1, flags=re.I)[0]
         head_part = re.split(r'\s+[-–—]\s+(?=v?\d+\.\d+|\d+\s*dlc\b|episodes?\b)', head_part, maxsplit=1, flags=re.I)[0]
@@ -101,8 +108,10 @@ def pick_brackets(txt):
 
 def _pick_parens(txt):
     for m_p in re.finditer(r'\(([^()]{4,140})\)', txt):
-        inn = m_p.group(1).strip()
+        inn = re.sub(r'^(?:addon\s+for|for|a)\s+', '', m_p.group(1).strip(), flags=re.I).strip(' "«»')
         if RE_TECH.match(inn) or RE_LANG_COMBO.match(inn) or RE_PUB_PAR.search(inn) or RE_COUNT_TOK.match(inn) or _PAR_SKIP_RX.match(inn):
+            continue
+        if re.search(r'\bmodification\b', inn, re.I):
             continue
         if ' — ' in inn and '/' in inn:
             base, subs = inn.split(' — ', 1)
@@ -120,13 +129,13 @@ def extract_mods_game(no_lead):
     if re.match(r'^Windows\s+7\s+Games\s+for\b', no_lead, re.I):
         return ['Windows 7 Games']
     no_lead = re.sub(r'^(?:\([^)]+\)\s*|(?:Аддон(?:ы)?|Addons?|Чит(?:ы)?|Cheats?|Модификаци[яи]|Мод(?:ы)?|Mods?)\s*[-–—:]?\s*)+', '', no_lead, flags=re.I).strip()
-    if m_for := re.search(r'\b(?:Mod|Мод|дополнен(?:ие|ий)|модов|плагинов|объект(?:ы|ов)|прическ[иа]|одежд[аы])\s+(?:for|для|на)\s+(?:игры\s+)?([^(\[\]+]+)', no_lead, re.I):
-        cb = clean_b(m_for.group(1))
-        if len(cb) >= 3 and not _PAR_SKIP_RX.match(cb):
-            return [cb]
     if b_gs := pick_brackets(no_lead):
         return b_gs
     if p_gs := _pick_parens(no_lead):
         return p_gs
+    if m_for := re.search(r'\b(?:Mod|Мод|дополнен(?:ие|ий)|модов|плагинов|объект(?:ы|ов)|прическ[иа]|одежд[аы])\s+(?:for|для|на)\s+(?:игры\s+)?([^(\[\]+]+)', no_lead, re.I):
+        cb = clean_b(m_for.group(1))
+        if len(cb) >= 3 and not _PAR_SKIP_RX.match(cb) and len(cb.split()) <= 5 and (re.search(r'[A-Za-z]{3,}', cb) or cb[0].isupper()):
+            return [cb]
     return []
 # === END BLOCK: extract ===
