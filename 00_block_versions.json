@@ -215,9 +215,14 @@
       "desc": "[Шаг 3а/3] Размечаем 2_branches.py на блоки (addon, main) и добавляем в addon обработку Чит/Объекты/Прически/Одежда, фильтр версий в скобках и отсечку подзаголовков паков"
     },
     "main": {
-      "version": "v4.8-populate-main-block-in-branches",
-      "date": "2026-12-09 15:57",
-      "desc": "[Шаг 3б/3] Заполняем блок main в 2_branches.py (extract_branches)"
+      "version": "v5.0-extract-branches-accepts-folder-cat",
+      "date": "2026-12-09 16:03",
+      "desc": "[Шаг 2б/3] Обновляем блок main в 2_branches.py (extract_branches принимает fcat и определяет cat_addon по папке Прочее для Windows-игр)"
+    },
+    "addon": {
+      "version": "v5.2-strict-game-markers-in-addon-category",
+      "date": "2026-12-09 16:10",
+      "desc": "[Шаг 1/1] В 2_branches.py (BLOCK: addon) запрещаем при cat_addon=True брать произвольный заголовок мода как имя игры — только скобки, предлог для/к/на/for или префикс Игра - Мод, иначе Прочее (моды и патчи)"
     }
   },
   "3_steam_dict.py": {
@@ -346,9 +351,9 @@
       "desc": "[Шаг 1/3] Размечаем 2_br_mods.py на блоки (tags, extract) и блокируем в скобках издателей ([Фаргус]), заглушки ([любая]) и версии ((для Русской/Английской версии), (фанатский порт))"
     },
     "extract": {
-      "version": "v1.9-extract-block-clean-parens-and-cheats",
-      "date": "2026-12-09 15:57",
-      "desc": "[Шаг 2/3] Заполняем блок extract в 2_br_mods.py (фильтрация [Фаргус]/[любая] в pick_brackets, чистка версий в _pick_parens и поддержка Чит/Объекты)"
+      "version": "v2.1-skip-descriptive-addon-parens",
+      "date": "2026-12-09 16:07",
+      "desc": "[Шаг 1/2] В 2_br_mods.py (BLOCK: extract) исключаем описательные скобки ((обновлено), (набор скинов), (моды и патчи), (модули), (официальный...)) и чистим двойные префиксы Модификация – Мод"
     }
   },
   "0_upd_stage.py": {
@@ -405,6 +410,13 @@
       "version": "v1.1-add-chain-and-provides-markers",
       "date": "2026-12-09 15:53",
       "desc": "[Шаг 6/6] Добавляем метки # CHAIN: и # PROVIDES: в 3_ui_tab3_5.py (финальная часть 6/6 вкладки 3)"
+    }
+  },
+  "2_test_parse.py": {
+    "parser": {
+      "version": "v3.6-pass-folder-cat-to-extract-branches",
+      "date": "2026-12-09 16:04",
+      "desc": "[Шаг 3/3] Передаём папку-источник fcat в br2.extract_branches(ft, fcat) в 2_test_parse.py (BLOCK: parser)"
     }
   }
 }

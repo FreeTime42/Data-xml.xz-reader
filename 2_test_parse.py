@@ -13,6 +13,10 @@ sp = spec_from_file_location("br2", os.path.join(BASE, "2_branches.py"))
 br2 = module_from_spec(sp); sp.loader.exec_module(br2)
 
 # === BLOCK: parser ===
+# BUILD: v3.6-pass-folder-cat-to-extract-branches | DATE: 2026-12-09 16:05
+# ENCODING: UTF-8 (no BOM)
+# CODE: (prs_2testparse_v36_passes_folder_cat_to_extract_branches_u8) — Passes source category fcat to br2.extract_branches(ft, fcat) inside BLOCK: parser of 2_test_parse.py
+
 RE_SIZE = re.compile(r'^(\d+(?:[.,]\d+)?)\s*(TB|GB|MB|KB)$', re.I)
 RE_PIPE = re.compile(r'^([\d\s,\xa0]+)\s*\|\s*([\d\s,\xa0]+)$')
 RE_DATE = re.compile(r'^(?:\d{4}-\d{2}-\d{2}|\d{1,2}-[А-Яа-яЁёA-Za-z]{3}-\d{2,4})')
@@ -64,7 +68,7 @@ def parse_file(fp, fcat):
         if not ft: continue
         if seeds is None: seeds, leeches = v1, 0
         author = author or guess_group(ft)
-        brs, is_pk = br2.extract_branches(ft)
+        brs, is_pk = br2.extract_branches(ft, fcat)
         items.append({'full_title': ft, 'name': brs[0], 'branches': brs, 'is_pack': is_pk, 'folder_cat': fcat, 'author': author[:45], 'size': f"{m_sz.group(1).replace(',', '.')} {m_sz.group(2).upper()}", 'size_mb': round(to_mb(m_sz.group(1), m_sz.group(2)), 2), 'seeds': seeds, 'leeches': leeches, 'downloads': downloads})
     return items
 # === END BLOCK: parser ===
