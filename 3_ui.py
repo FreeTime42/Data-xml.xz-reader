@@ -1,6 +1,6 @@
-# BUILD: v4.30-match-bottom-hp-to-top-reference | DATE: 2026-12-09 09:18
+# BUILD: v4.31-mount-3-q-hist | DATE: 2026-12-09 11:06
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_3_v430_matches_bottom_hp_size_to_top_reference_u8) — Matches #stm_tbl_hp width to #stmLoad reference (170-195px) so it never overflows the column
+# CODE: (ui_3_v431_mounts_3_q_hist_module_u8) — Loads 3_q_hist.py into 3_ui.py for reliable paste/input search history and keyup-debounced filtering
 
 import os
 from importlib.util import spec_from_file_location, module_from_spec
@@ -11,7 +11,7 @@ def _ld(fn):
     m = module_from_spec(sp); sp.loader.exec_module(m); return m
 
 css3, js3, slots3 = _ld("3_ui_css.py"), _ld("3_ui_js.py"), _ld("3_slots.py")
-spop, sidle, prv3, stats3 = _ld("3_steam_pop.py"), _ld("3_steam_idle.py"), _ld("3_preview.py"), _ld("3_stats_pill.py")
+spop, sidle, prv3, stats3, qhist3 = _ld("3_steam_pop.py"), _ld("3_steam_idle.py"), _ld("3_preview.py"), _ld("3_stats_pill.py"), _ld("3_q_hist.py")
 t1, t2, t3, t4, t5 = _ld("3_ui_tab1.py"), _ld("3_ui_tab2.py"), _ld("3_ui_tab3.py"), _ld("3_ui_tab4.py"), _ld("3_ui_tab5.py")
 
 HTML = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Анализатор раздач</title>
@@ -41,6 +41,7 @@ HTML = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>А�
 <script>{sidle.JS}</script>
 <script>{prv3.JS}</script>
 <script>{stats3.JS}</script>
+<script>{qhist3.JS}</script>
 <script>{t3.JS}</script>
 <script>{t5.JS}</script>
 <script>{t4.JS}</script>
