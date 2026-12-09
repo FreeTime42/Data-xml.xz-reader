@@ -91,7 +91,7 @@
       ]
     },
     "2_br_clean.py": {
-      "role": "Restores trailing dot on dotted acronyms like S.T.A.L.K.E.R. and F.E.A.R. after strip() so all 8 unit tests pass",
+      "role": "Normalizes Warhammer 40 000 / 40k to Warhammer 40,000 and strips leading [ Опрос ] prefix",
       "blocks": [],
       "functions": [
         "pick_prim",
@@ -101,11 +101,19 @@
         "get_franchise"
       ]
     },
+    "2_br_mods.py": {
+      "role": "Standalone <2KB module extracting target game branches from [Mods]/[Mod]/[Mods + Patches] release titles",
+      "blocks": [],
+      "functions": [
+        "pick_brackets",
+        "extract_mods_game"
+      ]
+    },
     "2_branches.py": {
       "role": "Нормализация названий раздач, выделение базовых игр, франшиз и объединение антологий в ветки",
       "blocks": [],
       "functions": [
-        "_pick_bracket_games",
+        "_imp",
         "_extract_addon_game",
         "extract_branches"
       ]
