@@ -1,10 +1,10 @@
-# BUILD: v1.5-preserve-acronym-trailing-dot | DATE: 2026-12-09 11:24
+# BUILD: v1.6-normalize-warhammer-40k-and-poll-tag | DATE: 2026-12-09 11:28
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_clean_2_v15_preserves_trailing_dot_on_dotted_acronyms_u8) — Restores trailing dot on dotted acronyms like S.T.A.L.K.E.R. and F.E.A.R. after strip() so all 8 unit tests pass
+# CODE: (br_clean_2_v16_normalizes_warhammer_40000_and_poll_prefix_u8) — Normalizes Warhammer 40 000 / 40k to Warhammer 40,000 and strips leading [ Опрос ] prefix
 
 import re
 
-RE_PREFIX = re.compile(r'^(?:[»√*!?#TТ]\s*·\s*|[^A-Za-zА-Яа-яЁё0-9\[(]+)+')
+RE_PREFIX = re.compile(r'^(?:[»√*!?#TТ]\s*·\s*|\[\s*Опрос\s*\]\s*|[^A-Za-zА-Яа-яЁё0-9\[(]+)+', re.I)
 RE_ED = re.compile(r'\b(?:definitive|enhanced|remastered|redux|goty|complete|gold|deluxe|anniversary|classic|collection|collectors?(?:\'s)?|editon|edition|director\'?s\s*cut|next\s*gen|plus|ultimate\s+hd|(?:the\s+)?ultimate\s+box|game\s+of\s+the\s+yorha|bfg|atomic|upper\s+echelon|(?:золотое|серебряное|платиновое|коллекционное|полное|расширенное|подарочное|специальное)\s+издание)\b', re.I)
 RE_LEAD_TAGS = re.compile(r'^(?:\[[^\]]+\]\s*)+')
 RE_SEP = re.compile(r'\s*(?:\+|,(?!\d{3}\b))\s*')
@@ -21,6 +21,7 @@ def pick_prim(head):
     return pts[0] if pts else head.strip()
 
 def _norm_abbr(s):
+    s = re.sub(r'\bWarhammer\s+40[\s,.]?000\b|\bWarhammer\s+40k\b', 'Warhammer 40,000', s, flags=re.I)
     s = re.sub(r'\bH\.A\.W\.X\.?', 'HAWX', s, flags=re.I)
     s = re.sub(r'\bEnd\s+War\b', 'EndWar', s, flags=re.I)
     s = re.sub(r'^(Splinter Cell|Ghost Recon|Rainbow Six|EndWar|HAWX)\b', r"Tom Clancy's \1", s, flags=re.I)
