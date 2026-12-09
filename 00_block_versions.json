@@ -205,9 +205,9 @@
   },
   "2_branches.py": {
     "full": {
-      "version": "v1.19",
-      "date": "2026-12-09 11:01",
-      "desc": "[Шаг 1B/3] Добавляем Scene и сценовые группы (CODEX, RUNE, FLT, FitGirl, DODI, ISO, RIP) в RE_TECH_TAG внутри 2_branches.py (v3.5), чтобы 41 раздача не создавала фейковую ветку «Scene»"
+      "version": "v1.21",
+      "date": "2026-12-09 11:15",
+      "desc": "[Шаг 2/2] Блокируем фейковые ветки из скобок (v1.02, текст + озвучка, Официальные патчи) и чистим тех-теги в антологиях (Антология: Scene ISO) в 2_branches.py (v3.7)"
     }
   },
   "3_steam_dict.py": {
@@ -317,9 +317,9 @@
   },
   "2_br_clean.py": {
     "full": {
-      "version": "v1.1",
-      "date": "2026-12-09 11:00",
-      "desc": "[Шаг 1A/3] Добавляем суффиксы изданий (Ultimate HD, The Ultimate Box, Game of the YoRHa, BFG, Atomic) в RE_ED и нормализацию Trepang 2 -> Trepang2 в 2_br_clean.py"
+      "version": "v1.3",
+      "date": "2026-12-09 11:15",
+      "desc": "[Шаг 1/2] Убираем точку после H.A.W.X. (HAWX. 2 -> HAWX 2) и длинное тире в clean_b() внутри 2_br_clean.py (v1.3)"
     }
   },
   "3_q_hist.py": {
