@@ -50,18 +50,19 @@ RE_COUNT_TOK = re.compile(
 # === END BLOCK: tags ===
 
 # === BLOCK: extract ===
-# BUILD: v2.4-dedup-bilingual-and-alias-brackets | DATE: 2026-12-09 16:22
+# BUILD: v2.5-skip-author-work-part-episode-brackets | DATE: 2026-12-09 16:25
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_mods_2_v24_dedups_alias_brackets_and_strips_ver_dash_u8) — Deduplicates [Full/Alias] pairs in brackets, strips '- version + DLC' tails inside brackets, and filters redistributable component lists
+# CODE: (br_mods_2_v25_skips_author_work_part_episode_brackets_u8) — Rejects (авторская работа), (часть N), (без оригинала игры), and [MD REVOICE] in brackets/parens and strips '- Episode 1-5' tails
 
 _PAR_SKIP_RX = re.compile(
-    r'^(?:\d{4}|v?\d|b\d|beta|alpha|final|rus|eng|nem|space|ground|lite|'
+    r'^(?:\d{4}|v?\d|b\d|beta|alpha|альфа|бета|final|rus|eng|nem|space|ground|lite|'
     r'для\s+|поддерживаем|верси|фанатск|обновлен|мод[ыаоу]?|mod[s]?\b|модул|'
     r'звук|текст|патч|patch|набор\s+|сборник\s+|официальн|русификатор|перевод|исправлен|'
     r'открыти[ея]|unofficial|любой\s+патч|powerpack|launcher|randomizer|artbook|'
     r'piggyback|futurepress|doublejump|versus\s+books|poker|roinfo\.ru|'
     r'криминальная\s+россия|тайные\s+тропы|архив\s+патчей|'
-    r'directx|vcredist|xna|physx|openal|x86|nfo\s*,)',
+    r'directx|vcredist|xna|physx|openal|x86|nfo\s*,|'
+    r'авторск(?:ая|ие)\s+работ|част[ьи]\s+\d|без\s+оригинала|md\s*revoice)',
     re.I,
 )
 
@@ -72,10 +73,10 @@ def pick_brackets(txt):
         if (RE_TECH.match(inner) or RE_LANG_COMBO.match(inner) or RE_PUB_PAR.search(inner)
                 or _PAR_SKIP_RX.match(inner) or re.match(r'^(?:v|b|r)?\d', inner, re.I)
                 or re.match(r'^[A-ZА-ЯЁ]{2,4}$', inner)
-                or re.search(r'\b(?:mod|мод|modification|patch|патч|текст|звук|озвучка|release|bain|nmm|enb|port|online)\b', inner, re.I)):
+                or re.search(r'\b(?:mod|мод|modification|patch|патч|текст|звук|озвучка|release|bain|nmm|enb|port|online|revoice)\b', inner, re.I)):
             continue
         head_part = re.split(r'\s*(?:,(?!\d{3}\b)|/)\s*(?=\d|v?\d|b\d|build|upd|патч|верси)', inner, maxsplit=1, flags=re.I)[0]
-        head_part = re.split(r'\s+[-–—]\s+(?=v?\d+\.\d+|\d+\s*dlc\b)', head_part, maxsplit=1, flags=re.I)[0]
+        head_part = re.split(r'\s+[-–—]\s+(?=v?\d+\.\d+|\d+\s*dlc\b|episodes?\b)', head_part, maxsplit=1, flags=re.I)[0]
         segs = [s.strip() for s in re.split(r'\s*(?:,(?!\d{3}\b)|/)\s*', head_part) if s.strip()]
         if len(segs) == 2:
             if any(re.search(r'[А-Яа-яЁё]', x) for x in segs):
