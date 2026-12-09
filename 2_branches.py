@@ -16,9 +16,9 @@ pick_prim, clean_b, get_franchise = _bc.pick_prim, _bc.clean_b, _bc.get_franchis
 RE_TECH_TAG, RE_PUB_PAR, _pick_bracket_games, extract_mods_game = _bm.RE_TECH, _bm.RE_PUB_PAR, _bm.pick_brackets, _bm.extract_mods_game
 
 # === BLOCK: addon ===
-# BUILD: v6.2-filter-version-date-and-dlc-branches-globally | DATE: 2026-12-09 17:10
+# BUILD: v6.3-route-all-unattributed-addons-to-basket-and-filter-ru-stubs | DATE: 2026-12-09 17:09
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_2_v62_filters_version_date_and_dlc_branches_u8) — Rejects standalone version numbers, dates, DLC counters, and stray fragment words in _clean_br() across the entire database
+# CODE: (br_2_v63_routes_all_unattributed_addons_to_basket_u8) — Routes unattributed mods/cheats from any forum section to 'Прочее (моды и патчи)' and filters Russian compilation stub fragments in RE_JUNK_BR
 
 RE_VR_ONLY = re.compile(r'(?:\bvr\s*only\b|\bonly\s*vr\b|только\s*vr)', re.I)
 RE_STUDIO_HEAD = re.compile(r'^(?:SynthvoiceRu|GamesVoice|Mechanics\s+VoiceOver|R\.?G\.?\s*MVO|Cool-Games|Strategic\s+Music|ElikaStudio)\b\s*[-—:–]?\s*', re.I)
@@ -26,7 +26,7 @@ RE_LEAD_MOD_GAME = re.compile(r'^((?:The\s+)?(?:Sims|Симс)(?:\s*[234])?(?!\s
 RE_ADDON_HEAD = re.compile(r'^(?:Все\s+(?:официальные\s+)?|Второй\s+)?(?:Русификатор(?:\s+(?:текста|звука|озвучки|текста\s+и\s+звука))?|Озвучка(?:\s+от)?|Модификаци[яи]|Мод(?:ы|пак)?|Mod(?:\s+for)?|Аддон(?:ы)?|Addon(?:s)?|Чит(?:ы)?|Cheat(?:s)?|Объект(?:ы|ов)|Прическ[иа]|Одежд[аы]|Сборник(?:и)?\s+(?:модов|карт|чартов|песен|треков|кампаний|дополнений)|Сборка\s+(?:объектов|модов|дополнений)|(?:\d+\s+(?:лучших\s+)?)?Дополнительн(?:ые|ая|ый|ых)\s+(?:карты|моды|сценарии|миссии|кампаний|компаний|текстуры|объекты)|Набор(?:\s+[а-яё]+){0,3}|Карты|Скины|4К\s+HD\s+скины|High\s+Quality\s+Graphics|HD\s+Textures?|Сценарии|Столы|Руководство|Guide|Прохождение|Редактор(?:\s+сохранений)?|Утилита|Патч[и]?(?:\s*\+\s*Crack)?|Patch|Дополнение|Пак|Официальн(?:ый|ая|ое|ые)\s+(?:патч[и]?|обновлени[ея]|конверт)|Архив\s+патчей|Артбук|Artbook|Арты|Книга|Бонусн(?:ый|ые)\s+(?:диск|материалы)|Смешанное\s+содержимое|Эмулятор)\b', re.I)
 RE_ADDON_TAIL = re.compile(r'(?:\s+[-–—]\s+(?:Пакет|Русификатор|Озвучка|Перевод|Текст|Звук|Мод|Сборка|Версия|Адаптация|игровые\s+материалы|\d+\s+построек|v?\d|от\s)|\s+(?:с\s+[\d.]+\s+по\s+[\d.]+|v?\d+\.\d+[\.\d\w-]*|Текст|Звук|Озвучка|Benchmark|Правильный\s+Русификатор|взрослой\s+направленности)\b|\.\s*(?:Fan\s+Map\s+Pack|Map\s+Pack|Набор\s+.*)|\s*\+.*$|,\s*(?:патч|утилит|программ).*).*$', re.I)
 RE_BARE_NUM = re.compile(r'^(?:\d+|I{1,4}|IV|V|VI{0,3}|IX|X|EX)$', re.I)
-RE_JUNK_BR = re.compile(r'^(?:\d{4,}|(?:v|b|r)?\.?\s*\d+(?:[.,]\d+)+.*|\d{1,2}[./]\d{1,2}[./]\d{2,4}|\d+\s*(?:dlc|шт|в\s+1|in\s+1|часть|модификаций|гб)\b|[<>~+]?\d+\s*(?:maps?|карт[ыа]?|tracks?|трек(?:ов|и)|mods?|мод(?:ов|ы))|любая|версия|альфа\s+версия|обновлен[оа]?|обновлени[ея]|модификац[ияи]|мод[ыа]?|модпак|модули|русификатор|официальн(?:ый|ые|ое|ая)|утилиты|патч[и]?|сборник(?:\s+модов)?|моды\s+и\s+патчи|английская|русская|немецкая|русский\s*\+\s*английский|адд\s*он|беременных|геймпадов|джойстиков|обучения|настройки|игры|игре|рестораны|сада|макияж|знаменитости|каталог|part\s*\d+|pt\.?\s*\d+|ним|томми|танки|звуки|карты|версии|версии\s+игры|полный\s+комплект|стандартная|профессиональный|обновляемая|сингл|клиент|серв|отдельно|мужская/женская|набор\s+реалистичных\s+линз|фракции|кричалки|осознание|основам|симс|7wolf|back|and\s+ritchie|and\s+roger|2d|3d)$', re.I)
+RE_JUNK_BR = re.compile(r'^(?:\d{4,}|(?:v|b|r)?\.?\s*\d+(?:[.,]\d+)+.*|\d{1,2}[./]\d{1,2}[./]\d{2,4}|\d+\s*(?:dlc|шт|в\s+1|in\s+1|часть|модификаций|гб)\b|[<>~+]?\d+\s*(?:maps?|карт[ыа]?|tracks?|трек(?:ов|и)|mods?|мод(?:ов|ы))|любая|версия|альфа\s+версия|обновлен[оа]?|обновлени[ея]|модификац[ияи]|мод[ыа]?|модпак|модули|русификатор|официальн(?:ый|ые|ое|ая)|утилиты|патч[и]?|сборник(?:\s+модов)?|моды\s+и\s+патчи|английская|русская|немецкая|русский\s*\+\s*английский|адд\s*он|беременных|геймпадов|джойстиков|обучения|настройки|игры|игре|рестораны|сада|макияж|знаменитости|каталог|part\s*\d+|pt\.?\s*\d+|ним|томми|танки|звуки|карты|версии|версии\s+игры|полный\s+комплект|стандартная|профессиональный|обновляемая|сингл|клиент|серв|отдельно|мужская/женская|набор\s+реалистичных\s+линз|фракции|кричалки|осознание|основам|симс|7wolf|back|and\s+ritchie|and\s+roger|2d|3d|игр|книги|линия|бонусы|избранное|только\s+хиты|русских\s+игр|лучших\s+игр|самых\s+лучших|текстовых\s+стратегий|ужасов)$', re.I)
 
 def _clean_br(s):
     s = re.sub(r'^\d{4,}\s+(?=[A-Za-zА-Яа-яЁё]{3,})', '', (s or '').strip()).strip()
@@ -57,7 +57,7 @@ def _extract_addon_game(clean, cat_addon=False):
         if len(cb) >= 2 and not RE_TECH_TAG.match(cb) and not RE_JUNK_BR.match(cb): return [cb]
     if m_any := re.search(r'\b((?:The\s+)?(?:Sims|Симс)(?:\s*[234])?(?!\s*(?:Resource|Resours))|S\.?T\.?A\.?L\.?K\.?E\.?R\.?|Skyrim|Fallout\s*(?:3|4|New\s+Vegas)|Minecraft)\b', head_plain, re.I):
         if len(cb := clean_b(m_any.group(1))) >= 3: return [cb]
-    return ['Прочее (моды и патчи)'] if cat_addon else []
+    return ['Прочее (моды и патчи)'] if is_ad else []
 # === END BLOCK: addon ===
 
 # === BLOCK: main ===

@@ -220,9 +220,9 @@
       "desc": "[Шаг 2б/3] Обновляем блок main в 2_branches.py (extract_branches принимает fcat и определяет cat_addon по папке Прочее для Windows-игр)"
     },
     "addon": {
-      "version": "v6.2-filter-version-date-and-dlc-branches-globally",
-      "date": "2026-12-09 17:06",
-      "desc": "[Шаг 2/2] В 2_branches.py (BLOCK: addon) блокируем числовые ветки версий (0.1..11.2.0), дат, счётчиков DLC и одиночных хвостов в _clean_br() для всей базы"
+      "version": "v6.3-route-all-unattributed-addons-to-basket-and-filter-ru-stubs",
+      "date": "2026-12-09 17:09",
+      "desc": "[Шаг 2/2] В 2_branches.py (BLOCK: addon) отправляем неатрибутированные моды/читы из любых разделов в корзину Прочее (моды и патчи) и блокируем обрывки русских сборников в RE_JUNK_BR"
     }
   },
   "3_steam_dict.py": {
@@ -332,9 +332,9 @@
   },
   "2_br_clean.py": {
     "full": {
-      "version": "v3.0-fix-aliens-vs-predator-and-strip-1c-prefix",
-      "date": "2026-12-09 17:05",
-      "desc": "[Шаг 1/2] В 2_br_clean.py исправляем дубль 'versus vs.' у Aliens vs. Predator, защищаем 'An Elder Scrolls Legend' и снимаем ведущий префикс издателя '1С '"
+      "version": "v3.1-protect-white-gold-and-nfkc-normalize",
+      "date": "2026-12-09 17:08",
+      "desc": "[Шаг 1/2] В 2_br_clean.py защищаем 'White Gold' и 'Go for Gold' от обрезки слова Gold, добавляем NFKC-нормализацию и снимаем префиксы 'авторская CD/DL' и '№N'"
     }
   },
   "3_q_hist.py": {
