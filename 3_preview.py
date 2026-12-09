@@ -1,6 +1,6 @@
-# BUILD: v2.3-parallel-info-image-prober | DATE: 2026-12-09 10:31
+# BUILD: v2.4-no-cache-on-abort-and-2200ms-probe | DATE: 2026-12-09 11:08
 # ENCODING: UTF-8 (no BOM)
-# CODE: (preview_3_v23_probes_up_to_60_info_images_in_6_parallel_workers_u8) — Collects up to 60 candidate .info images across 12 releases and probes them with 6 parallel workers until 13 live frames are found
+# CODE: (preview_3_v24_skips_caching_aborted_probes_and_extends_timeout_u8) — Prevents caching empty results when mouse leaves early (curK !== k) and raises image probe timeout to 2200ms for 1MB screenshots
 
 def get_preview(stm, brg, q, hash_str='', forum='', title='', items=None):
     nk = stm._sd().norm_q(q or title)
@@ -56,7 +56,7 @@ JS = r"""
     return new Promise(res=>{
       const im=new Image();let done=false;
       const fin=ok=>{if(done)return;done=true;clearTimeout(to);res(ok&&(im.naturalWidth>=90&&im.naturalHeight>=50)?url:null);};
-      const to=setTimeout(()=>{im.src='';fin(false);},1100);
+      const to=setTimeout(()=>{im.src='';fin(false);},2200);
       im.onload=()=>fin(true);im.onerror=()=>fin(false);im.src=url;
     });
   }
@@ -87,17 +87,12 @@ JS = r"""
     }
     status(tr,g.title,'Проверка превью...','#90cdf4');
     const sl=String.fromCharCode(47);
-    const payload={
-      q:q,
-      items:rels.slice(0,12).map(it=>({hash:it.hash||'',forum:it.db_forum||'',title:it.db_title||it.full_title||g.title,ready:Boolean(it.info_ready)}))
-    };
+    const payload={q:q,items:rels.slice(0,12).map(it=>({hash:it.hash||'',forum:it.db_forum||'',title:it.db_title||it.full_title||g.title,ready:Boolean(it.info_ready)}))};
     try{
       const r=await fetch(['','api','preview'].join(sl),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       const d=await r.json();
       if(curK!==k)return;
-      if(d.imgs&&d.imgs.length&&d.src==='Steam (кэш)'){
-        cache.set(k,d);paint(box(),tr,g.title,d.src,d.imgs);return;
-      }
+      if(d.imgs&&d.imgs.length&&d.src==='Steam (кэш)'){cache.set(k,d);paint(box(),tr,g.title,d.src,d.imgs);return;}
       if(d.aid){
         status(tr,g.title,'Загрузка из Steam (1 HP)...','#63b3ed');
         const ad=await (await fetch(['','api','steam_app'].join(sl)+'?cc=RU&id='+encodeURIComponent(d.aid))).json();
@@ -105,33 +100,26 @@ JS = r"""
         const dt=(ad&&ad.data)||{},imgs=[dt.header_image,...(dt.screenshots||[]).slice(0,12).map(s=>s.path_thumbnail)].filter(Boolean);
         const res={ok:Boolean(imgs.length),src:ad.cached?'Steam (кэш)':'Steam',aid:d.aid,imgs:imgs};
         cache.set(k,res);
-        if(imgs.length)paint(box(),tr,g.title,res.src,imgs);
-        else status(tr,g.title,'В Steam нет скриншотов','#8f98a0');
+        if(imgs.length)paint(box(),tr,g.title,res.src,imgs);else status(tr,g.title,'В Steam нет скриншотов','#8f98a0');
         return;
       }
       const urls=d.imgs||[],live=[];let idx=0,checked=0;
       if(urls.length)status(tr,g.title,'Проверка Info (0/'+urls.length+')...','#d6bcfa');
       await Promise.all(Array.from({length:Math.min(6,urls.length)},async()=>{
         while(idx<urls.length&&live.length<13&&curK===k){
-          const u=urls[idx++];
-          const ok=await probeImg(u);
-          checked++;
+          const u=urls[idx++],ok=await probeImg(u);checked++;
           if(curK!==k)return;
-          if(ok&&live.length<13&&!live.includes(ok)){
-            live.push(ok);
-            paint(box(),tr,g.title,'Info раздачи',live);
-          }else if(!live.length){
-            status(tr,g.title,'Проверка Info ('+checked+'/'+urls.length+')...','#d6bcfa');
-          }
+          if(ok&&live.length<13&&!live.includes(ok)){live.push(ok);paint(box(),tr,g.title,'Info раздачи',live);}
+          else if(!live.length)status(tr,g.title,'Проверка Info ('+checked+'/'+urls.length+')...','#d6bcfa');
         }
       }));
+      if(curK!==k)return;
       cache.set(k,{ok:Boolean(live.length),src:'Info раздачи',imgs:live});
-      if(curK===k&&!live.length)status(tr,g.title,'Нет живых картинок в Info ('+urls.length+' пров.)','#8f98a0');
+      if(!live.length)status(tr,g.title,'Нет живых картинок в Info ('+urls.length+' пров.)','#8f98a0');
     }catch(e){if(curK===k)status(tr,g.title,'Ошибка загрузки превью','#feb2b2');}
   }
   document.addEventListener('mouseover',e=>{
-    const el=e.target.closest(SEL);
-    if(!el)return;
+    const el=e.target.closest(SEL);if(!el)return;
     const tr=el.closest('tr.grp');if(!tr)return;
     clearTimeout(tm);tm=setTimeout(()=>showFor(tr),350);
   });
