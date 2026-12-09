@@ -1,6 +1,6 @@
-# BUILD: v1.4-clean-collectors-s-ru-editions-and-gta | DATE: 2026-12-09 11:20
+# BUILD: v1.5-preserve-acronym-trailing-dot | DATE: 2026-12-09 11:24
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_clean_2_v14_strips_collectors_s_part_nums_and_ru_editions_u8) — Strips trailing 's from Collector's, quest part numbers (ч. 21), Russian edition labels, and expands GTA anywhere in title
+# CODE: (br_clean_2_v15_preserves_trailing_dot_on_dotted_acronyms_u8) — Restores trailing dot on dotted acronyms like S.T.A.L.K.E.R. and F.E.A.R. after strip() so all 8 unit tests pass
 
 import re
 
@@ -44,7 +44,8 @@ def clean_b(s):
     s = re.sub(r'(?:\s+ч\.?\s*\d+|\s+\'s)+$', '', s, flags=re.I).strip(' -–—:,+.*?/#•·')
     s = RE_TAIL_LET.sub('', RE_TAIL_VER.sub('', s).strip(' -–—:,+.*?/#•·')).strip(' -–—:,+.*?/#•·')
     s = re.sub(r'^([A-Za-zА-Яа-яЁё]{3,})(\d+)\s+\1\s+\2\b', r'\1 \2', re.sub(r'^([A-Za-zА-Яа-яЁё]{3,})\s+\1\b', r'\1', re.sub(r'\bThe\s*$', '', s, flags=re.I).strip(), flags=re.I), flags=re.I)
-    return _dedup_tail_num(_norm_abbr(re.sub(r'\s{2,}', ' ', s).strip(' -–—:,+.*?/#•·')))
+    out = _dedup_tail_num(_norm_abbr(re.sub(r'\s{2,}', ' ', s).strip(' -–—:,+.*?/#•·')))
+    return out + '.' if re.search(r'(?:\.[A-Za-zА-Яа-яЁё]){2,}$', out) else out
 
 def get_franchise(p0):
     c0 = clean_b(p0)

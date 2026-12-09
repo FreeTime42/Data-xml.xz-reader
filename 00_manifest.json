@@ -90,13 +90,21 @@
         "read_cmd"
       ]
     },
+    "2_br_clean.py": {
+      "role": "Restores trailing dot on dotted acronyms like S.T.A.L.K.E.R. and F.E.A.R. after strip() so all 8 unit tests pass",
+      "blocks": [],
+      "functions": [
+        "pick_prim",
+        "_norm_abbr",
+        "_dedup_tail_num",
+        "clean_b",
+        "get_franchise"
+      ]
+    },
     "2_branches.py": {
       "role": "Нормализация названий раздач, выделение базовых игр, франшиз и объединение антологий в ветки",
       "blocks": [],
       "functions": [
-        "_pick_prim",
-        "clean_b",
-        "get_franchise",
         "_pick_bracket_games",
         "_extract_addon_game",
         "extract_branches"
@@ -188,6 +196,32 @@
         "delete_save"
       ]
     },
+    "3_preview.py": {
+      "role": "Prevents caching empty results when mouse leaves early (curK !== k) and raises image probe timeout to 2200ms for 1MB screenshots",
+      "blocks": [],
+      "functions": [
+        "get_preview",
+        "box",
+        "hide",
+        "place",
+        "status",
+        "probeImg",
+        "fin",
+        "paint",
+        "pickItems",
+        "showFor"
+      ]
+    },
+    "3_q_hist.py": {
+      "role": "Adds stopPropagation() on history item/delete clicks so clicking × reliably deletes the item and keeps the dropdown open",
+      "blocks": [],
+      "functions": [
+        "getH",
+        "saveH",
+        "sched",
+        "showDD"
+      ]
+    },
     "3_slots.py": {
       "role": "Реестр и движок монтирования вложенных виджетов в слоты тестовых вкладок",
       "blocks": [
@@ -209,6 +243,23 @@
         "mark_bye",
         "graceful_stop",
         "watch_double_key"
+      ]
+    },
+    "3_stats_pill.py": {
+      "role": "Compact 3_stats_pill.py (<5.5KB) with keyup-triggered search, action-only search history, name sort, and tri-color counter",
+      "blocks": [],
+      "functions": [
+        "getHist",
+        "saveHist",
+        "schedSearch",
+        "showQHist",
+        "bindQHist",
+        "getPool",
+        "calcTri",
+        "scriptRank",
+        "sortKey",
+        "syncNameHdr",
+        "mountTriPill"
       ]
     },
     "3_steam.py": {
@@ -254,21 +305,11 @@
     },
     "3_steam_idle.py": {
       "role": "Клиентский контроллер очереди Steam, индикатор запаса запросов (HP) и синхронизация кэша",
-      "blocks": [],
-      "functions": [
-        "isGameCat",
-        "cleanStm",
-        "hasCyr",
-        "schedRevVis",
-        "showStmTip",
-        "hideStmTip",
-        "runStmPurge",
-        "mountStmTools",
-        "updStmGauge",
-        "syncStmLim",
-        "sendBye",
-        "bootCachedRevs"
-      ]
+      "blocks": [
+        "core",
+        "tag_flt"
+      ],
+      "functions": []
     },
     "3_steam_pop.py": {
       "role": "Двухпанельное всплывающее окно карточки Steam (обзоры, цена, скриншоты, выбор AppID)",
