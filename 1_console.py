@@ -131,9 +131,9 @@ def run_py(fn, new_win=False):
 # === END BLOCK: helpers ===
 
 # === BLOCK: menu ===
-# BUILD: v5.7-promote-start-report-to-slot1-in-red | DATE: 2026-12-09 19:15
+# BUILD: v5.9-highlight-menu-item-9-in-orange | DATE: 2026-12-09 19:18
 # ENCODING: UTF-8 (no BOM)
-# CODE: (console_1_v57_promotes_start_report_to_slot1_in_red_u8) — Moves 'Собрать стартовый отчёт для ИИ (000_Start_log)' to position [1] in submenu [9] with red ANSI highlighting and shifts remaining items sequentially
+# CODE: (console_1_v59_highlights_menu_item_9_in_orange_u8) — Highlights [9] service menu entry in bright orange ANSI color in main console menu
 
 import msvcrt, time
 from importlib.util import spec_from_file_location, module_from_spec
@@ -145,12 +145,14 @@ _MAIN_ITEMS = [
     ("  [4] Собрать / обновить базу из local_data/textData", "2_test_parse.py"),
     ("  [6] Открыть папку local_data/", "базы, выгрузки, XML"),
     ("  [8] Открыть инструкцию и заметки по обновлениям", "99_help.py"),
-    ("  [9] Служебные (отчёты ИИ, сводка, очистка, тесты)", "подменю 1..7"),
+    ("{line9}", ""),
     ("  [0] Выход", "закрыть сервер и консоль"),
 ]
 
 _SVC1_RAW = f"{'  [1] Собрать стартовый отчёт для ИИ (000_Start_log)':<54}(project_report_generator)"
 _SVC1_RED = f"\033[91m{_SVC1_RAW}\033[0m"
+_LINE9_RAW = f"{'  [9] Служебные (отчёты ИИ, сводка, очистка, тесты)':<54}(подменю 1..7)"
+_LINE9_ORG = f"\033[38;5;214m{_LINE9_RAW}\033[0m"
 
 _SVC_ITEMS = [
     ("{svc1}", ""),
@@ -168,11 +170,11 @@ def _fmt_box(title, items):
         "=" * 78,
         f"{title:^78}",
         "=" * 78,
-        *[l if l in ("{line2}", "{svc1}") else f"{l:<54}({r})" for l, r in items],
+        *[l if l in ("{line2}", "{line9}", "{svc1}") else f"{l:<54}({r})" for l, r in items],
         "=" * 78,
     ])
 
-MENU_TPL = _fmt_box("АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ (v5.7)", _MAIN_ITEMS)
+MENU_TPL = _fmt_box("АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ (v5.9)", _MAIN_ITEMS)
 SVC_TPL = _fmt_box("СЛУЖЕБНЫЕ ИНСТРУМЕНТЫ И ДИАГНОСТИКА", _SVC_ITEMS).format(svc1=_SVC1_RED)
 
 _IO_MOD = None
@@ -227,7 +229,9 @@ def _run_svc_cmd(cmd):
             sp_r = spec_from_file_location("rep_gen", os.path.join(BASE, "bootstrap", "project_report_generator.py"))
             rg = module_from_spec(sp_r); sp_r.loader.exec_module(rg)
             parts = rg.generate_start_reports("v1.6")
-            print(f"\n\033[92m[✔] Манифест обновлён. Томов в 000_Start_log/: {len(parts)}\033[0m")
+            tag = f"[Отчёт чёрного ящика: {len(parts)} томов в 000_Start_log/ | Инструкция: 000_start_ai.py v7.2 | Тихий старт]"
+            _get_io().to_clip(tag)
+            print(f"\n\033[92m[✔] Манифест обновлён. Томов в 000_Start_log/: {len(parts)} (тег скопирован в буфер)\033[0m")
             for fn, kb in parts: print(f"  - 000_Start_log/{fn} ({kb} КБ)")
         except Exception as e:
             print(f"\n\033[91m[ERR] Сборка отчёта: {e}\033[0m")
@@ -257,7 +261,7 @@ while True:
     raw2 = f"{'  [2] Запустить веб-оболочку в отдельном окне':<54}(3_viewer.py)"
     c2 = "\033[92m" if (hist and hist[0].get('ok')) else ("\033[91m" if (hist is None or hist) else "")
     line2 = f"{c2}{raw2}\033[0m" if c2 else raw2
-    os.system('cls'); print(MENU_TPL.format(line2=line2)); print(db_status_line()); print(fmt_upd_and_task(hist)); print("-" * 78)
+    os.system('cls'); print(MENU_TPL.format(line2=line2, line9=_LINE9_ORG)); print(db_status_line()); print(fmt_upd_and_task(hist)); print("-" * 78)
     nc_fp = os.path.join(BASE, 'local_data', '_next_cmd.txt')
     if os.path.exists(nc_fp):
         cmd = open(nc_fp, encoding='utf-8').read().strip()

@@ -55,9 +55,9 @@
       "desc": "Выравниваем колонки статуса баз и истории обновлений в 1_console.py (BLOCK: helpers) строго по вертикальной оси меню (позиция 54) 2/3"
     },
     "menu": {
-      "version": "v5.7-promote-start-report-to-slot1-in-red",
-      "date": "2026-12-09 19:06",
-      "desc": "[Шаг 1/2] В 1_console.py (BLOCK: menu) ставим пункт 'Собрать стартовый отчёт для ИИ (000_Start_log)' на место [1] в подменю [9] с красной подсветкой и выравниваем номера [1]..[7]"
+      "version": "v5.9-highlight-menu-item-9-in-orange",
+      "date": "2026-12-09 19:14",
+      "desc": "Выделяем пункт [9] Служебные в главном меню 1_console.py (BLOCK: menu) ярким оранжевым цветом для лучшей видимости"
     }
   },
   "3_steam.py": {
@@ -290,9 +290,9 @@
   },
   "000_start_ai.py": {
     "full": {
-      "version": "v7.1-sync-submenu-9-codes-with-console",
-      "date": "2026-12-09 19:07",
-      "desc": "[Шаг 2/2] Обновляем коды подменю [9] в 000_start_ai.py (9 -> 1 для стартового отчёта чёрного ящика и 9 -> 4 для юнит-тестов) после перестановки в 1_console.py"
+      "version": "v7.2-silent-start-protocol-and-domain-focus-map",
+      "date": "2026-12-09 19:13",
+      "desc": "[Шаг 1/2] Внедряем протокол Тихого старта (SILENT START), карту focus=[...] по 5 доменам ядра и правило безопасного переписывания Git-истории в 000_start_ai.py"
     }
   },
   "tests/test_parsers.py": {
