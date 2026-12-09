@@ -1,6 +1,6 @@
-# BUILD: v2.3-normalize-series-abbreviations-and-cyrillic-titles | DATE: 2026-12-09 16:16
+# BUILD: v2.4-unify-case-stalker-tes-and-cnc-variants | DATE: 2026-12-09 16:36
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_clean_2_v23_normalizes_series_abbr_and_cyrillic_titles_u8) — Unifies series abbreviations, Roman/Arabic numerals, and bilingual title variants in _norm_abbr()
+# CODE: (br_clean_2_v24_unifies_case_stalker_tes_cnc_variants_u8) — Unifies preposition casing, Latin S.T.A.L.K.E.R. + Cyrillic subtitles, The Elder Scrolls III-V, Command & Conquer, Aliens versus Predator, and Railworks
 
 import re
 
@@ -23,6 +23,9 @@ _ABBR_RULES = (
     (r'^Morrowind$', 'The Elder Scrolls III Morrowind'),
     (r'^Oblivion$', 'The Elder Scrolls IV Oblivion'),
     (r'^Skyrim$', 'The Elder Scrolls V Skyrim'),
+    (r'^The\s+Elder\s+Scrolls\s+(?:III|3)$', 'The Elder Scrolls III Morrowind'),
+    (r'^The\s+Elder\s+Scrolls\s+(?:IV|4)$', 'The Elder Scrolls IV Oblivion'),
+    (r'^The\s+Elder\s+Scrolls\s+(?:V|5)(?:\s+Skyrim\s+Special)?$', 'The Elder Scrolls V Skyrim'),
     (r'^CS(?:\s+1\.6)?$', 'Counter-Strike 1.6'),
     (r'\bGTA\s+SA\b', 'Grand Theft Auto San Andreas'),
     (r'\bGTA\s+VC\b', 'Grand Theft Auto Vice City'),
@@ -30,10 +33,14 @@ _ABBR_RULES = (
     (r'\bNFS\b', 'Need for Speed'), (r'\bPES\s*(20\d{2})\b', r'Pro Evolution Soccer \1'),
     (r'(?<!The\s)\b(?:Sims|Симс)\s*([234])\b', r'The Sims \1'),
     (r'\bThe\s+Sims\s+II\b', 'The Sims 2'), (r'\bThe\s+Sims\s+III\b', 'The Sims 3'), (r'\bThe\s+Sims\s+IV\b', 'The Sims 4'),
-    (r'\b(?:С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?|Сталкер|Stalker)\s*(?:ТЧ|Тени\s+Чернобыля)\b', 'S.T.A.L.K.E.R. Shadow of Chernobyl'),
-    (r'\b(?:С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?|Сталкер|Stalker)\s*(?:ЗП|Зов\s+Припяти)\b', 'S.T.A.L.K.E.R. Call of Pripyat'),
-    (r'\b(?:С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?|Сталкер|Stalker)\s*(?:ЧН|Чистое\s+Небо)\b', 'S.T.A.L.K.E.R. Clear Sky'),
+    (r'\bThe\s+sims\s+([234])\b', r'The Sims \1'),
+    (r'\b(?:S\.?T\.?A\.?L\.?K\.?E\.?R\.?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?|Сталкер|Stalker)\s*(?:ТЧ|Тен[ьи]\s+Чернобыля)\b', 'S.T.A.L.K.E.R. Shadow of Chernobyl'),
+    (r'\b(?:S\.?T\.?A\.?L\.?K\.?E\.?R\.?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?|Сталкер|Stalker)\s*(?:ЗП|Зов\s+Припяти)\b', 'S.T.A.L.K.E.R. Call of Pripyat'),
+    (r'\b(?:S\.?T\.?A\.?L\.?K\.?E\.?R\.?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?|Сталкер|Stalker)\s*(?:ЧН|Чистое\s+Небо)\b', 'S.T.A.L.K.E.R. Clear Sky'),
     (r'^Ведьмак(?:\s+([23]))?$', lambda m: f"The Witcher {m.group(1)}" if m.group(1) else 'The Witcher'),
+    (r'\bCommand\s+and\s+Conquer\b', 'Command & Conquer'),
+    (r'\bAliens\s+vs\.?\s+Predator\b', 'Aliens versus Predator'),
+    (r'^Railworks$', 'Train Simulator'), (r'^WWF\s+Raw$', 'WWE Raw'),
     (r'\b(Grand Theft Auto)\s+([345])\b', lambda m: f"{m.group(1)} {_AR_ROM[m.group(2)]}"),
     (r'\b(Final Fantasy)\s+8\b', r'\1 VIII'), (r'\b(Final Fantasy)\s+9\b', r'\1 IX'),
     (r'^Trepang\s+2\b', 'Trepang2'),
@@ -51,6 +58,7 @@ def pick_prim(head):
 def _norm_abbr(s):
     for pat, rep in _ABBR_RULES:
         s = re.sub(pat, rep, s, flags=re.I)
+    s = re.sub(r'\b(Of|For)\b', lambda m: m.group(1).lower(), s)
     return re.sub(r'\b(The Elder Scrolls)\s+([1-5])\b', lambda m: f"{m.group(1)} {_AR_ROM[m.group(2)]}", s, flags=re.I)
 
 def _dedup_tail_num(s):
