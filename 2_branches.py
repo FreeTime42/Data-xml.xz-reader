@@ -61,44 +61,60 @@ def _extract_addon_game(clean, cat_addon=False):
 # === END BLOCK: addon ===
 
 # === BLOCK: main ===
-# BUILD: v5.0-extract-branches-accepts-folder-cat | DATE: 2026-12-09 16:04
+# BUILD: v5.3-guarantee-nonempty-branches-fallback | DATE: 2026-12-09 17:17
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_2_v50_passes_folder_cat_to_addon_extractor_u8) — Updates extract_branches(raw, fcat='') in BLOCK: main to detect add-on source folders ('прочее для windows-игр')
+# CODE: (br_2_v53_guarantees_nonempty_branches_fallback_u8) — Ensures extract_branches() always returns a non-empty fallback branch when all fragments are filtered out
+
+RE_DEMO_TAG = re.compile(r'(?:\[(?:Демоверсия|Демо|Demo)\]|\((?:Демоверсия|Демо|Demo)\)|\bДемо[\s-]?верси[яию]\b|\bDemo\b(?=\s*(?:\[|\(|$|\d)))', re.I)
 
 def extract_branches(raw, fcat=''):
-    clean = RE_PREFIX.sub('', raw).strip()
-    cat_addon = 'прочее для windows-игр' in (fcat or '').lower()
-    if re.search(r'(?:\[Антология\]|\bАнтология\b|\bAnthology\b)', clean, re.I):
-        no_a = re.sub(r'\[(?:Антология|Anthology|Scene|ISO|RIP|P2P|L|P|RUS|ENG|GOG|Steam)\]', ' ', clean, flags=re.I).strip()
-        prim = pick_prim(re.split(r'\s*(?:\(|\[P\]|\[L\]|\[RUS|\[ENG|\(\d{4})', RE_LEAD_TAGS.sub('', no_a).strip(), 1)[0].strip())
-        base = clean_b(prim) or prim or raw.strip()
-        sub = re.split(r'\s*(?:,|\+|I\s*,\s*II\b)', re.sub(r'^антология\s*[:\-–—]?\s*', '', base, flags=re.I).strip() if base.lower().startswith('антология') else prim, 1, flags=re.I)[0].strip()
-        fran = get_franchise(sub) if sub else ''
-        nm = fran if len(fran) >= 3 else (re.sub(r'^антология\s*[:\-–—]?\s*', '', base, flags=re.I).strip() or base)
-        return [f"{nm} (Антология)"], False
-    if ag := [x for x in (_clean_br(y) for y in _extract_addon_game(clean, cat_addon=cat_addon)) if x]:
-        return ag, len(ag) > 1
-    is_pk = bool(re.search(r'\[(?:Сборник|Trilogy|Collection)\]', clean, re.I))
-    prim = pick_prim(re.split(r'\s*(?:\[P\]|\[L\]|\[RUS|\[ENG|\(\d{4})', RE_LEAD_TAGS.sub('', clean).strip(), 1)[0].strip())
-    if not is_pk and '+' not in prim and re.match(r'^[^()]{6,}\([^()]{4,}\)', prim):
-        prim = re.sub(r'\s*\([^()]{4,}\)', '', prim).strip()
-    base = _clean_br(clean_b(prim)) or clean_b(prim) or prim or raw.strip()
-    if re.match(r'^\d+\s*,\s*\d+\s*,\s*\d+\b', prim) or (not is_pk and not re.search(r'(?:\d\s*(?:\+|,(?!\d{3}\b))\s*\d|\+\s*[A-ZА-ЯЁ0-9])', prim)):
-        return [base], False
-    br = []
-    if mn := re.match(r'^([A-Za-zА-Яа-яЁё0-9\'\s:-]+?)\s+(1\s*[+,]\s*2.*)$', prim):
-        fran = get_franchise(mn.group(1))
-        for t in [x.strip(' -—:') for x in RE_SEP.split(RE_ED.sub('', mn.group(2))) if x.strip()]:
-            br.append(fran if t == '1' else f"{fran} {t}")
-    elif mp := re.match(r'^([A-Za-zА-Яа-яЁё0-9\'\s:-]+?)\s*\(([^)]+)\)$', prim):
-        fran = get_franchise(mp.group(1))
-        for t in [x.strip() for x in RE_SEP.split(mp.group(2)) if x.strip()]:
-            br.append(f"{fran} {clean_b(t)}")
-    else:
-        pts = [p.strip() for p in RE_SEP.split(prim) if p.strip()]
-        pref = get_franchise(pts[0]) if pts else ''
-        for i, p in enumerate(pts):
-            if cb := clean_b(p):
-                br.append(f"{pref} {cb}" if (i > 0 and pref and pref.lower() not in cb.lower() and (not is_pk or RE_BARE_NUM.match(cb))) else cb)
-    return list(dict.fromkeys(x for x in (_clean_br(y) for y in br) if x)) or [base], True
+    clean = RE_PREFIX.sub('', (raw or '').strip()).strip()
+    if not clean: return ['Прочее'], False
+    if RE_DEMO_TAG.search(clean):
+        return ['Демоверсии (Demo)'], False
+    cat_addon = bool(re.search(r'(?:прочее\s+для\s+windows-игр|русификатор|моды,\s+дополнения)', fcat or '', re.I))
+    fb = ['Прочее (моды и патчи)'] if cat_addon else ['Прочее']
+    if ad := _extract_addon_game(clean, cat_addon=cat_addon):
+        res_ad = list(dict.fromkeys([_clean_br(x) for x in ad if _clean_br(x)]))
+        return (res_ad, len(res_ad) > 1) if res_ad else (fb, False)
+    no_lead = RE_LEAD_TAGS.sub('', clean).strip()
+    is_anth = bool(re.search(r'(?:\[\s*Антология\s*\]|\bАнтология\b|\bAnthology\b)', clean, re.I))
+    head = re.split(r'\s*(?:\(|\[|\\)', no_lead, maxsplit=1)[0].strip()
+    if m_anth := re.match(r'^(.+?)\s+[-–—]\s+Антология\b', head, re.I):
+        head = m_anth.group(1).strip()
+        is_anth = True
+    if ':' in head:
+        left, right = head.split(':', 1)
+        if re.search(r'\b(?:антология|anthology|трилогия|trilogy|дилогия|квадрология|пенталогия|коллекция|сборник)\b', left, re.I) and len(right.strip()) >= 3:
+            head = right.strip()
+            is_anth = True
+        elif re.search(r'\b(?:антология|anthology|трилогия|trilogy|дилогия|квадрология|пенталогия)\b', right, re.I) and len(left.strip()) >= 3:
+            head = left.strip()
+            is_anth = True
+    if not head:
+        return fb, False
+    parts = [p.strip() for p in RE_SEP.split(head) if p.strip()]
+    if is_anth:
+        base_name = clean_b(parts[0] if parts else head)
+        return ([f"{base_name} (Антология)"], True) if base_name else (fb, False)
+    if len(parts) > 1:
+        p0 = parts[0]
+        fr = get_franchise(p0)
+        res = []
+        for idx, p in enumerate(parts):
+            if idx == 0:
+                cb = clean_b(p)
+            else:
+                if RE_BARE_NUM.match(p):
+                    cb = clean_b(f"{fr} {p}")
+                elif ':' not in p and fr and len(fr) >= 3 and not p.lower().startswith(fr.lower()[:4]):
+                    cb = clean_b(f"{fr} {p}")
+                else:
+                    cb = clean_b(p)
+            cb = _clean_br(cb)
+            if cb and cb not in res:
+                res.append(cb)
+        return (res[:12], len(res) > 1) if res else (fb, False)
+    cb = _clean_br(clean_b(head))
+    return ([cb], False) if cb else (fb, False)
 # === END BLOCK: main ===

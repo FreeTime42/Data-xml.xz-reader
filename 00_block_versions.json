@@ -215,9 +215,9 @@
       "desc": "[Шаг 3а/3] Размечаем 2_branches.py на блоки (addon, main) и добавляем в addon обработку Чит/Объекты/Прически/Одежда, фильтр версий в скобках и отсечку подзаголовков паков"
     },
     "main": {
-      "version": "v5.0-extract-branches-accepts-folder-cat",
-      "date": "2026-12-09 16:03",
-      "desc": "[Шаг 2б/3] Обновляем блок main в 2_branches.py (extract_branches принимает fcat и определяет cat_addon по папке Прочее для Windows-игр)"
+      "version": "v5.3-guarantee-nonempty-branches-fallback",
+      "date": "2026-12-09 17:12",
+      "desc": "[Шаг 1/1] Гарантируем непустой список веток в extract_branches (2_branches.py, BLOCK: main) при отсечке мусорных фрагментов, чтобы предотвратить IndexError в 2_test_parse.py"
     },
     "addon": {
       "version": "v6.3-route-all-unattributed-addons-to-basket-and-filter-ru-stubs",
