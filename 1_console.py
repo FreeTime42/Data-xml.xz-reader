@@ -131,9 +131,14 @@ def run_py(fn, new_win=False):
 # === END BLOCK: helpers ===
 
 # === BLOCK: menu ===
-# BUILD: v5.2-exact-col54-menu-alignment | DATE: 2026-12-08 17:46
+# BUILD: v5.3-stop-server-before-db-build | DATE: 2026-12-09 12:38
 # ENCODING: UTF-8 (no BOM)
-# CODE: (console_1_v52_formats_menu_rows_to_exact_col54_u8) — Formats every MENU_TPL row dynamically to column 54 so all opening parentheses align strictly with status/history pipes
+# CODE: (console_1_v53_stops_server_before_db_rebuild_u8) — Calls stop_server() before running 2_test_parse.py in menu option [4] and restarts 3_viewer.py after build completes
+
+# === BLOCK: menu ===
+# BUILD: v5.3-stop-server-before-db-build | DATE: 2026-12-09 12:38
+# ENCODING: UTF-8 (no BOM)
+# CODE: (console_1_v53_stops_server_before_db_rebuild_u8) — Calls stop_server() before running 2_test_parse.py in menu option [4] and restarts 3_viewer.py after build completes
 import msvcrt, time
 from importlib.util import spec_from_file_location, module_from_spec
 
@@ -156,7 +161,7 @@ _MENU_ITEMS = [
 
 MENU_TPL = "\n".join([
     "=" * 78,
-    "                        АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ (v5.2)",
+    "                        АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ (v5.3)",
     "=" * 78,
     *[l if l == "{line2}" else f"{l:<54}({r})" for l, r in _MENU_ITEMS],
     "=" * 78,
@@ -212,7 +217,12 @@ while True:
         os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)])
     elif cmd == '2': stop_server(); run_py('3_viewer.py', new_win=True)
     elif cmd == '3': run_py('2_grab.py')
-    elif cmd == '4': run_py('2_test_parse.py'); pause()
+    elif cmd == '4':
+        stop_server()
+        print("\033[93m[INFO] Сервер остановлен перед пересборкой базы...\033[0m")
+        run_py('2_test_parse.py')
+        run_py('3_viewer.py', new_win=True)
+        pause()
     elif cmd == '5': run_py('5_stats.py'); pause()
     elif cmd == '6': os.startfile(os.path.join(BASE, 'local_data'))
     elif cmd == '7': stop_server(); run_py('4_clean.py')
@@ -238,4 +248,5 @@ while True:
     elif cmd == '96': run_py('96_sys_info.py', new_win=True)
     elif cmd == '97': run_py('97_health_check.py')
     elif cmd == '0': stop_server(); break
+# === END BLOCK: menu ===
 # === END BLOCK: menu ===
