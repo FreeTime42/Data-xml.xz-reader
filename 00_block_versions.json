@@ -94,16 +94,16 @@
       "desc": "Разделяем 3_steam_idle.py на 2 компактных блока (core и tag_flt) чтобы навсегда исключить обрезку буфера"
     },
     "tag_flt": {
-      "version": "v1.8",
-      "date": "2026-12-08 21:24",
-      "desc": "Сбрасываем всю текущую выборку в серые (через POST /api/steam_purge) с сохранением имени pushQ в 3_steam_idle.py (BLOCK: tag_flt)"
+      "version": "v4.19-delegate-tag-flt-with-unused-markers",
+      "date": "2026-12-09 22:47",
+      "desc": "[Шаг 3/3] Разгрузка блока tag_flt в 3_steam_idle.py с маркерами UNUSED"
     }
   },
   "3_ui.py": {
     "full": {
-      "version": "v1.35",
-      "date": "2026-12-09 10:56",
-      "desc": "Подключаем компактный модуль истории поиска 3_q_hist.py в 3_ui.py (v4.31)"
+      "version": "v4.32-mount-steam-tags-filter",
+      "date": "2026-12-09 22:46",
+      "desc": "[Шаг 2/3] Подключение модуля steam_tags_filter.py в сборщик 3_ui.py"
     }
   },
   "0_upd_io.py": {
@@ -446,6 +446,18 @@
       "version": "v1.0-standalone-steam-applist-cleaner",
       "date": "2026-12-09 20:09",
       "desc": "[Шаг 2/3] Создаём автономный модуль 3_steam_clean.py, который только чистит local_data/steam_applist.json от мусора и сохраняет компактный local_data/data/steam_clean.txt.xz"
+    }
+  },
+  "steam_tags_filter.py": {
+    "full": {
+      "version": "v1.2-split-dict-and-ui-blocks",
+      "date": "2026-12-09 22:56",
+      "desc": "[Шаг 1/2] Разбиение steam_tags_filter.py на блоки dict и ui (< 4.5 КБ каждый)"
+    },
+    "ui": {
+      "version": "v1.3-unified-tag-counts-and-filter-ui",
+      "date": "2026-12-09 22:57",
+      "desc": "[Шаг 2/2] Наполнение блока ui в steam_tags_filter.py (объединённый подсчёт и фильтрация)"
     }
   }
 }

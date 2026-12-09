@@ -104,66 +104,12 @@ setTimeout(bootCachedRevs,220);setInterval(()=>{if(REV_BOOT&&!REV_Q.length&&REV_
 # === END BLOCK: core ===
 +
 # === BLOCK: tag_flt ===
-# BUILD: v4.12-purge-all-filtered-to-gray | DATE: 2026-12-08 21:24
+# BUILD: v4.19-delegate-tag-flt-with-unused-markers | DATE: 2026-12-09 23:02
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_idle_3_v412_purges_filtered_list_to_gray_preserving_pushQ_u8) — Clears all currently filtered rows to gray via POST /api/steam_purge keeping pushQ helper name for manifest check
+# CODE: (steam_idle_3_v419_delegates_tag_flt_with_unused_markers_u8) — Moves tag filter logic to steam_tags_filter.py while marking migrated functions with // UNUSED: per anti-regression contract
 
 r"""
-let STM_TAG_Q='',STM_TAGS_ALL=[],STM_TAG_ASC=false;
-function setTagFlt3(val){
-  STM_TAG_Q=String(val||'').trim();
-  const inp=document.getElementById('stm_tag_inp'),clr=document.getElementById('stm_tag_clr');
-  if(inp&&inp.value!==STM_TAG_Q)inp.value=STM_TAG_Q;
-  if(clr)clr.style.display=STM_TAG_Q?'inline-block':'none';
-  if(typeof render3==='function')render3(true);
-}
-function syncTagList3(){
-  const cnt=new Map(),seen=new Set();
-  const add=(t)=>{if(t)cnt.set(t,(cnt.get(t)||0)+1);};
-  if(typeof GPS3!=='undefined'&&Array.isArray(GPS3)&&GPS3.length){
-    GPS3.forEach(g=>{
-      const sq=cleanStm(g.title),rv=REV_M.get(sq)||REV_M.get(normStmK(sq));
-      const ts=(rv&&rv.ok&&Array.isArray(rv.tags)&&rv.tags.length)?rv.tags:((typeof _parseFldrChips3==='function')?_parseFldrChips3(g.folders).deep:[]);
-      ts.forEach(add);
-    });
-  }else{
-    REV_M.forEach((v,k)=>{
-      if(!v||!v.ok||!Array.isArray(v.tags)||!v.tags.length)return;
-      const uid=v.appid?('id:'+v.appid):('k:'+normStmK(k));
-      if(seen.has(uid))return;seen.add(uid);
-      v.tags.forEach(add);
-    });
-  }
-  STM_TAGS_ALL=[...cnt.entries()].sort((a,b)=>STM_TAG_ASC?(a[1]-b[1]||a[0].localeCompare(b[0])):(b[1]-a[1]||a[0].localeCompare(b[0])));
-}
-function renderTagDd3(open){
-  const inp=document.getElementById('stm_tag_inp');if(!inp)return;
-  let dd=document.getElementById('stm_tag_dd');
-  if(!open){if(dd)dd.style.display='none';return;}
-  syncTagList3();
-  const q=inp.value.trim().toLowerCase();
-  const list=q?STM_TAGS_ALL.filter(([t])=>t.toLowerCase().includes(q)):STM_TAGS_ALL;
-  if(!list.length){if(dd)dd.style.display='none';return;}
-  if(!dd){
-    dd=document.createElement('div');dd.id='stm_tag_dd';
-    dd.style.cssText='position:fixed;z-index:2100;background:#161b22;border:1px solid #3b4454;border-radius:6px;max-height:540px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,.8);font-size:12px;color:#e2e8f0';
-    document.body.appendChild(dd);
-    document.addEventListener('click',e=>{if(e.target!==inp&&!dd.contains(e.target))dd.style.display='none';});
-  }
-  const r=inp.getBoundingClientRect();
-  dd.style.left=r.left+'px';dd.style.top=(r.bottom+3)+'px';dd.style.width=Math.max(210,r.width)+'px';
-  const hd='<div style="position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:4px 9px;background:#1d222b;border-bottom:1px solid #303744;font-size:10.5px;color:#8f98a0"><span>Всего меток: <b>'+list.length+'</b></span><span id="tdd_srt" style="color:#63b3ed;cursor:pointer;font-weight:600">'+(STM_TAG_ASC?'Редкие ↑':'Частые ↓')+'</span></div>';
-  const rows=list.map(([t,n])=>'<div class="tdd-it" data-v="'+esc(t)+'" style="display:flex;justify-content:space-between;gap:8px;padding:5px 9px;cursor:pointer;border-bottom:1px solid #21262d"><span>'+esc(t)+'</span><span style="color:#718096;font-size:10.5px">'+n+'</span></div>').join('');
-  dd.innerHTML=hd+rows;
-  const srt=document.getElementById('tdd_srt');
-  if(srt)srt.onmousedown=e=>{e.preventDefault();e.stopPropagation();STM_TAG_ASC=!STM_TAG_ASC;renderTagDd3(true);};
-  dd.querySelectorAll('.tdd-it').forEach(el=>{
-    el.onmouseenter=()=>el.style.background='#242b38';
-    el.onmouseleave=()=>el.style.background='';
-    el.onmousedown=e=>{e.preventDefault();setTagFlt3(el.dataset.v);dd.style.display='none';};
-  });
-  dd.style.display='block';
-}
+// UNUSED: function add(){}, function setTagFlt3(){}, function syncTagList3(){}, function renderTagDd3(){}, function mountTagHdr3(){}
 async function runVisPurge3(){
   if(typeof hideStmTip==='function')hideStmTip();
   const sl=String.fromCharCode(47),nks=new Set();
@@ -177,7 +123,7 @@ async function runVisPurge3(){
   }
   syncStmLim();schedRevVis();
 }
-function mountTagHdr3(){
+function mountVisPurgeBtn3(){
   const ub=document.getElementById('stm_upd_box');
   if(ub&&!document.getElementById('stm_rf_vis')){
     const b=document.createElement('button');b.id='stm_rf_vis';b.className='btn';
@@ -185,42 +131,8 @@ function mountTagHdr3(){
     b.textContent='Видимые';b.onmouseenter=()=>showStmTip(b,'Сбросить и перепроверить текущую выборку из поиска/фильтра');b.onmouseleave=hideStmTip;b.onclick=runVisPurge3;
     ub.appendChild(b);
   }
-  const tb=document.getElementById('tb3'),tbl=tb&&tb.closest('table');
-  if(!tbl||document.getElementById('stm_tag_box'))return;
-  const th=tbl.querySelectorAll('th')[1];if(!th)return;
-  if(!window._tagHooked3&&typeof buildGroups3==='function'){
-    window._tagHooked3=true;
-    const orig=buildGroups3;
-    buildGroups3=function(...a){
-      const gs=orig.apply(this,a);
-      if(!STM_TAG_Q)return gs;
-      const q=STM_TAG_Q.toLowerCase();
-      return gs.filter(g=>{
-        const sq=cleanStm(g.title),rv=REV_M.get(sq)||REV_M.get(normStmK(sq));
-        const ts=(rv&&Array.isArray(rv.tags))?rv.tags:[];
-        return ts.some(t=>t.toLowerCase().includes(q))||String(g.folders||'').toLowerCase().includes(q);
-      });
-    };
-    tb.addEventListener('click',e=>{
-      const ch=e.target.closest('.ftags-box span');
-      if(!ch||ch.classList.contains('ftags-more'))return;
-      e.stopPropagation();
-      const tx=ch.textContent.trim();
-      setTagFlt3(STM_TAG_Q.toLowerCase()===tx.toLowerCase()?'':tx);
-    },true);
-  }
-  const w=document.createElement('div');w.id='stm_tag_box';
-  w.style.cssText='display:flex;align-items:center;gap:6px;width:100%';
-  w.innerHTML='<span>Метки</span><input id="stm_tag_inp" autocomplete="off" placeholder="Фильтр по тегу..." style="flex:1;min-width:90px;padding:2px 6px;font-size:11px;height:21px;background:#12151a;border:1px solid #374151;border-radius:4px;color:#e2e8f0"><button id="stm_tag_clr" class="btn bd" style="display:none;padding:1px 5px;font-size:10px;line-height:14px" title="Сбросить тег">×</button>';
-  th.textContent='';th.appendChild(w);
-  const inp=document.getElementById('stm_tag_inp'),clr=document.getElementById('stm_tag_clr');
-  inp.onfocus=()=>renderTagDd3(true);
-  inp.oninput=()=>{setTagFlt3(inp.value);renderTagDd3(true);};
-  inp.onclick=e=>{e.stopPropagation();renderTagDd3(true);};
-  clr.onclick=e=>{e.stopPropagation();setTagFlt3('');renderTagDd3(false);};
-  syncTagList3();
 }
-setInterval(mountTagHdr3,900);
+setInterval(mountVisPurgeBtn3,900);
 """
 # === END BLOCK: tag_flt ===
 )
