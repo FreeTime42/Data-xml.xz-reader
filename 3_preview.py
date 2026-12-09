@@ -1,6 +1,6 @@
-# BUILD: v2.1-multi-release-info-screenshots | DATE: 2026-12-09 09:58
+# BUILD: v2.3-parallel-info-image-prober | DATE: 2026-12-09 10:31
 # ENCODING: UTF-8 (no BOM)
-# CODE: (preview_3_v21_collects_screenshots_across_main_releases_u8) — Collects candidate .info images across all non-addon releases in a multi-item branch until up to 9 live screenshots are filled
+# CODE: (preview_3_v23_probes_up_to_60_info_images_in_6_parallel_workers_u8) — Collects up to 60 candidate .info images across 12 releases and probes them with 6 parallel workers until 13 live frames are found
 
 def get_preview(stm, brg, q, hash_str='', forum='', title='', items=None):
     nk = stm._sd().norm_q(q or title)
@@ -14,18 +14,18 @@ def get_preview(stm, brg, q, hash_str='', forum='', title='', items=None):
                     dt = ((stm._MEM.get(ak) or {}).get('val') or {}).get('data') or {}
                     if dt:
                         if dt.get('header_image'): imgs.append(dt['header_image'])
-                        imgs.extend(s.get('path_thumbnail') for s in (dt.get('screenshots') or [])[:8] if s.get('path_thumbnail'))
+                        imgs.extend(s.get('path_thumbnail') for s in (dt.get('screenshots') or [])[:12] if s.get('path_thumbnail'))
                         src = 'Steam (кэш)'; break
     if not imgs and not aid:
         cands = items if isinstance(items, list) and items else [{'hash': hash_str, 'forum': forum, 'title': title or q}]
         cands = sorted(cands, key=lambda x: (0 if x.get('ready') else 1))
-        for it in cands[:8]:
+        for it in cands[:12]:
             inf = brg.find_arc_info(it.get('hash', ''), it.get('forum', ''), it.get('title', '') or q) or {}
             if inf.get('poster'): imgs.append(inf['poster'])
             imgs.extend(inf.get('shots') or [])
-            if len(dict.fromkeys(imgs)) >= 32: break
+            if len(dict.fromkeys(imgs)) >= 60: break
         if imgs: src = 'Info раздачи'
-    return {'ok': bool(imgs or aid), 'src': src, 'aid': aid, 'imgs': list(dict.fromkeys(imgs))[:32]}
+    return {'ok': bool(imgs or aid), 'src': src, 'aid': aid, 'imgs': list(dict.fromkeys(imgs))[:60]}
 
 JS = r"""
 (function(){
@@ -42,7 +42,7 @@ JS = r"""
   }
   function hide(){clearTimeout(tm);curK='';const el=document.getElementById('stm_prv_card');if(el)el.style.display='none';}
   function place(tr){
-    const el=box(),rc=tr.getBoundingClientRect(),h=el.offsetHeight||330;
+    const el=box(),rc=tr.getBoundingClientRect(),h=el.offsetHeight||390;
     const left=Math.min(window.innerWidth-496,Math.max(12,rc.left+260));
     const top=Math.max(8,Math.min(window.innerHeight-h-8,(rc.bottom+h+10<=window.innerHeight)?(rc.bottom+4):(rc.top-h-4)));
     el.style.left=left+'px';el.style.top=top+'px';
@@ -56,15 +56,15 @@ JS = r"""
     return new Promise(res=>{
       const im=new Image();let done=false;
       const fin=ok=>{if(done)return;done=true;clearTimeout(to);res(ok&&(im.naturalWidth>=90&&im.naturalHeight>=50)?url:null);};
-      const to=setTimeout(()=>{im.src='';fin(false);},1200);
+      const to=setTimeout(()=>{im.src='';fin(false);},1100);
       im.onload=()=>fin(true);im.onerror=()=>fin(false);im.src=url;
     });
   }
   function paint(el,tr,title,src,imgs){
     const bg=src.startsWith('Steam')?'#1b3654':'#3b2654',fg=src.startsWith('Steam')?'#90cdf4':'#d6bcfa';
-    const topImg='<img src="'+esc(imgs[0])+'" style="width:100%;height:176px;object-fit:cover;border-radius:5px;border:1px solid #263142;display:block">';
-    const sub=imgs.slice(1,9),cols=Math.min(4,sub.length);
-    const grid=sub.length?('<div style="display:grid;grid-template-columns:repeat('+cols+',1fr);gap:5px;margin-top:5px">'+sub.map(u=>'<img src="'+esc(u)+'" style="width:100%;height:62px;object-fit:cover;border-radius:4px;border:1px solid #263142;display:block">').join('')+'</div>'):'';
+    const topImg='<img src="'+esc(imgs[0])+'" style="width:100%;height:172px;object-fit:cover;border-radius:5px;border:1px solid #263142;display:block">';
+    const sub=imgs.slice(1,13),cols=Math.min(4,sub.length);
+    const grid=sub.length?('<div style="display:grid;grid-template-columns:repeat('+cols+',1fr);gap:5px;margin-top:5px">'+sub.map(u=>'<img src="'+esc(u)+'" style="width:100%;height:56px;object-fit:cover;border-radius:4px;border:1px solid #263142;display:block">').join('')+'</div>'):'';
     el.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff">'+esc(title)+'</b><span style="background:'+bg+';color:'+fg+';padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700;flex-shrink:0">'+esc(src)+'</span></div>'+topImg+grid;
     el.style.display='block';place(tr);
   }
@@ -89,7 +89,7 @@ JS = r"""
     const sl=String.fromCharCode(47);
     const payload={
       q:q,
-      items:rels.slice(0,8).map(it=>({hash:it.hash||'',forum:it.db_forum||'',title:it.db_title||it.full_title||g.title,ready:Boolean(it.info_ready)}))
+      items:rels.slice(0,12).map(it=>({hash:it.hash||'',forum:it.db_forum||'',title:it.db_title||it.full_title||g.title,ready:Boolean(it.info_ready)}))
     };
     try{
       const r=await fetch(['','api','preview'].join(sl),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
@@ -102,22 +102,31 @@ JS = r"""
         status(tr,g.title,'Загрузка из Steam (1 HP)...','#63b3ed');
         const ad=await (await fetch(['','api','steam_app'].join(sl)+'?cc=RU&id='+encodeURIComponent(d.aid))).json();
         if(curK!==k)return;
-        const dt=(ad&&ad.data)||{},imgs=[dt.header_image,...(dt.screenshots||[]).slice(0,8).map(s=>s.path_thumbnail)].filter(Boolean);
+        const dt=(ad&&ad.data)||{},imgs=[dt.header_image,...(dt.screenshots||[]).slice(0,12).map(s=>s.path_thumbnail)].filter(Boolean);
         const res={ok:Boolean(imgs.length),src:ad.cached?'Steam (кэш)':'Steam',aid:d.aid,imgs:imgs};
         cache.set(k,res);
         if(imgs.length)paint(box(),tr,g.title,res.src,imgs);
         else status(tr,g.title,'В Steam нет скриншотов','#8f98a0');
         return;
       }
-      const live=[];
-      for(const imgU of (d.imgs||[])){
-        if(curK!==k||live.length>=9)break;
-        status(tr,g.title,'Проверка Info ('+live.length+'/9)...','#d6bcfa');
-        const ok=await probeImg(imgU);
-        if(ok&&!live.includes(ok)){live.push(ok);if(curK===k)paint(box(),tr,g.title,'Info раздачи',live);}
-      }
+      const urls=d.imgs||[],live=[];let idx=0,checked=0;
+      if(urls.length)status(tr,g.title,'Проверка Info (0/'+urls.length+')...','#d6bcfa');
+      await Promise.all(Array.from({length:Math.min(6,urls.length)},async()=>{
+        while(idx<urls.length&&live.length<13&&curK===k){
+          const u=urls[idx++];
+          const ok=await probeImg(u);
+          checked++;
+          if(curK!==k)return;
+          if(ok&&live.length<13&&!live.includes(ok)){
+            live.push(ok);
+            paint(box(),tr,g.title,'Info раздачи',live);
+          }else if(!live.length){
+            status(tr,g.title,'Проверка Info ('+checked+'/'+urls.length+')...','#d6bcfa');
+          }
+        }
+      }));
       cache.set(k,{ok:Boolean(live.length),src:'Info раздачи',imgs:live});
-      if(curK===k&&!live.length)status(tr,g.title,'Нет живых картинок в Info','#8f98a0');
+      if(curK===k&&!live.length)status(tr,g.title,'Нет живых картинок в Info ('+urls.length+' пров.)','#8f98a0');
     }catch(e){if(curK===k)status(tr,g.title,'Ошибка загрузки превью','#feb2b2');}
   }
   document.addEventListener('mouseover',e=>{
