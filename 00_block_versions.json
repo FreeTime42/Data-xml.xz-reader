@@ -41,6 +41,11 @@
       "version": "v1.0",
       "date": "2026-12-08 01:10",
       "desc": "Переводим имя файла в окне «Сохранить» на региональное время устройства (Список_YYYY-MM-DD_HH-MM) в 3_ui_tab3.py 2/2"
+    },
+    "full": {
+      "version": "v3.0-modular-router-map-for-tab3",
+      "date": "2026-12-09 15:33",
+      "desc": "[Шаг 7/7] Переключаем 3_ui_tab3.py на карту-роутер PARTS_MAP (4.6 КБ) и подключаем модули 3_ui_tab3_0..5"
     }
   },
   "1_console.py": {
@@ -348,6 +353,48 @@
       "version": "v1.3-support-fstring-js-prefixes",
       "date": "2026-12-09 14:27",
       "desc": "[Шаг 3/4] Расширяем регулярное выражение поиска JS-строк в 0_chk_js.py (v1.3) для поддержки f-строк и любых регистров префиксов (?:[rRfF]{0,2})?\"\"\""
+    }
+  },
+  "3_ui_tab3_0.py": {
+    "full": {
+      "version": "v1.2-tab3-part0-tags-only",
+      "date": "2026-12-09 15:31",
+      "desc": "[Шаг 1/6] Сохраняем компактный 3_ui_tab3_0.py (4.8 КБ: состояние MRK, фильтры Steam и панель тегов вкладки 3)"
+    }
+  },
+  "3_ui_tab3_1.py": {
+    "full": {
+      "version": "v1.0-tab3-part1-dialogs",
+      "date": "2026-12-09 15:31",
+      "desc": "[Шаг 2/6] Создаём модуль 3_ui_tab3_1.py (4.9 КБ: модальные окна тегов и диалоги сохранения/загрузки списков)"
+    }
+  },
+  "3_ui_tab3_2.py": {
+    "full": {
+      "version": "v1.0-tab3-part2-actions",
+      "date": "2026-12-09 15:31",
+      "desc": "[Шаг 3/6] Создаём модуль 3_ui_tab3_2.py (4.8 КБ: кнопки, ссылки Steam/Magnet, детекторы аддонов/MMO и moveJunkEnd)"
+    }
+  },
+  "3_ui_tab3_3.py": {
+    "full": {
+      "version": "v1.0-tab3-part3-status",
+      "date": "2026-12-09 15:32",
+      "desc": "[Шаг 4/6] Создаём модуль 3_ui_tab3_3.py (4.9 КБ: ячейки статуса, подстроки mkSub3, чипы меток и _moveStmToStatusCol3)"
+    }
+  },
+  "3_ui_tab3_4.py": {
+    "full": {
+      "version": "v1.2-tab3-part4-rows-and-addon-badge",
+      "date": "2026-12-09 15:33",
+      "desc": "[Шаг 5/7] Создаём 3_ui_tab3_4.py (2.6 КБ: отрисовка строк makeTr3 с плашкой АДДОН и виртуализация окна paintWin3)"
+    }
+  },
+  "3_ui_tab3_5.py": {
+    "full": {
+      "version": "v1.0-tab3-part5-window-and-render3",
+      "date": "2026-12-09 15:33",
+      "desc": "[Шаг 6/7] Создаём 3_ui_tab3_5.py (2.4 КБ: виртуализация paintWin3, фильтрация filterItems3, группировка buildGroups3 и render3)"
     }
   }
 }
