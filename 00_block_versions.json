@@ -332,9 +332,9 @@
   },
   "2_br_clean.py": {
     "full": {
-      "version": "v3.3-normalize-roman-dots-stalker-and-abbr-digits",
-      "date": "2026-12-09 19:30",
-      "desc": "[Шаг 1/2] В 2_br_clean.py убираем точку после римских цифр (III. -> III), фиксируем конечную точку в S.T.A.L.K.E.R. и отделяем цифру от аббревиатур (GTR2 -> GTR 2)"
+      "version": "v3.4-restore-need-for-speed-prefix-and-dedup-phrases",
+      "date": "2026-12-09 19:37",
+      "desc": "[Шаг 1/3] В 2_br_clean.py восстанавливаем префикс 'Need for' у обрезанных веток серии Speed и убираем дублирование повторяющихся фраз в начале названия"
     }
   },
   "3_q_hist.py": {
@@ -351,9 +351,9 @@
       "desc": "[Шаг 1/3] Размечаем 2_br_mods.py на блоки (tags, extract) и блокируем в скобках издателей ([Фаргус]), заглушки ([любая]) и версии ((для Русской/Английской версии), (фанатский порт))"
     },
     "extract": {
-      "version": "v3.5-filter-spaced-and-dotted-version-brackets",
-      "date": "2026-12-09 17:01",
-      "desc": "[Шаг 2/3] В 2_br_mods.py (BLOCK: extract) исключаем скобки с пробелом/точкой после v (v 1, v.1.2, v.102, v.1409) и оставшиеся служебные скобки из слепка"
+      "version": "v3.6-filter-tom11-20-descriptive-and-tech-brackets",
+      "date": "2026-12-09 19:37",
+      "desc": "[Шаг 2/3] В 2_br_mods.py (BLOCK: extract) исключаем технические и русские описательные скобки из томов 11-20 (от ..., convertion, singleplayer, разные, распаковывает, решена проблема)"
     },
     "tags": {
       "version": "v3.4-block-blue-byte-and-sims-resource-tags",
@@ -424,9 +424,9 @@
       "desc": "[Шаг 3/3] Передаём папку-источник fcat в br2.extract_branches(ft, fcat) в 2_test_parse.py (BLOCK: parser)"
     },
     "builder": {
-      "version": "v3.8-auto-unify-near-duplicate-branches-in-builder",
-      "date": "2026-12-09 19:30",
-      "desc": "[Шаг 2/2] В 2_test_parse.py (BLOCK: builder) добавляем авто-канонизацию почти-дублей имён веток по всей базе перед сохранением database.json"
+      "version": "v3.9-enrich-all-unlinked-addons-from-info-archives",
+      "date": "2026-12-09 19:38",
+      "desc": "[Шаг 3/3] В 2_test_parse.py (BLOCK: builder) расширяем привязку по полю 'Название игры:' из архивов Info на все непривязанные раздачи раздела дополнений (корзина + ORPHAN)"
     }
   }
 }

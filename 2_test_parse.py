@@ -74,9 +74,9 @@ def parse_file(fp, fcat):
 # === END BLOCK: parser ===
 
 # === BLOCK: builder ===
-# BUILD: v3.8-auto-unify-near-duplicate-branches-in-builder | DATE: 2026-12-09 19:30
+# BUILD: v3.9-enrich-all-unlinked-addons-from-info-archives | DATE: 2026-12-09 19:37
 # ENCODING: UTF-8 (no BOM)
-# CODE: (prs_2testparse_v38_auto_unifies_near_duplicate_branches_u8) — Adds _unify_branch_names() in BLOCK: builder to merge case/punctuation/spacing near-duplicates across all database items
+# CODE: (prs_2testparse_v39_enriches_all_unlinked_addons_from_info_u8) — Extends Info 'Название игры:' game recovery in BLOCK: builder to cover all unlinked addon items (both basket and ORPHAN branches)
 
 import glob, hashlib, html, lzma
 
@@ -113,17 +113,20 @@ def _unify_branch_names(items):
     return merged
 
 def _enrich_basket_from_info(items):
-    main_g, bsk = {}, {}
+    main_g, unlinked = {}, {}
     for it in items:
         fc = (it.get('folder_cat') or '').lower()
         if 'прочее для windows-игр' not in fc:
             for b in (it.get('branches') or []):
                 k = _nk_info(b)
                 if len(k) >= 3: main_g.setdefault(k, b)
-        elif 'Прочее (моды и патчи)' in (it.get('branches') or []):
+    for it in items:
+        fc = (it.get('folder_cat') or '').lower()
+        brs = it.get('branches') or []
+        if 'прочее для windows-игр' in fc and not any(_nk_info(b) in main_g for b in brs):
             k = _nk_info(it.get('full_title', ''))
-            if len(k) >= 6: bsk.setdefault(k, []).append(it)
-    if not bsk or not main_g: return 0
+            if len(k) >= 6: unlinked.setdefault(k, []).append(it)
+    if not unlinked or not main_g: return 0
     loc_d = os.path.join(BASE, 'local_data')
     xzs = [p for p in glob.glob(os.path.join(glob.escape(loc_d), '**', '*.xml.xz'), recursive=True) if any(w in os.path.basename(p).lower() for w in ('prochee', 'mody', 'igry')) and '20261128' not in os.path.basename(p)]
     rx_t, rx_c = re.compile(r'<title>(.*?)</title>', re.S | re.I), re.compile(r'<content>(.*?)</content>', re.S | re.I)
@@ -137,7 +140,7 @@ def _enrich_basket_from_info(items):
                     buf += ch; pts = buf.split('</torrent>'); buf = pts.pop()
                     for pt in pts:
                         mt = rx_t.search(pt)
-                        if not mt or _nk_info(mt.group(1)) not in bsk: continue
+                        if not mt or _nk_info(mt.group(1)) not in unlinked: continue
                         k = _nk_info(mt.group(1)); mc = rx_c.search(pt)
                         if not mc: continue
                         mg = rx_g.search(html.unescape(mc.group(1)))
@@ -146,7 +149,7 @@ def _enrich_basket_from_info(items):
                         cands = [raw_g] + br2.extract_branches(raw_g, 'Моды, дополнения, утилиты, патчи')[0]
                         hit = next((main_g[_nk_info(c)] for c in cands if _nk_info(c) in main_g), '')
                         if hit:
-                            for it in bsk.pop(k): it['branches'] = [hit]; it['name'] = hit; fixed += 1
+                            for it in unlinked.pop(k): it['branches'] = [hit]; it['name'] = hit; fixed += 1
         except Exception as e:
             print(f"[DEBUG] info_enrich {os.path.basename(xp)}: {e}")
     return fixed

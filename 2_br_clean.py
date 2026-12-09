@@ -1,6 +1,6 @@
-# BUILD: v3.3-normalize-roman-dots-stalker-and-abbr-digits | DATE: 2026-12-09 19:35
+# BUILD: v3.4-restore-need-for-speed-prefix-and-dedup-phrases | DATE: 2026-12-09 19:40
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_clean_2_v33_normalizes_roman_dots_stalker_and_abbr_digits_u8) — Strips dots after Roman numerals, enforces trailing dot on S.T.A.L.K.E.R., and spaces trailing digits on uppercase acronyms
+# CODE: (br_clean_2_v34_restores_nfs_prefix_and_dedups_phrases_u8) — Restores 'Need for ' prefix on truncated 'Speed ...' branches and collapses duplicated leading phrases
 
 import re, unicodedata
 
@@ -28,8 +28,8 @@ _ABBR_RULES = (
     (r'\bGTA\s*3\b', 'Grand Theft Auto III'), (r'\bGTA\s*4\b', 'Grand Theft Auto IV'),
     (r'\bGTA\s+SA\b', 'Grand Theft Auto San Andreas'), (r'\bGTA\s+VC\b', 'Grand Theft Auto Vice City'), (r'\bGTA\b', 'Grand Theft Auto'),
     (r'^(?:CoD\s*4|Call\s+of\s+Dury\s+4)(?:\s+Modern\s+Warfare)?$', 'Call of Duty 4 Modern Warfare'), (r'^CoD\b', 'Call of Duty'),
-    (r'\bNFS\b', 'Need for Speed'), (r'\bPro\s+Evoloution\s+Soccer\b', 'Pro Evolution Soccer'),
-    (r'\beFootball\s+(?:PES|Pro\s+Evolution\s+Soccer)\b', 'Pro Evolution Soccer'),
+    (r'\bNFS\b', 'Need for Speed'), (r'^Speed\s+(?=(?:3\s+Hot|Hot\s+Pursuit|ProStreet|Shift|The\s+Run|Undercover|Underground|Carbon|Most\s+Wanted)\b)', 'Need for Speed '),
+    (r'\bPro\s+Evoloution\s+Soccer\b', 'Pro Evolution Soccer'), (r'\beFootball\s+(?:PES|Pro\s+Evolution\s+Soccer)\b', 'Pro Evolution Soccer'),
     (r'\bPES\s*(0[5-9]|1[0-9])\b', r'Pro Evolution Soccer 20\1'), (r'\bPES\s*(20\d{2}|[56])\b', r'Pro Evolution Soccer \1'),
     (r'(?<!The\s)\b(?:Sims|Симс)\s*([234])\b', r'The Sims \1'), (r'\bThe\s+Sims\s*(?:II|2)\b', 'The Sims 2'), (r'\bThe\s+Sims\s*(?:III|3)\b', 'The Sims 3'), (r'\bThe\s+Sims\s*(?:IV|4)\b', 'The Sims 4'),
     (r'\b(?:S\.?T\.?A\.?L\.?K\.?E\.?R\.?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?|Сталкер[а]?|Stalker)\s*(?:ТЧ|SHOC|Тен[ьи]\s+Чернобыля|Shado[vw]\s+of\s+[CS]hernobyl)\b', 'S.T.A.L.K.E.R. Shadow of Chernobyl'),
@@ -64,6 +64,7 @@ def _norm_abbr(s):
     return re.sub(r'\b(The Elder Scrolls)\s+([1-5])\b', lambda m: f"{m.group(1)} {_AR_ROM[m.group(2)]}", s, flags=re.I)
 
 def _dedup_tail_num(s):
+    s = re.sub(r'^(.{4,35}?)\s+\1\b', r'\1', s, flags=re.I)
     if m := re.match(r'^(.+?)\s+([IVX]{1,4}|\d{1,2})\s+\1\s+([IVX]{1,4}|\d{1,2})(.*)$', s, re.I):
         n1, n2 = m.group(2).lower(), m.group(3).lower()
         if _ROM_EQ.get(n1, n1) == _ROM_EQ.get(n2, n2):

@@ -54,9 +54,9 @@ RE_COUNT_TOK = re.compile(
 # === END BLOCK: tags ===
 
 # === BLOCK: extract ===
-# BUILD: v3.5-filter-spaced-and-dotted-version-brackets | DATE: 2026-12-09 17:04
+# BUILD: v3.6-filter-tom11-20-descriptive-and-tech-brackets | DATE: 2026-12-09 19:41
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_mods_2_v35_filters_spaced_and_dotted_version_brackets_u8) — Rejects '[v 1]', '[v 44]', '(v.1.2)', '(v.1409)' version tags and remaining descriptive stub brackets in 2_br_mods.py
+# CODE: (br_mods_2_v36_filters_tom11_20_descriptive_brackets_u8) — Blocks remaining Russian descriptive and technical brackets ('от ...', 'convertion', 'singleplayer', 'разные', 'распаковывает') from snapshot parts 11-20
 
 _PAR_SKIP_RX = re.compile(
     r'^(?:\d{4}|(?:v|b|r)\.?\s*\d|beta|alpha|альфа|бета|final|rus|eng|nem|space|ground|lite|'
@@ -80,7 +80,9 @@ _PAR_SKIP_RX = re.compile(
     r'first\s+update|update\s+|title\s+update|wrapper|episodes?\s+\d|simulator\b|clone\s+hero|omod\b|'
     r'part\s*\d|только\s+\.|с\s+инсталлом|русификация\s+с|original\s*\+|внимание|работает|'
     r'pdf|png|mp4|cbr|cbz|epub|fb2|djvu|cartridge|complete\s+collections|'
-    r'фракции|кричалки|осознание|основам|сервер\+клиент|сталкер\s+т|vinyls|vc:?mp|version\d+|remaking|rhl\d+)',
+    r'фракции|кричалки|осознание|основам|сервер\+клиент|сталкер\s+т|vinyls|vc:?mp|version\d+|remaking|rhl\d+|'
+    r'от\s+|convertion|singleplayer|любительск|автономн|разные|распаковывает|решена\s+проблема|'
+    r'русский/|графитки|карты\s+для|коллекция\s+трасс|подборка\s+картин|на\s+основе|cpma|navi|ragdoll|mansion|iso\s*\+|light\s+\d)',
     re.I,
 )
 
