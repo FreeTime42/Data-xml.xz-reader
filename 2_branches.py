@@ -1,6 +1,6 @@
-# BUILD: v4.1-fix-bare-numbers-in-packs-and-patch-versions | DATE: 2026-12-09 12:12
+# BUILD: v4.2-strip-alt-title-parens-in-single-releases | DATE: 2026-12-09 13:26
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_2_v41_fixes_bare_numbers_in_packs_and_patch_versions_u8) — Prepends franchise prefix to bare Roman/Arabic numbers inside [Сборник], skips pure numeric patch versions, and prevents empty branch strings
+# CODE: (br_2_v42_strips_alt_title_parens_in_single_releases_u8) — Strips parenthesized alternate regional titles in non-pack single releases so they merge cleanly with the primary game branch
 
 import os, re
 from importlib.util import spec_from_file_location, module_from_spec
@@ -87,6 +87,8 @@ def extract_branches(raw):
     if addon_gs := _extract_addon_game(clean): return addon_gs, len(addon_gs) > 1
     is_pack = bool(re.search(r'\[(?:Сборник|Trilogy|Collection)\]', clean, re.I))
     prim = pick_prim(re.split(r'\s*(?:\[P\]|\[L\]|\[RUS|\[ENG|\(\d{4})', RE_LEAD_TAGS.sub('', clean).strip(), maxsplit=1)[0].strip())
+    if not is_pack and '+' not in prim and re.match(r'^[^()]{6,}\([^()]{4,}\)', prim):
+        prim = re.sub(r'\s*\([^()]{4,}\)', '', prim).strip()
     base = clean_b(prim) or prim or raw.strip()
     if re.match(r'^\d+\s*,\s*\d+\s*,\s*\d+\b', prim) or (not is_pack and not re.search(r'(?:\d\s*(?:\+|,(?!\d{3}\b))\s*\d|\+\s*[A-ZА-ЯЁ0-9])', prim)): return [base], False
     br = []
