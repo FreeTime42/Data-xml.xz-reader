@@ -74,9 +74,9 @@ def parse_file(fp, fcat):
 # === END BLOCK: parser ===
 
 # === BLOCK: builder ===
-# BUILD: v3.9-enrich-all-unlinked-addons-from-info-archives | DATE: 2026-12-09 19:37
+# BUILD: v4.1-offline-steam-index-check-and-report-only | DATE: 2026-12-09 20:15
 # ENCODING: UTF-8 (no BOM)
-# CODE: (prs_2testparse_v39_enriches_all_unlinked_addons_from_info_u8) — Extends Info 'Название игры:' game recovery in BLOCK: builder to cover all unlinked addon items (both basket and ORPHAN branches)
+# CODE: (prs_2testparse_v41_offline_steam_index_check_and_report_u8) — Checks local presence of steam_clean.txt.xz without network calls, prints status report during [4] build, and works seamlessly if absent
 
 import glob, hashlib, html, lzma
 
@@ -88,7 +88,22 @@ def _cap_rank(s):
     lo = len(re.findall(r'[a-zа-яё]', s))
     return -50 if (up > 3 and lo == 0) else (up * 2 + (4 if '.' in s else 0))
 
-def _unify_branch_names(items):
+def _get_steam_canon_map():
+    xz_fp = os.path.join(DATA_DIR, 'steam_clean.txt.xz')
+    raw_fp = os.path.join(BASE, 'local_data', 'steam_applist.json')
+    try:
+        sp_c = spec_from_file_location("stm_cln", os.path.join(BASE, "3_steam_clean.py"))
+        mc = module_from_spec(sp_c); sp_c.loader.exec_module(mc)
+        if not os.path.exists(xz_fp) and os.path.exists(raw_fp):
+            mc.clean_steam_applist(raw_fp, xz_fp, remove_raw=False)
+        if not os.path.exists(xz_fp):
+            return {}, "отсутствует (запустите 3_steam_fetch.py + 3_steam_clean.py)"
+        idx = mc.load_steam_index(xz_fp)
+        return idx, f"ОК ({len(idx):,} игр)" if idx else "файл пуст или повреждён"
+    except Exception as e:
+        return {}, f"ошибка чтения ({e})"
+
+def _unify_branch_names(items, stm_idx=None):
     stats = {}
     for it in items:
         is_m = 0 if 'прочее для windows-игр' in (it.get('folder_cat') or '').lower() else 1
@@ -99,7 +114,11 @@ def _unify_branch_names(items):
             v[0] += is_m; v[1] += 1
     canon = {}
     for sk, variants in stats.items():
-        if len(variants) > 1:
+        stm_nm = stm_idx[sk][1] if (stm_idx and sk in stm_idx) else ''
+        if stm_nm:
+            for v_name in variants:
+                if v_name != stm_nm: canon[v_name] = stm_nm
+        elif len(variants) > 1:
             best = max(variants.items(), key=lambda kv: (kv[1][0], kv[1][1], _cap_rank(kv[0])))[0]
             for v_name in variants:
                 if v_name != best: canon[v_name] = best
@@ -199,8 +218,9 @@ all_items = [v[1] for v in best_map.values()]
 if not all_items and files_cnt > 0:
     print("[ОШИБКА] Распознано 0 раздач — перезапись базы заблокирована!"); sys.exit(1)
 
+stm_idx, stm_rep = _get_steam_canon_map()
 info_fixed = _enrich_basket_from_info(all_items)
-unif_cnt = _unify_branch_names(all_items)
+unif_cnt = _unify_branch_names(all_items, stm_idx=stm_idx)
 added_new, updated_ver, moved_cat = 0, 0, 0
 for it in all_items:
     k = (it['full_title'], it['size'])
@@ -219,6 +239,6 @@ with open(os.path.join(DATA_DIR, 'database.csv'), 'w', encoding='utf-8-sig', new
     for x in all_items: w.writerow([x['full_title'], x['name'], x['author'], x['folder_cat'], x['size'], x['seeds'], x['leeches'], x['downloads']])
 
 dups = raw_cnt - len(all_items)
-print(f"[OK] [{ts}] Файлов: {files_cnt} (дублей файлов: {cleaned_cnt}, переименовано: {renamed_cnt})")
-print(f"     В базе: {len(all_items)} | Из Info: +{info_fixed} | Склеено дублей имён: +{unif_cnt} | Дублей: {dups}")
+print(f"[OK] [{ts}] Файлов: {files_cnt} (дублей: {cleaned_cnt}, переим.: {renamed_cnt}) | Справочник Steam: {stm_rep}")
+print(f"     В базе: {len(all_items)} | Из Info: +{info_fixed} | Выровнено имён: +{unif_cnt} | Дублей: {dups}")
 # === END BLOCK: builder ===

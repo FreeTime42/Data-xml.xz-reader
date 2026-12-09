@@ -55,9 +55,9 @@
       "desc": "Выравниваем колонки статуса баз и истории обновлений в 1_console.py (BLOCK: helpers) строго по вертикальной оси меню (позиция 54) 2/3"
     },
     "menu": {
-      "version": "v5.9-highlight-menu-item-9-in-orange",
-      "date": "2026-12-09 19:14",
-      "desc": "Выделяем пункт [9] Служебные в главном меню 1_console.py (BLOCK: menu) ярким оранжевым цветом для лучшей видимости"
+      "version": "v6.0-remove-auto-server-start-on-menu-4",
+      "date": "2026-12-09 20:15",
+      "desc": "Убираем автозапуск веб-сервера 3_viewer.py после пересборки базы в пункте [4] меню 1_console.py (BLOCK: menu)"
     }
   },
   "3_steam.py": {
@@ -424,9 +424,9 @@
       "desc": "[Шаг 3/3] Передаём папку-источник fcat в br2.extract_branches(ft, fcat) в 2_test_parse.py (BLOCK: parser)"
     },
     "builder": {
-      "version": "v3.9-enrich-all-unlinked-addons-from-info-archives",
-      "date": "2026-12-09 19:38",
-      "desc": "[Шаг 3/3] В 2_test_parse.py (BLOCK: builder) расширяем привязку по полю 'Название игры:' из архивов Info на все непривязанные раздачи раздела дополнений (корзина + ORPHAN)"
+      "version": "v4.1-offline-steam-index-check-and-report-only",
+      "date": "2026-12-09 20:14",
+      "desc": "В 2_test_parse.py (BLOCK: builder) переводим работу со справочником Steam в строго локальный режим (без сетевых запросов): проверка наличия, отчёт в консоль и штатная работа при отсутствии файла"
     }
   },
   "3_steam_fetch.py": {
