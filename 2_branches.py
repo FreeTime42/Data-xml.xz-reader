@@ -16,9 +16,9 @@ pick_prim, clean_b, get_franchise = _bc.pick_prim, _bc.clean_b, _bc.get_franchis
 RE_TECH_TAG, RE_PUB_PAR, _pick_bracket_games, extract_mods_game = _bm.RE_TECH, _bm.RE_PUB_PAR, _bm.pick_brackets, _bm.extract_mods_game
 
 # === BLOCK: addon ===
-# BUILD: v6.0-filter-games-line-preposition-and-tom51-60-junk | DATE: 2026-12-09 16:49
+# BUILD: v6.1-reverse-target-prepositions-and-block-engine-noise | DATE: 2026-12-09 17:04
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_2_v60_filters_games_line_and_tom51_60_junk_u8) — Blocks 'для игр линейки' target preposition and remaining descriptive stub phrases from snapshot parts 51-60
+# CODE: (br_2_v61_reverses_target_prepositions_and_blocks_engine_noise_u8) — Scans target prepositions in reverse order to handle double-'для' titles and blocks non-game nouns like 'движка' and 'сборных'
 
 RE_VR_ONLY = re.compile(r'(?:\bvr\s*only\b|\bonly\s*vr\b|только\s*vr)', re.I)
 RE_STUDIO_HEAD = re.compile(r'^(?:SynthvoiceRu|GamesVoice|Mechanics\s+VoiceOver|R\.?G\.?\s*MVO|Cool-Games|Strategic\s+Music|ElikaStudio)\b\s*[-—:–]?\s*', re.I)
@@ -26,7 +26,7 @@ RE_LEAD_MOD_GAME = re.compile(r'^((?:The\s+)?(?:Sims|Симс)(?:\s*[234])?(?!\s
 RE_ADDON_HEAD = re.compile(r'^(?:Все\s+(?:официальные\s+)?|Второй\s+)?(?:Русификатор(?:\s+(?:текста|звука|озвучки|текста\s+и\s+звука))?|Озвучка(?:\s+от)?|Модификаци[яи]|Мод(?:ы|пак)?|Mod(?:\s+for)?|Аддон(?:ы)?|Addon(?:s)?|Чит(?:ы)?|Cheat(?:s)?|Объект(?:ы|ов)|Прическ[иа]|Одежд[аы]|Сборник(?:и)?\s+(?:модов|карт|чартов|песен|треков|кампаний|дополнений)|Сборка\s+(?:объектов|модов|дополнений)|(?:\d+\s+(?:лучших\s+)?)?Дополнительн(?:ые|ая|ый|ых)\s+(?:карты|моды|сценарии|миссии|кампаний|компаний|текстуры|объекты)|Набор(?:\s+[а-яё]+){0,3}|Карты|Скины|4К\s+HD\s+скины|High\s+Quality\s+Graphics|HD\s+Textures?|Сценарии|Столы|Руководство|Guide|Прохождение|Редактор(?:\s+сохранений)?|Утилита|Патч[и]?(?:\s*\+\s*Crack)?|Patch|Дополнение|Пак|Официальн(?:ый|ая|ое|ые)\s+(?:патч[и]?|обновлени[ея]|конверт)|Архив\s+патчей|Артбук|Artbook|Арты|Книга|Бонусн(?:ый|ые)\s+(?:диск|материалы)|Смешанное\s+содержимое|Эмулятор)\b', re.I)
 RE_ADDON_TAIL = re.compile(r'(?:\s+[-–—]\s+(?:Пакет|Русификатор|Озвучка|Перевод|Текст|Звук|Мод|Сборка|Версия|Адаптация|игровые\s+материалы|\d+\s+построек|v?\d|от\s)|\s+(?:с\s+[\d.]+\s+по\s+[\d.]+|v?\d+\.\d+[\.\d\w-]*|Текст|Звук|Озвучка|Benchmark|Правильный\s+Русификатор|взрослой\s+направленности)\b|\.\s*(?:Fan\s+Map\s+Pack|Map\s+Pack|Набор\s+.*)|\s*\+.*$|,\s*(?:патч|утилит|программ).*).*$', re.I)
 RE_BARE_NUM = re.compile(r'^(?:\d+|I{1,4}|IV|V|VI{0,3}|IX|X|EX)$', re.I)
-RE_JUNK_BR = re.compile(r'^(?:\d{4,}|[<>~+]?\d+\s*(?:maps?|карт[ыа]?|tracks?|трек(?:ов|и)|mods?|мод(?:ов|ы))|любая|версия|альфа\s+версия|обновлен[оа]?|обновлени[ея]|модификац[ияи]|мод[ыа]?|модпак|модули|русификатор|официальн(?:ый|ые|ое|ая)|утилиты|патч[и]?|сборник(?:\s+модов)?|моды\s+и\s+патчи|английская|русская|немецкая|русский\s*\+\s*английский|адд\s*он|беременных|геймпадов|джойстиков|обучения|настройки|игры|игре|рестораны|сада|макияж|знаменитости|каталог|part\s*\d+|pt\.?\s*\d+|ним|томми|танки|звуки|карты|версии|версии\s+игры|полный\s+комплект|стандартная|профессиональный|обновляемая|сингл|клиент|серв|отдельно|мужская/женская|набор\s+реалистичных\s+линз)$', re.I)
+RE_JUNK_BR = re.compile(r'^(?:\d{4,}|(?:v|b|r)\.?\s*[\d.,]+|[<>~+]?\d+\s*(?:maps?|карт[ыа]?|tracks?|трек(?:ов|и)|mods?|мод(?:ов|ы))|любая|версия|альфа\s+версия|обновлен[оа]?|обновлени[ея]|модификац[ияи]|мод[ыа]?|модпак|модули|русификатор|официальн(?:ый|ые|ое|ая)|утилиты|патч[и]?|сборник(?:\s+модов)?|моды\s+и\s+патчи|английская|русская|немецкая|русский\s*\+\s*английский|адд\s*он|беременных|геймпадов|джойстиков|обучения|настройки|игры|игре|рестораны|сада|макияж|знаменитости|каталог|part\s*\d+|pt\.?\s*\d+|ним|томми|танки|звуки|карты|версии|версии\s+игры|полный\s+комплект|стандартная|профессиональный|обновляемая|сингл|клиент|серв|отдельно|мужская/женская|набор\s+реалистичных\s+линз|фракции|кричалки|осознание|основам|симс)$', re.I)
 
 def _clean_br(s):
     s = re.sub(r'^\d{4,}\s+(?=[A-Za-zА-Яа-яЁё]{3,})', '', (s or '').strip()).strip()
@@ -43,9 +43,9 @@ def _extract_addon_game(clean, cat_addon=False):
     if not is_ad and not has_vr: return []
     if bg := _pick_bracket_games(nl): return bg
     if pg := _bm._pick_parens(nl): return pg
-    if m := re.search(r'\b(?:для\s+(?:сетевой\s+)?игры|к\s+играм|к\s+игре|к|для|for)\s+(?:игры\s+)?([^(\[\]]+)', nl, re.I):
+    for m in reversed(list(re.finditer(r'\b(?:для\s+(?:сетевой\s+)?игры|к\s+играм|к\s+игре|к|для|for)\s+(?:игры\s+)?([^(\[\]]+)', nl, re.I))):
         tgt = RE_ADDON_TAIL.sub('', m.group(1).lstrip(': ')).strip()
-        if not re.match(r'^(?:русск|английск|немецк|любой|любых|пираток|режима|глобальн|беременн|детей|подростк|студент|мужчин|женщин|симов|домов|всех\s+аддон|различным|геймпад|джойстик|обучен|настройк|игре\b|мануал|игр\s+линейки|линейки|gog|v?\d)', tgt, re.I):
+        if not re.match(r'^(?:русск|английск|немецк|любой|любых|пираток|режима|глобальн|беременн|детей|подростк|студент|мужчин|женщин|симов|домов|всех\s+аддон|различным|геймпад|джойстик|обучен|настройк|игре\b|мануал|игр\s+линейки|линейки|движка|одиночной|рождеств|сборных|зс\+авн|и\s+the\s+sims|повышени|работы|создани|gog|v?\d)', tgt, re.I):
             rps = [p.strip() for p in RE_SEP.split(tgt) if p.strip()]
             res = [clean_b(p) for p in rps[:4] if len(clean_b(p)) >= 3 and len(clean_b(p).split()) <= 5 and (re.search(r'[A-Za-z]{3,}', clean_b(p)) or clean_b(p)[0].isupper()) and not RE_TECH_TAG.match(clean_b(p)) and not RE_JUNK_BR.match(clean_b(p))]
             if res: return res

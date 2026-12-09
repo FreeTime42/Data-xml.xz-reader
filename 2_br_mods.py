@@ -10,9 +10,9 @@ _bc = module_from_spec(_sp); _sp.loader.exec_module(_bc)
 clean_b = _bc.clean_b
 
 # === BLOCK: tags ===
-# BUILD: v2.8-add-remaining-publishers-and-stub-tags | DATE: 2026-12-09 16:40
+# BUILD: v3.4-block-blue-byte-and-sims-resource-tags | DATE: 2026-12-09 16:59
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_mods_2_v28_adds_remaining_publishers_and_stub_tags_u8) — Adds remaining Russian publishers, scene groups, and status stub words to RE_TECH and RE_PUB_PAR
+# CODE: (br_mods_2_v34_blocks_blue_byte_and_sims_resource_tags_u8) — Adds Blue Byte Software and The Sims Resource to RE_PUB_PAR in BLOCK: tags of 2_br_mods.py
 
 RE_TECH = re.compile(
     r'^(?:RUS|ENG|NEM|GER|MULTI|JPN|CHI|KOR|ZHS|ZHT|FRA|SPA|ITA|P|L|DL|P2P|Scene|ISO|RIP|'
@@ -36,6 +36,7 @@ RE_PUB_PAR = re.compile(
     r'(?:\b(?:Акелла|1[СC]|Бука|Новый\s+Диск|Руссобит(?:-М)?|Фаргус|Триада|7\s*Волк|'
     r'СофтКлаб|Экс[Фф]орс|МедиаХауз|Медиа-Сервис|Snowball|GSC|Nival|Larian|Ubisoft|EA|'
     r'Electronic\s+Arts|Valve|Bethesda|Activision|Paradox\s+Interactive|Sega|Piranha\s+Bytes|'
+    r'Blue\s+Byte(?:\s+Software)?|The\s+Sims\s+Resour[cs]e|'
     r'SCS\s+Software|TTL\s*T\.?Community|COOL[\s-]GAMES|SynthVoice(?:Ru)?|GamesVoice|'
     r'Mechanics\s+VoiceOver|R\.?G\.?\s*MVO|Strategic\s+Music|ElikaStudio|Eloquence\s+Studio|'
     r'Replika|Voice\s+of\s+Folk|DreamVoice|ZoG(?:\s+Forum\s+Team)?|ENPY|Tolma4(?:\s+Team)?|'
@@ -53,12 +54,12 @@ RE_COUNT_TOK = re.compile(
 # === END BLOCK: tags ===
 
 # === BLOCK: extract ===
-# BUILD: v3.3-filter-mgvdub-and-media-file-formats | DATE: 2026-12-09 16:55
+# BUILD: v3.5-filter-spaced-and-dotted-version-brackets | DATE: 2026-12-09 17:04
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_mods_2_v33_filters_mgvdub_and_media_formats_u8) — Filters MGVdub voiceover tag and media file format lists ([PDF, PNG, MP4]) without altering Roman or Arabic game numerals
+# CODE: (br_mods_2_v35_filters_spaced_and_dotted_version_brackets_u8) — Rejects '[v 1]', '[v 44]', '(v.1.2)', '(v.1409)' version tags and remaining descriptive stub brackets in 2_br_mods.py
 
 _PAR_SKIP_RX = re.compile(
-    r'^(?:\d{4}|v?\d|b\d|beta|alpha|альфа|бета|final|rus|eng|nem|space|ground|lite|'
+    r'^(?:\d{4}|(?:v|b|r)\.?\s*\d|beta|alpha|альфа|бета|final|rus|eng|nem|space|ground|lite|'
     r'для\s+|поддерживаем|верси|фанатск|фан[\s-]мод|обновлен|обновл[её]н|мод[ыаоу]?|mod[s]?\b|модул|'
     r'звук|текст|патч|patch|набор\s+|сборник\s+|официальн|офиц\b|русификатор|перевод|исправлен|'
     r'открыти[ея]|unofficial|любой\s+патч|powerpack|launcher|randomizer|artbook|'
@@ -76,9 +77,10 @@ _PAR_SKIP_RX = re.compile(
     r'offline|none|package|no\s+cheats|not\s+audi|notes|navi\s+version|all\s+addons|add[\s-]?on|'
     r'gamedata|freight|passenger|iccup|cryengine|steam\s+workshop|эксклюзив|сборка|рсп|дополнение|'
     r'полный\s+комплект|стандартн|профессиональн|сингл\b|обновляем|winter\s+(?:pack|update)|'
-    r'first\s+update|update\s+|wrapper|episodes?\s+\d|simulator\b|clone\s+hero|omod\b|'
+    r'first\s+update|update\s+|title\s+update|wrapper|episodes?\s+\d|simulator\b|clone\s+hero|omod\b|'
     r'part\s*\d|только\s+\.|с\s+инсталлом|русификация\s+с|original\s*\+|внимание|работает|'
-    r'pdf|png|mp4|cbr|cbz|epub|fb2|djvu|cartridge|complete\s+collections)',
+    r'pdf|png|mp4|cbr|cbz|epub|fb2|djvu|cartridge|complete\s+collections|'
+    r'фракции|кричалки|осознание|основам|сервер\+клиент|сталкер\s+т|vinyls|vc:?mp|version\d+|remaking|rhl\d+)',
     re.I,
 )
 
@@ -87,7 +89,7 @@ def pick_brackets(txt):
     for m in re.finditer(r'\[([^\[\]]{2,180})(?:\]|$)', txt):
         inner = re.sub(r'^(?:addon\s+for|for|a)\s+', '', m.group(1).strip(), flags=re.I).strip(' "«»')
         if (RE_TECH.match(inner) or RE_LANG_COMBO.match(inner) or RE_PUB_PAR.search(inner)
-                or _PAR_SKIP_RX.match(inner) or re.match(r'^(?:v|b|r)?\d', inner, re.I)
+                or _PAR_SKIP_RX.match(inner) or re.match(r'^(?:v|b|r)\.?\s*\d', inner, re.I)
                 or re.match(r'^[A-ZА-ЯЁ]{2,4}$', inner)
                 or re.search(r'\b(?:mod|мод|modification|patch|патч|текст|звук|озвучка|release|bain|nmm|enb|port|online|revoice|sdk|kit)\b', inner, re.I)):
             continue
@@ -106,7 +108,7 @@ def pick_brackets(txt):
             cb = clean_b(raw_s) or raw_s
             if (len(cb) >= 3 and not RE_TECH.match(cb) and not RE_LANG_COMBO.match(cb)
                     and not RE_COUNT_TOK.match(cb) and not RE_PUB_PAR.search(cb) and not _PAR_SKIP_RX.match(cb)
-                    and cb.lower() != 'final' and not re.match(r'^(?:v|b|r)?[\d.]+$', cb, re.I)
+                    and cb.lower() != 'final' and not re.match(r'^(?:v|b|r)\.?\s*[\d.,]+$', cb, re.I)
                     and not re.match(r'^[A-ZА-ЯЁ]{2,4}$', cb) and cb not in out):
                 out.append(cb)
         if out:

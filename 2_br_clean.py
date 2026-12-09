@@ -1,6 +1,6 @@
-# BUILD: v2.7-strip-trailing-v-ver-mod-and-protect-live-for-speed | DATE: 2026-12-09 16:50
+# BUILD: v2.9-fix-stalker-apostrophe-and-pes-typo | DATE: 2026-12-09 17:04
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_clean_2_v27_strips_trailing_v_ver_mod_and_protects_lfs_u8) — Prevents 'Live For Speed' from losing 'Live For', strips trailing 'v/ver/mod/patch/version' tokens, and normalizes NWN, MTW2, X3, and Warcraft TFT aliases
+# CODE: (br_clean_2_v29_fixes_stalker_apostrophe_and_pes_typo_u8) — Normalizes Cyrillic S.T.A.L.K.E.R. with genitive apostrophe and fixes 'Pro Evoloution Soccer' spelling typo
 
 import re
 
@@ -8,7 +8,7 @@ RE_PREFIX = re.compile(r'^(?:[»√*!?#TТ]\s*·\s*|\[\s*Опрос\s*\]\s*|[^A-
 RE_ED = re.compile(r'\b(?:definitive|enhanced|remastered|redux|game\s+of\s+the\s+year|goty|complete|gold|deluxe|anniversary|classic|collection|collectors?(?:\'s)?|editon|edition|director\'?s\s*cut|next\s*gen|plus|ultimate\s+hd|(?:the\s+)?ultimate\s+box|game\s+of\s+the\s+yorha|bfg|atomic|upper\s+echelon|season\s+update|windows(?:\s+edition)?|windows[\s-]+native\s+версия|(?:золотое|серебряное|платиновое|коллекционное|полное|расширенное|подарочное|специальное)\s+издание)\b', re.I)
 RE_LEAD_TAGS = re.compile(r'^(?:\[[^\]]+\]\s*|\[[A-Za-z]+\[)+')
 RE_SEP = re.compile(r'\s*(?:\+|,(?!\d{3}\b))\s*')
-RE_TAIL_VER = re.compile(r'(?:\s+(?:v?\d+\.\d+(?:[\.\d\w-]*)?|build\s*\d+|update\s*\d+|gog|steam|версия|обновлено|version|ver|mod|patch|v))+$', re.I)
+RE_TAIL_VER = re.compile(r'(?:\s+(?:v?\d+\.\d+(?:[\.\d\w-]*)?|build\s*\d+|update\s*\d+|gog|steam|версия|обновлено|version|ver|patch|v))+$', re.I)
 RE_TAIL_LET = re.compile(r'(?<!\bof)\s+[RCLPG]$', re.I)
 RE_CJK = re.compile(r'[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+')
 _ROM_EQ = {'i': '1', 'ii': '2', 'iii': '3', 'iv': '4', 'v': '5', 'vi': '6', 'vii': '7', 'viii': '8', 'ix': '9', 'x': '10', 'xi': '11', 'xii': '12', 'xiii': '13', 'xiv': '14', 'xv': '15', 'xvi': '16'}
@@ -28,21 +28,21 @@ _ABBR_RULES = (
     (r'\bGTA\s*3\b', 'Grand Theft Auto III'), (r'\bGTA\s*4\b', 'Grand Theft Auto IV'),
     (r'\bGTA\s+SA\b', 'Grand Theft Auto San Andreas'), (r'\bGTA\s+VC\b', 'Grand Theft Auto Vice City'), (r'\bGTA\b', 'Grand Theft Auto'),
     (r'^(?:CoD\s*4|Call\s+of\s+Dury\s+4)(?:\s+Modern\s+Warfare)?$', 'Call of Duty 4 Modern Warfare'), (r'^CoD\b', 'Call of Duty'),
-    (r'\bNFS\b', 'Need for Speed'), (r'\beFootball\s+(?:PES|Pro\s+Evolution\s+Soccer)\b', 'Pro Evolution Soccer'),
+    (r'\bNFS\b', 'Need for Speed'), (r'\bPro\s+Evoloution\s+Soccer\b', 'Pro Evolution Soccer'),
+    (r'\beFootball\s+(?:PES|Pro\s+Evolution\s+Soccer)\b', 'Pro Evolution Soccer'),
     (r'\bPES\s*(0[5-9]|1[0-9])\b', r'Pro Evolution Soccer 20\1'), (r'\bPES\s*(20\d{2}|[56])\b', r'Pro Evolution Soccer \1'),
     (r'(?<!The\s)\b(?:Sims|Симс)\s*([234])\b', r'The Sims \1'), (r'\bThe\s+Sims\s*(?:II|2)\b', 'The Sims 2'), (r'\bThe\s+Sims\s*(?:III|3)\b', 'The Sims 3'), (r'\bThe\s+Sims\s*(?:IV|4)\b', 'The Sims 4'),
     (r'\b(?:S\.?T\.?A\.?L\.?K\.?E\.?R\.?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?|Сталкер[а]?|Stalker)\s*(?:ТЧ|SHOC|Тен[ьи]\s+Чернобыля|Shado[vw]\s+of\s+[CS]hernobyl)\b', 'S.T.A.L.K.E.R. Shadow of Chernobyl'),
     (r'\b(?:S\.?T\.?A\.?L\.?K\.?E\.?R\.?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?|Сталкер[а]?|Stalker)\s*(?:ЗП|COP|Зов\s+Припяти)\b', 'S.T.A.L.K.E.R. Call of Pripyat'),
     (r'\b(?:S\.?T\.?A\.?L\.?K\.?E\.?R\.?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?|Сталкер[а]?|Stalker)\s*(?:ЧН|CS|Чистое\s+Небо)\b', 'S.T.A.L.K.E.R. Clear Sky'),
-    (r'^(?:Stalker|Сталкер[а]?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?)$', 'S.T.A.L.K.E.R.'),
+    (r'^(?:Stalker|Сталкер[а]?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?(?:\'?а)?)$', 'S.T.A.L.K.E.R.'),
     (r'^Ведьмак(?:\s+([23]))?$', lambda m: f"The Witcher {m.group(1)}" if m.group(1) else 'The Witcher'),
     (r'\b(?:Command\s+and\s+Conquer|C&C|CNC)\b', 'Command & Conquer'), (r'\bMTW2\b|\bM2TW\b|\bMedieval\s+2\s+(?:TW|Total\s+War)\b', 'Medieval II Total War'),
     (r'\bCiv(?:ilisation)?\s*([345IVX]+)\b', r'Civilization \1'), (r'\b(?:HOMM|Heroes|Геро[иев]+(?:\s+Меча\s+и\s+Магии)?)\s*([2-5IVX]+)\b', r'Heroes of Might and Magic \1'),
-    (r'\bWarCr(?:aw|a)ft\s*(?:3|III)\s*(?:TFT|Frozen\s+Throne)\b', 'Warcraft III The Frozen Throne'), (r'\bWarCr(?:aw|a)ft\s*3\b', 'Warcraft III'),
+    (r'^Warcraft\s+III\s+Reign\s+of\s+Chaos.*$', 'Warcraft III'), (r'\bWarCr(?:aw|a)ft\s*(?:3|III)\s*(?:TFT|Frozen\s+Throne)\b', 'Warcraft III The Frozen Throne'), (r'\bWarCr(?:aw|a)ft\s*3\b', 'Warcraft III'),
     (r'\bNWN\s*2\b', 'Neverwinter Nights 2'), (r'^NWN$', 'Neverwinter Nights'), (r'^FALLOUT\s*3$', 'Fallout 3'),
     (r'\bX[3³]\s+Земной\s+конфликт\b', 'X3 Terran Conflict'), (r'\bMount\s*(?:&|and)\s*Blade\b', 'Mount & Blade'),
-    (r'\b(?:ArmA\s*II|Armed\s+Assault\s*2)\b', 'Arma 2'), (r'\bArmA\s*3\b', 'Arma 3'),
-    (r'\bFarming\s*/?\s*Landwirtschafts\s+Simulator\b', 'Farming Simulator'), (r'\bBiohazard\b', 'Resident Evil'),
+    (r'\b(?:ArmA\s*II|Armed\s+Assault\s*2)\b', 'Arma 2'), (r'\bArmA\s*3\b', 'Arma 3'), (r'\bBiohazard\b', 'Resident Evil'),
     (r'^Railworks(?:\s*3)?$', 'Train Simulator'), (r'^WWF\s+Raw$', 'WWE Raw'), (r'^Gothic\s+I$', 'Gothic'), (r'^Gothic\s+2$', 'Gothic II'),
 )
 

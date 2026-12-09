@@ -220,9 +220,9 @@
       "desc": "[Шаг 2б/3] Обновляем блок main в 2_branches.py (extract_branches принимает fcat и определяет cat_addon по папке Прочее для Windows-игр)"
     },
     "addon": {
-      "version": "v6.0-filter-games-line-preposition-and-tom51-60-junk",
-      "date": "2026-12-09 16:50",
-      "desc": "[Шаг 3/3] В 2_branches.py (BLOCK: addon) блокируем предлог 'для игр линейки' и оставшиеся описательные фразы из томов 51-60 в RE_JUNK_BR"
+      "version": "v6.1-reverse-target-prepositions-and-block-engine-noise",
+      "date": "2026-12-09 17:01",
+      "desc": "[Шаг 3/3] В 2_branches.py (BLOCK: addon) проверяем предлоги назначения с конца строки (для двойных 'для') и блокируем служебные слова после предлога (движка, одиночной, сборных)"
     }
   },
   "3_steam_dict.py": {
@@ -332,9 +332,9 @@
   },
   "2_br_clean.py": {
     "full": {
-      "version": "v2.7-strip-trailing-v-ver-mod-and-protect-live-for-speed",
-      "date": "2026-12-09 16:48",
-      "desc": "[Шаг 1/3] В 2_br_clean.py защищаем Live For Speed от обрезки For, убираем одинокие хвосты v/ver/mod/patch/version и унифицируем NWN, MTW2, X3, Warcraft TFT, Fallout 3 и The Sims 2"
+      "version": "v2.9-fix-stalker-apostrophe-and-pes-typo",
+      "date": "2026-12-09 17:00",
+      "desc": "[Шаг 1/3] В 2_br_clean.py исправляем родительный падеж с апострофом у S.T.A.L.K.E.R. и опечатку Pro Evoloution Soccer"
     }
   },
   "3_q_hist.py": {
@@ -351,14 +351,14 @@
       "desc": "[Шаг 1/3] Размечаем 2_br_mods.py на блоки (tags, extract) и блокируем в скобках издателей ([Фаргус]), заглушки ([любая]) и версии ((для Русской/Английской версии), (фанатский порт))"
     },
     "extract": {
-      "version": "v3.3-filter-mgvdub-and-media-file-formats",
-      "date": "2026-12-09 16:54",
-      "desc": "[Шаг 1/1] В 2_br_mods.py (BLOCK: extract) исключаем студию озвучки MGVdub и форматы файлов (PDF, PNG, MP4, CBR, CBZ) в скобках без изменения римских и арабских номеров игр"
+      "version": "v3.5-filter-spaced-and-dotted-version-brackets",
+      "date": "2026-12-09 17:01",
+      "desc": "[Шаг 2/3] В 2_br_mods.py (BLOCK: extract) исключаем скобки с пробелом/точкой после v (v 1, v.1.2, v.102, v.1409) и оставшиеся служебные скобки из слепка"
     },
     "tags": {
-      "version": "v2.8-add-remaining-publishers-and-stub-tags",
-      "date": "2026-12-09 16:38",
-      "desc": "[Шаг 1/3] Добавляем в RE_TECH и RE_PUB_PAR (2_br_mods.py, BLOCK: tags) оставшихся издателей/релиз-группы и технические слова-заглушки из слепка раздела модов"
+      "version": "v3.4-block-blue-byte-and-sims-resource-tags",
+      "date": "2026-12-09 16:58",
+      "desc": "[Шаг 2/2] Добавляем Blue Byte и The Sims Resource в RE_PUB_PAR (2_br_mods.py, BLOCK: tags)"
     }
   },
   "0_upd_stage.py": {
