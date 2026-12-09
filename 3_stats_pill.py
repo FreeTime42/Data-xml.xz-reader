@@ -1,6 +1,6 @@
-# BUILD: v1.5-ignore-leading-punctuation-in-name-sort | DATE: 2026-12-08 23:10
+# BUILD: v1.8-shift-save-buttons-left-of-divider | DATE: 2026-12-09 09:28
 # ENCODING: UTF-8 (no BOM)
-# CODE: (stats_pill_3_v15_strips_leading_symbols_when_sorting_names_u8) — Ignores leading punctuation/symbols when comparing titles in name sort while keeping CJK/exotic scripts at the bottom
+# CODE: (stats_pill_3_v18_moves_save_load_tag_left_and_pins_counter_right_u8) — Shifts Save/Load/+Tag container left next to user tags and keeps #stm_tri_cnt right-aligned below the update buttons
 
 JS = r"""
 (function(){
@@ -89,18 +89,21 @@ JS = r"""
   }
   function mountTriPill(){
     syncNameHdr();
-    const hp=document.getElementById('stm_tbl_hp');if(!hp)return;
     const old=document.getElementById('stm_db_cnt');if(old)old.remove();
+    const addBtn=document.getElementById('b_add_t3');
+    const host=addBtn&&addBtn.parentElement,bar=host&&host.parentElement;
+    if(!host||!bar)return;
+    if(host.style.marginLeft!=='14px')host.style.marginLeft='14px';
     const st=calcTri();if(!st)return;
     let box=document.getElementById('stm_tri_cnt');
     if(!box){
       box=document.createElement('div');box.id='stm_tri_cnt';
-      box.style.cssText='margin-left:auto;margin-right:6px;display:inline-flex;align-items:center;gap:4px;padding:2px 8px;font-size:11px;background:#141920;border:1px solid #2d3748;border-radius:6px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;user-select:none';
+      box.style.cssText='margin-left:auto;display:inline-flex;align-items:center;gap:5px;padding:3px 9px;font-size:11.5px;background:#141920;border:1px solid #2d3748;border-radius:6px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;user-select:none';
       box.innerHTML='<span id="tri_b" style="color:#63b3ed">0</span><span style="color:#4a5568">/</span><span id="tri_r" style="color:#feb2b2">0</span><span style="color:#4a5568">/</span><span id="tri_u" style="color:#8f98a0">0</span>';
-      hp.before(box);
       box.onclick=e=>e.stopPropagation();
       box.onmouseleave=()=>{if(typeof hideStmTip==='function')hideStmTip();};
     }
+    if(box.parentElement!==bar)bar.appendChild(box);
     const sig=st.blu+'|'+st.red+'|'+st.unk;
     if(_LAST_SIG!==sig){
       _LAST_SIG=sig;
