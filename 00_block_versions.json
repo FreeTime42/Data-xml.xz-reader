@@ -337,9 +337,9 @@
   },
   "2_br_clean.py": {
     "full": {
-      "version": "v3.4-restore-need-for-speed-prefix-and-dedup-phrases",
-      "date": "2026-12-09 19:37",
-      "desc": "[Шаг 1/3] В 2_br_clean.py восстанавливаем префикс 'Need for' у обрезанных веток серии Speed и убираем дублирование повторяющихся фраз в начале названия"
+      "version": "v3.5-fix-soundtrack-edition-and-doubled-title-words",
+      "date": "2026-12-09 21:03",
+      "desc": "[Шаг 1/2] В 2_br_clean.py добавляем 'soundtrack' в RE_ED (OneShot Soundtrack Edition -> OneShot), сохраняем удвоенные слова в начале названий (Doki Doki, Sakura Sakura) и защищаем Sunday Gold / Butterfly Collector"
     }
   },
   "3_q_hist.py": {
@@ -429,9 +429,9 @@
       "desc": "[Шаг 3/3] Передаём папку-источник fcat в br2.extract_branches(ft, fcat) в 2_test_parse.py (BLOCK: parser)"
     },
     "builder": {
-      "version": "v4.3-prompt-1-or-2-for-steam-index-download",
-      "date": "2026-12-09 20:19",
-      "desc": "В 2_test_parse.py (BLOCK: builder) заменяем вопрос Y/n на удобный выбор [1/2] (без переключения раскладки клавиатуры) при отсутствии справочника Steam"
+      "version": "v4.4-safe-steam-matryoshka-addon-recovery",
+      "date": "2026-12-09 21:03",
+      "desc": "[Шаг 2/2] В 2_test_parse.py (BLOCK: builder) добавляем безопасную привязку непривязанных аддонов по многословным играм Steam (>=2 слов, >=10 символов) из database.json"
     }
   },
   "3_steam_fetch.py": {

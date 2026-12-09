@@ -74,9 +74,9 @@ def parse_file(fp, fcat):
 # === END BLOCK: parser ===
 
 # === BLOCK: builder ===
-# BUILD: v4.3-prompt-1-or-2-for-steam-index-download | DATE: 2026-12-09 20:20
+# BUILD: v4.4-safe-steam-matryoshka-addon-recovery | DATE: 2026-12-09 21:05
 # ENCODING: UTF-8 (no BOM)
-# CODE: (prs_2testparse_v43_prompts_1_or_2_for_steam_index_u8) — Replaces Y/n prompt with layout-independent [1/2] choice when steam_clean.txt.xz is missing during [4] build
+# CODE: (prs_2testparse_v44_safe_steam_matryoshka_addon_recovery_u8) — Adds multi-word (>=2 words, >=10 chars) Steam title substring recovery in BLOCK: builder for unlinked addons without false single-word matches
 
 import glob, hashlib, html, lzma
 
@@ -139,23 +139,39 @@ def _unify_branch_names(items, stm_idx=None):
             it['branches'] = nb; it['name'] = nb[0]; merged += 1
     return merged
 
-def _enrich_basket_from_info(items):
-    main_g, unlinked = {}, {}
+def _match_steam_matryoshka(items, stm_idx):
+    if not stm_idx: return 0
+    main_g, cores = {}, {}
     for it in items:
-        fc = (it.get('folder_cat') or '').lower()
-        if 'прочее для windows-игр' not in fc:
+        if 'прочее для windows-игр' not in (it.get('folder_cat') or '').lower():
             for b in (it.get('branches') or []):
                 k = _nk_info(b)
                 if len(k) >= 3: main_g.setdefault(k, b)
+                if k in stm_idx and len(b) >= 10 and len(b.split()) >= 2:
+                    cores.setdefault(b, re.compile(r'(?<![a-zа-яё0-9])' + re.escape(b) + r'(?![a-zа-яё0-9])', re.I))
+    if not cores: return 0
+    pats = sorted(cores.items(), key=lambda x: -len(x[0]))
+    fixed = 0
     for it in items:
-        fc = (it.get('folder_cat') or '').lower()
-        brs = it.get('branches') or []
-        if 'прочее для windows-игр' in fc and not any(_nk_info(b) in main_g for b in brs):
-            k = _nk_info(it.get('full_title', ''))
-            if len(k) >= 6: unlinked.setdefault(k, []).append(it)
+        if 'прочее для windows-игр' in (it.get('folder_cat') or '').lower():
+            if not any(_nk_info(b) in main_g for b in (it.get('branches') or [])):
+                ft = it.get('full_title') or ''
+                for real_b, rx in pats:
+                    if rx.search(ft):
+                        it['branches'] = [real_b]; it['name'] = real_b; fixed += 1; break
+    return fixed
+
+def _enrich_basket_from_info(items):
+    main_g, unlinked = {}, {}
+    for it in items:
+        if 'прочее для windows-игр' not in (it.get('folder_cat') or '').lower():
+            for b in (it.get('branches') or []):
+                if len(k := _nk_info(b)) >= 3: main_g.setdefault(k, b)
+    for it in items:
+        if 'прочее для windows-игр' in (it.get('folder_cat') or '').lower() and not any(_nk_info(b) in main_g for b in (it.get('branches') or [])):
+            if len(k := _nk_info(it.get('full_title', ''))) >= 6: unlinked.setdefault(k, []).append(it)
     if not unlinked or not main_g: return 0
-    loc_d = os.path.join(BASE, 'local_data')
-    xzs = [p for p in glob.glob(os.path.join(glob.escape(loc_d), '**', '*.xml.xz'), recursive=True) if any(w in os.path.basename(p).lower() for w in ('prochee', 'mody', 'igry')) and '20261128' not in os.path.basename(p)]
+    xzs = [p for p in glob.glob(os.path.join(glob.escape(os.path.join(BASE, 'local_data')), '**', '*.xml.xz'), recursive=True) if any(w in os.path.basename(p).lower() for w in ('prochee', 'mody', 'igry')) and '20261128' not in os.path.basename(p)]
     rx_t, rx_c = re.compile(r'<title>(.*?)</title>', re.S | re.I), re.compile(r'<content>(.*?)</content>', re.S | re.I)
     rx_g = re.compile(r'(?:\[b\])?\s*(?:Название\s+игры|Требуемая\s+игра|Установленная\s+игра|Оригинальная\s+игра)\s*(?:\[/b\])?\s*[:\-–—]\s*([^\r\n\[]+)', re.I)
     fixed = 0
@@ -166,24 +182,17 @@ def _enrich_basket_from_info(items):
                 for ch in iter(lambda: f.read(1048576), ''):
                     buf += ch; pts = buf.split('</torrent>'); buf = pts.pop()
                     for pt in pts:
-                        mt = rx_t.search(pt)
-                        if not mt or _nk_info(mt.group(1)) not in unlinked: continue
-                        k = _nk_info(mt.group(1)); mc = rx_c.search(pt)
-                        if not mc: continue
-                        mg = rx_g.search(html.unescape(mc.group(1)))
-                        if not mg: continue
+                        if not (mt := rx_t.search(pt)) or (k := _nk_info(mt.group(1))) not in unlinked: continue
+                        if not (mc := rx_c.search(pt)) or not (mg := rx_g.search(html.unescape(mc.group(1)))): continue
                         raw_g = re.sub(r'\s+(?:v?\d+\.\d+.*|\(.*|\[.*)$', '', mg.group(1)).strip(' .:-–—"\'«»')
                         cands = [raw_g] + br2.extract_branches(raw_g, 'Моды, дополнения, утилиты, патчи')[0]
-                        hit = next((main_g[_nk_info(c)] for c in cands if _nk_info(c) in main_g), '')
-                        if hit:
+                        if hit := next((main_g[_nk_info(c)] for c in cands if _nk_info(c) in main_g), ''):
                             for it in unlinked.pop(k): it['branches'] = [hit]; it['name'] = hit; fixed += 1
-        except Exception as e:
-            print(f"[DEBUG] info_enrich {os.path.basename(xp)}: {e}")
+        except Exception as e: print(f"[DEBUG] info_enrich {os.path.basename(xp)}: {e}")
     return fixed
 
 old_exact, old_names = {}, set()
-jp_old = os.path.join(DATA_DIR, 'database.json')
-if os.path.exists(jp_old):
+if os.path.exists(jp_old := os.path.join(DATA_DIR, 'database.json')):
     try:
         for x in json.load(open(jp_old, encoding='utf-8')).get('items', []):
             old_exact[(x.get('full_title', ''), x.get('size', ''))] = x.get('folder_cat', '')
@@ -196,8 +205,7 @@ for root, _, fs in os.walk(TEXT_DIR):
         if m := re.match(r'^page_(\d+)\.txt$', fn, re.I):
             src, dst = os.path.join(root, fn), os.path.join(root, f"{int(m.group(1)):04d}.txt")
             if os.path.exists(dst):
-                if os.path.getmtime(src) > os.path.getmtime(dst): os.replace(src, dst)
-                else: os.remove(src)
+                os.replace(src, dst) if os.path.getmtime(src) > os.path.getmtime(dst) else os.remove(src)
                 cleaned_cnt += 1
             else: os.rename(src, dst); renamed_cnt += 1
     seen_hashes = {}
@@ -227,17 +235,8 @@ if not all_items and files_cnt > 0:
     print("[ОШИБКА] Распознано 0 раздач — перезапись базы заблокирована!"); sys.exit(1)
 
 stm_idx, stm_rep = _get_steam_canon_map()
-info_fixed = _enrich_basket_from_info(all_items)
+info_fixed = _enrich_basket_from_info(all_items) + _match_steam_matryoshka(all_items, stm_idx)
 unif_cnt = _unify_branch_names(all_items, stm_idx=stm_idx)
-added_new, updated_ver, moved_cat = 0, 0, 0
-for it in all_items:
-    k = (it['full_title'], it['size'])
-    if k not in old_exact:
-        if (it.get('name') or '').lower().strip() in old_names: updated_ver += 1
-        else: added_new += 1
-    elif old_exact[k] != it.get('folder_cat', ''):
-        moved_cat += 1
-
 ts = datetime.datetime.now().strftime('%d.%m.%Y %H:%M')
 with open(os.path.join(DATA_DIR, 'database.json'), 'w', encoding='utf-8') as f:
     json.dump({'updated_at': ts, 'items': all_items}, f, ensure_ascii=False)
@@ -246,7 +245,6 @@ with open(os.path.join(DATA_DIR, 'database.csv'), 'w', encoding='utf-8-sig', new
     w.writerow(['Название', 'Ветка', 'Автор', 'Раздел', 'Размер', 'Сиды', 'Личи', 'Активность'])
     for x in all_items: w.writerow([x['full_title'], x['name'], x['author'], x['folder_cat'], x['size'], x['seeds'], x['leeches'], x['downloads']])
 
-dups = raw_cnt - len(all_items)
 print(f"[OK] [{ts}] Файлов: {files_cnt} (дублей: {cleaned_cnt}, переим.: {renamed_cnt}) | Справочник Steam: {stm_rep}")
-print(f"     В базе: {len(all_items)} | Из Info: +{info_fixed} | Выровнено имён: +{unif_cnt} | Дублей: {dups}")
+print(f"     В базе: {len(all_items)} | Из Info/Steam: +{info_fixed} | Выровнено имён: +{unif_cnt} | Дублей: {raw_cnt - len(all_items)}")
 # === END BLOCK: builder ===

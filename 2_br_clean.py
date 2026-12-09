@@ -1,11 +1,11 @@
-# BUILD: v3.4-restore-need-for-speed-prefix-and-dedup-phrases | DATE: 2026-12-09 19:40
+# BUILD: v3.5-fix-soundtrack-edition-and-doubled-title-words | DATE: 2026-12-09 21:05
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_clean_2_v34_restores_nfs_prefix_and_dedups_phrases_u8) — Restores 'Need for ' prefix on truncated 'Speed ...' branches and collapses duplicated leading phrases
+# CODE: (br_clean_2_v35_fixes_soundtrack_ed_and_doubled_words_u8) — Adds soundtrack to RE_ED, stops stripping doubled opening title words (Doki Doki, Sakura Sakura), and protects Sunday Gold / Butterfly Collector
 
 import re, unicodedata
 
 RE_PREFIX = re.compile(r'^(?:[»√*!?#TТ]\s*·\s*|\[\s*Опрос\s*\]\s*|1[СC]\s+|авторская\s+(?:CD|DL)\s+|№\d+\.?\s+|[^A-Za-zА-Яа-яЁё0-9\[(]+)+', re.I)
-RE_ED = re.compile(r'\b(?:definitive|enhanced|remastered|remaster|redux|game\s+of\s+the\s+year|goty|complete|(?<!for\s)(?<!White\s)gold|deluxe|anniversary|classic|collection|collectors?(?:\'s)?|editon|edition|director\'?s\s*cut|next\s*gen|plus|ultimate\s+hd|(?:the\s+)?ultimate\s+box|game\s+of\s+the\s+yorha|bfg|atomic|upper\s+echelon|season\s+update|windows(?:\s+edition)?|windows[\s-]+native\s+версия|(?:золотое|серебряное|платиновое|коллекционное|полное|расширенное|подарочное|специальное)\s+издание)\b', re.I)
+RE_ED = re.compile(r'\b(?:definitive|enhanced|remastered|remaster|redux|game\s+of\s+the\s+year|goty|complete|(?<!for\s)(?<!White\s)(?<!Sunday\s)gold|deluxe|anniversary|classic|(?<!Stickmin\s)collection|(?<!Butterfly\s)(?<!Flower\s)collectors?(?:\'s)?|editon|edition|director\'?s\s*cut|next\s*gen|plus|soundtrack|ultimate\s+hd|(?:the\s+)?ultimate\s+box|game\s+of\s+the\s+yorha|bfg|atomic|upper\s+echelon|season\s+update|windows(?:\s+edition)?|windows[\s-]+native\s+версия|(?:золотое|серебряное|платиновое|коллекционное|полное|расширенное|подарочное|специальное)\s+издание)\b', re.I)
 RE_LEAD_TAGS = re.compile(r'^(?:\[[^\]]+\]\s*|\[[A-Za-z]+\[)+')
 RE_SEP = re.compile(r'\s*(?:\+|,(?!\d{3}\b))\s*')
 RE_TAIL_VER = re.compile(r'(?:\s+(?:v?\.?\d+\.\d+(?:[\.\d\w-]*)?|build\s*\d+|update\s*\d+|gog|steam|версия|обновлено|version|ver|patch|v))+$', re.I)
@@ -64,7 +64,7 @@ def _norm_abbr(s):
     return re.sub(r'\b(The Elder Scrolls)\s+([1-5])\b', lambda m: f"{m.group(1)} {_AR_ROM[m.group(2)]}", s, flags=re.I)
 
 def _dedup_tail_num(s):
-    s = re.sub(r'^(.{4,35}?)\s+\1\b', r'\1', s, flags=re.I)
+    s = re.sub(r'^(.{8,35}?)\s+\1\b', r'\1', s, flags=re.I)
     if m := re.match(r'^(.+?)\s+([IVX]{1,4}|\d{1,2})\s+\1\s+([IVX]{1,4}|\d{1,2})(.*)$', s, re.I):
         n1, n2 = m.group(2).lower(), m.group(3).lower()
         if _ROM_EQ.get(n1, n1) == _ROM_EQ.get(n2, n2):
