@@ -232,9 +232,14 @@
   },
   "3_steam_dict.py": {
     "full": {
-      "version": "v4.3-strip-anthology-and-edition-tails",
-      "date": "2026-12-10 09:16",
-      "desc": "[Шаг 2/3] Очистка (Антология) и хвостов-изданий в strip_ed() внутри 3_steam_dict.py"
+      "version": "v4.5-split-match-and-worker-blocks",
+      "date": "2026-12-10 09:32",
+      "desc": "[Шаг 2/3] Разбиение 3_steam_dict.py на блоки match и worker + заливка BLOCK: match (< 3.5 КБ)"
+    },
+    "worker": {
+      "version": "v4.5-worker-block-and-store-fetch",
+      "date": "2026-12-10 09:32",
+      "desc": "[Шаг 3/3] Наполнение BLOCK: worker в 3_steam_dict.py (< 2.5 КБ)"
     }
   },
   "0_chk_meta.py": {
@@ -337,9 +342,9 @@
   },
   "2_br_clean.py": {
     "full": {
-      "version": "v3.5-fix-soundtrack-edition-and-doubled-title-words",
-      "date": "2026-12-09 21:03",
-      "desc": "[Шаг 1/2] В 2_br_clean.py добавляем 'soundtrack' в RE_ED (OneShot Soundtrack Edition -> OneShot), сохраняем удвоенные слова в начале названий (Doki Doki, Sakura Sakura) и защищаем Sunday Gold / Butterfly Collector"
+      "version": "v3.6-fix-heroes-regex-and-bang-slash-prefix",
+      "date": "2026-12-10 09:32",
+      "desc": "[Шаг 1/3] Исправление правила *** (*** / *** / *** / ***) и мусора ! !/ в 2_br_clean.py"
     }
   },
   "3_q_hist.py": {
@@ -363,7 +368,7 @@
     "tags": {
       "version": "v3.4-block-blue-byte-and-sims-resource-tags",
       "date": "2026-12-09 16:58",
-      "desc": "[Шаг 2/2] Добавляем Blue Byte и The Sims Resource в RE_PUB_PAR (2_br_mods.py, BLOCK: tags)"
+      "desc": "[Шаг 2/2] Добавляем *** и *** в RE_PUB_PAR (2_br_mods.py, BLOCK: tags)"
     }
   },
   "0_upd_stage.py": {

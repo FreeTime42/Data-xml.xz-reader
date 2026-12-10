@@ -1,11 +1,11 @@
-# BUILD: v3.5-fix-soundtrack-edition-and-doubled-title-words | DATE: 2026-12-09 21:05
+# BUILD: v3.6-fix-heroes-regex-and-bang-slash-prefix | DATE: 2026-12-10 09:32
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_clean_2_v35_fixes_soundtrack_ed_and_doubled_words_u8) — Adds soundtrack to RE_ED, stops stripping doubled opening title words (Doki Doki, Sakura Sakura), and protects Sunday Gold / Butterfly Collector
+# CODE: (br_clean_2_v36_fixes_heroes_regex_and_bang_slash_prefix_u8) — Prevents Heroes abbreviation rule from corrupting Company of Heroes, No More Heroes, LEGO Super Heroes, and Dragon Quest Heroes, and strips leading '! !/' and trailing 'The'
 
 import re, unicodedata
 
 RE_PREFIX = re.compile(r'^(?:[»√*!?#TТ]\s*·\s*|\[\s*Опрос\s*\]\s*|1[СC]\s+|авторская\s+(?:CD|DL)\s+|№\d+\.?\s+|[^A-Za-zА-Яа-яЁё0-9\[(]+)+', re.I)
-RE_ED = re.compile(r'\b(?:definitive|enhanced|remastered|remaster|redux|game\s+of\s+the\s+year|goty|complete|(?<!for\s)(?<!White\s)(?<!Sunday\s)gold|deluxe|anniversary|classic|(?<!Stickmin\s)collection|(?<!Butterfly\s)(?<!Flower\s)collectors?(?:\'s)?|editon|edition|director\'?s\s*cut|next\s*gen|plus|soundtrack|ultimate\s+hd|(?:the\s+)?ultimate\s+box|game\s+of\s+the\s+yorha|bfg|atomic|upper\s+echelon|season\s+update|windows(?:\s+edition)?|windows[\s-]+native\s+версия|(?:золотое|серебряное|платиновое|коллекционное|полное|расширенное|подарочное|специальное)\s+издание)\b', re.I)
+RE_ED = re.compile(r'\b(?:definitive|enhanced|remastered|remaster|redux|game\s+of\s+the\s+year|goty|complete|(?<!for\s)(?<!White\s)(?<!Sunday\s)gold|deluxe|anniversary|classic|(?<!Stickmin\s)collection|(?<!Butterfly\s)(?<!Flower\s)collectors?(?:\'s)?|editon|edition|director\'?s\s*cut|directors\s*cut|next\s*gen|plus|soundtrack|ultimate\s+hd|(?:the\s+)?ultimate\s+box|game\s+of\s+the\s+yorha|bfg|atomic|upper\s+echelon|season\s+update|windows(?:\s+edition)?|windows[\s-]+native\s+версия|(?:золотое|серебряное|платиновое|коллекционное|полное|расширенное|подарочное|специальное)\s+издание)\b', re.I)
 RE_LEAD_TAGS = re.compile(r'^(?:\[[^\]]+\]\s*|\[[A-Za-z]+\[)+')
 RE_SEP = re.compile(r'\s*(?:\+|,(?!\d{3}\b))\s*')
 RE_TAIL_VER = re.compile(r'(?:\s+(?:v?\.?\d+\.\d+(?:[\.\d\w-]*)?|build\s*\d+|update\s*\d+|gog|steam|версия|обновлено|version|ver|patch|v))+$', re.I)
@@ -38,7 +38,9 @@ _ABBR_RULES = (
     (r'^(?:Stalker(?:\'?а)?|Сталкер[а]?|С\.?Т\.?А\.?Л\.?К\.?Е\.?Р\.?(?:\'?а)?|S\.?T\.?A\.?L\.?K\.?E\.?R\.?)$', 'S.T.A.L.K.E.R.'),
     (r'^Ведьмак(?:\s+([23]))?$', lambda m: f"The Witcher {m.group(1)}" if m.group(1) else 'The Witcher'),
     (r'\b(?:Command\s+and\s+Conquer|C&C|CNC)\b', 'Command & Conquer'), (r'\bMTW2\b|\bM2TW\b|\bMedieval\s+2\s+(?:TW|Total\s+War)\b', 'Medieval II Total War'),
-    (r'\bCiv(?:ilisation)?\s*([345IVX]+)\b', r'Civilization \1'), (r'\b(?:HOMM|(?<!the\s)Heroes|Геро[иев]+(?:\s+Меча\s+и\s+Магии)?)\s*([2-5IVX]+)\b', r'Heroes of Might and Magic \1'),
+    (r'\bCiv(?:ilisation)?\s*([345IVX]+)\b', r'Civilization \1'),
+    (r'(?:^|\b)(?:HOMM|Геро[иев]+(?:\s+Меча\s+и\s+Магии)?)\s*([2-5IVX]+)\b', r'Heroes of Might and Magic \1'),
+    (r'^Heroes\s*([2-5IVX]+)\b', r'Heroes of Might and Magic \1'),
     (r'^Warcraft\s+III\s+Reign\s+of\s+Chaos.*$', 'Warcraft III'), (r'\bWarCr(?:aw|a)ft\s*(?:3|III)\s*(?:TFT|Frozen\s+Throne)\b', 'Warcraft III The Frozen Throne'), (r'\bWarCr(?:aw|a)ft\s*3\b', 'Warcraft III'),
     (r'\bNWN\s*2\b', 'Neverwinter Nights 2'), (r'^NWN$', 'Neverwinter Nights'), (r'^FALLOUT\s*3$', 'Fallout 3'),
     (r'\bX3\s+Земной\s+конфликт\b', 'X3 Terran Conflict'), (r'\bMount\s*(?:&|and)\s*Blade\b', 'Mount & Blade'),
@@ -48,6 +50,7 @@ _ABBR_RULES = (
 )
 
 def pick_prim(head):
+    head = re.sub(r'^[!\s/\\|]+', '', head or '')
     pts = [p.strip() for p in re.split(r'\s+(?:/|\|)\s+', head) if p.strip()]
     if len(pts) == 1 and '/' in pts[0] and re.search(r'[А-Яа-яЁё]', pts[0]) and re.search(r'[A-Za-z]{3,}', pts[0]):
         pts = [p.strip() for p in pts[0].split('/') if p.strip()]
@@ -77,18 +80,18 @@ def _dedup_tail_num(s):
 
 def clean_b(s):
     s = unicodedata.normalize('NFKC', s or '')
-    s = re.sub(r'[`’´]', "'", pick_prim(s)).lstrip('\\/ ')
+    s = re.sub(r'[`’´]', "'", pick_prim(s)).lstrip('\\/! ')
     s = RE_ED.sub('', re.sub(r'[®™©]+', '', s))
     if RE_CJK.search(s) and re.search(r'[A-Za-z]{3,}', s): s = RE_CJK.sub(' ', s)
     if re.search(r'[A-Za-z]{5,}', s) and re.search(r'[А-Яа-яЁё]{4,}', s): s = re.sub(r'[А-Яа-яЁё]+', ' ', s)
     s = re.sub(r'(?:\s+патчи\s+и\s+прочее.*|\s+\d+\s+в\s+1(?:\s+Pack)?.*|\s+и\s+т\.?\s*п\.?)$', '', s, flags=re.I)
-    s = re.sub(r'\s*[-–—:]+\s*', ' ', re.sub(r'[()\[\]~～"«»]+', ' ', re.sub(r'\(\d{1,2}\)', ' ', re.sub(r'\?{2,}', ' ', s)))).strip(' -–—:,+.*?/#•·\\')
-    s = re.sub(r'(?:\s+ч\.?\s*\d+|\s+\'s)+$', '', s, flags=re.I).strip(' -–—:,+.*?/#•·\\')
-    s = RE_TAIL_LET.sub('', RE_TAIL_VER.sub('', s).strip(' -–—:,+.*?/#•·\\')).strip(' -–—:,+.*?/#•·\\')
+    s = re.sub(r'\s*[-–—:]+\s*', ' ', re.sub(r'[()\[\]~～"«»]+', ' ', re.sub(r'\(\d{1,2}\)', ' ', re.sub(r'\?{2,}', ' ', s)))).strip(' -–—:,+.*?/#•·\\!')
+    s = re.sub(r'(?:\s+ч\.?\s*\d+|\s+\'s|\s+the)+$', '', s, flags=re.I).strip(' -–—:,+.*?/#•·\\!')
+    s = RE_TAIL_LET.sub('', RE_TAIL_VER.sub('', s).strip(' -–—:,+.*?/#•·\\!')).strip(' -–—:,+.*?/#•·\\!')
     s = re.sub(r'(\.[A-Za-z])(\d)', r'\1 \2', re.sub(r'\b(\d+)\s+(я|й|е|го|му)\b', r'\1-\2', s, flags=re.I))
     s = re.sub(r'\b(I{1,3}|IV|V|VI{0,3}|IX|X)\.(?=\s|$)', r'\1', s)
     s = re.sub(r'^([A-Z]{2,5})([2-9])\b', r'\1 \2', s)
-    out = _dedup_tail_num(_norm_abbr(re.sub(r'\s{2,}', ' ', s).strip(' -–—:,+.*?/#•·\\')))
+    out = _dedup_tail_num(_norm_abbr(re.sub(r'\s{2,}', ' ', s).strip(' -–—:,+.*?/#•·\\!')))
     return out + '.' if re.search(r'(?:\.[A-Za-zА-Яа-яЁё]){2,}$', out) else out
 
 def get_franchise(p0):

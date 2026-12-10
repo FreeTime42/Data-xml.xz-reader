@@ -1,21 +1,22 @@
-# BUILD: v4.3-strip-anthology-and-edition-tails | DATE: 2026-12-10 09:22
+# BUILD: v4.5-split-match-and-worker-blocks | DATE: 2026-12-10 09:33
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_dict_3_v43_strips_anthology_and_edition_tails_u8) — Strips trailing (Антология), ®™© symbols, and extra edition/platform suffixes in strip_ed() before Steam matching
+# CODE: (steam_dict_3_v45_splits_match_and_worker_blocks_u8) — Splits 3_steam_dict.py into match and worker blocks under 3.5 KB each and implements TM suffix, apostrophe, spaceless, Part I, and subtitle matching
 
 import json, os, re, sys, threading, time, urllib.parse, urllib.request
 
+# === BLOCK: match ===
 REV_RU = dict(x.split(':') for x in "Overwhelmingly Positive:Крайне положительные,Very Positive:Очень положительные,Positive:Положительные,Mostly Positive:В основном положительные,Mixed:Смешанные,Mostly Negative:В основном отрицательные,Negative:Отрицательные,Very Negative:Очень отрицательные".split(','))
 JUNK_RX = re.compile(r'\b(demo|prologue|playtest|soundtrack|ost|artbook|dlc|season pass|expansion|bundle|pack|stuff|kit|trial|benchmark|skin|costume|creations|creation club|демо|пролог)\b', re.I)
-ED_RX = re.compile(r'(?:[:\-–—.]\s*)?\b(hd edition|ultimate\s+hd|(?:the\s+)?ultimate\s+box|game\s+of\s+the\s+yorha|bfg|atomic|remastered|warmastered|enchanted edition|enchanted|definitive edition|game of the year|goty|complete edition|komplete edition|enhanced edition|director[\'’`´]?s\s*cut|directors\s*cut|anniversary edition|ultimate edition|gold edition|deluxe edition|legendary edition|special edition|royal edition|premium edition|collectors? edition|editors choice|prepare to die edition|prepare to die|campaign remastered|campaign|next\s*gen|uncensored|unrated|legacy|digital\s*dood|digital|premium|collectors?|ultimate|complete|komplete|definitive|deluxe|special|pack|gold|legendary|enhanced|icon|black|editon|edition|ancestral|blessed\s+addition|landmark|sourcenext|gog\s+cut|for\s+pc|full|dlc|mod|season\s*\d*|платиновая\s+коллекция)\b\s*$', re.I)
-TAIL_RX = re.compile(r'\b(v\d+[\.\d\w-]*|build\s*\d+|repack|portable|gog|steam-rip|steamrip|edition|editon|goty|complete|definitive|remastered)\b.*$', re.I)
+ED_RX = re.compile(r'(?:[:\-–—.]\s*)?\b(4k/hd|hd edition|hd|ultimate\s+hd|(?:the\s+)?ultimate\s+box|game\s+of\s+the\s+yorha|bfg|atomic|remastered|warmastered|enchanted edition|enchanted|definitive edition|game of the year|goty|complete edition|komplete edition|enhanced plus edition|enhanced edition|director[\'’`´]?s\s*cut|directors\s*cut|anniversary edition|ultimate edition|gold edition|deluxe edition|legendary edition|special edition|royal edition|premium edition|collectors? edition|editors choice|prepare to die edition|prepare to die|campaign remastered|campaign|next\s*gen|uncensored|unrated|legacy|digital\s*dood|digital|premium|collectors?|ultimate|complete|komplete|definitive|deluxe|special|pack|gold|legendary|enhanced|plus|icon|black|editon|edition|ancestral|blessed\s+addition|landmark|sourcenext|gog\s+cut|bonus\s+content|grand\s+master|master\s+vol\.?\s*\d*|vol\.?\s*\d*|update|for\s+pc|full|dlc|mod|season\s*\d*|платиновая\s+коллекция)\b\s*$', re.I)
+TAIL_RX = re.compile(r'\b(v\d+[\.\d\w-]*|ver\.?\s*\d+[\.\d\w-]*|build\s*\d+|repack|portable|gog|steam-rip|steamrip|edition|editon|goty|complete|definitive|remastered)\b.*$', re.I)
 SUB_RX = re.compile(r'(:|\s[-–—]\s)')
 ROM_MAP = {'ii': '2', 'iii': '3', 'iv': '4', 'v': '5', 'vi': '6', 'vii': '7', 'viii': '8', 'ix': '9', 'x': '10'}
-_TAG_LOCK, _TAG_MAP = threading.Lock(), None
-_API_HOST = "api" + "." + "steampowered" + "." + "com"
 
 def strip_ed(s):
     t = re.sub(r'[®™©]+', '', (s or ''))
-    t = re.sub(r'\s*\(?антология\)?\s*$', '', t, flags=re.I)
+    t = re.sub(r'(?<=[A-Za-zА-Яа-яЁё0-9])TM(?=\s|$|:)', '', t)
+    t = re.sub(r'\s*\((?:антология|\d{4}|[^)]{8,40})\)\s*$', '', t, flags=re.I)
+    t = re.sub(r'\s+ver\.?\s*\d+[\.\d]*\s*$', '', t, flags=re.I)
     t = re.sub(r'\?{2,}', ' ', t).strip()
     if re.search(r'\bxl\s*$', t, re.I): t = re.sub(r'\bxl\s*$', 'X', t, flags=re.I)
     for _ in range(3):
@@ -26,7 +27,8 @@ def strip_ed(s):
 
 def norm_q(s):
     s = re.sub(r'\bTrepang\s+2\b', 'Trepang2', strip_ed(s), flags=re.I)
-    s = re.sub(r'\bthe\s*$', '', re.sub(r"['’`´]s\b", 's', s.lower())).strip()
+    s = re.sub(r"([a-z])['’`´]([a-z])", r'\1\2', s.lower())
+    s = re.sub(r'\bthe\s*$', '', s).strip()
     return ' '.join(ROM_MAP.get(t, t) for t in re.sub(r'[^a-zа-яё0-9]+', ' ', s).split() if t != 'and')
 
 def _clean_bg_title(raw):
@@ -45,14 +47,17 @@ def is_good_match(item_name, q):
     if not JUNK_RX.search(q or '') and JUNK_RX.search(item_name or ''): return False
     qn, nn = norm_q(q), norm_q(item_name)
     if not qn or not nn: return False
-    if qn == nn or nn in (qn + ' vr', qn + ' 1') or qn == nn + ' vr': return True
+    if qn.replace(' ', '') == nn.replace(' ', ''): return True
+    if re.sub(r'\bpart\s+(\d+)\b', r'\1', nn) == qn: return True
+    if qn == nn or nn in (qn + ' vr', qn + ' 1', qn + '1') or qn == nn + ' vr': return True
     if (item_name or '').lower().startswith(strip_ed(q).lower().strip() + ':'): return True
-    has_num_or_sub = bool(re.search(r'\d', qn)) or bool(SUB_RX.search(strip_ed(q)))
+    if len(qn) >= 10 and (nn.endswith(' ' + qn) or (':' in (item_name or '') and norm_q((item_name or '').split(':', 1)[1]) == qn)): return True
+    has_num_or_sub = bool(re.search(r'\d', qn)) or bool(SUB_RX.search(strip_ed(q))) or len(qn) >= 8
     if nn.startswith(qn + ' ') and has_num_or_sub: return True
     if qn.startswith(nn + ' ') and len(nn) >= 4 and not re.search(r'\d', nn): return True
     qt = [w for w in qn.split() if len(w) > 1 or w.isdigit()]
     nt = set(nn.split())
-    return bool(qt) and len(qt) >= 3 and all(w in nt for w in qt) and (has_num_or_sub or len(nt) <= len(qt) + 1)
+    return bool(qt) and len(qt) >= 3 and all(w in nt for w in qt) and (has_num_or_sub or len(nt) <= len(qt) + 2)
 
 def pick_main(items, q):
     apps = [it for it in (items or []) if it.get('type', 'app') == 'app']
@@ -68,6 +73,15 @@ def tier_ru(tot, pct):
     if tot >= 50 and pct >= 80: return 'Очень положительные'
     if pct >= 80: return 'Положительные'
     return 'В основном положительные' if pct >= 70 else ('Смешанные' if pct >= 40 else ('В основном отрицательные' if pct >= 20 else 'Отрицательные'))
+# === END BLOCK: match ===
+
+# === BLOCK: worker ===
+# BUILD: v4.5-worker-block-and-store-fetch | DATE: 2026-12-10 09:34
+# ENCODING: UTF-8 (no BOM)
+# CODE: (steam_dict_3_v45_populates_worker_block_u8) — Implements _get_tag_map, fetch_store_page, fetch_reviews, and _bg_worker daemon in 3_steam_dict.py worker block
+
+_TAG_LOCK, _TAG_MAP = threading.Lock(), None
+_API_HOST = "api" + "." + "steampowered" + "." + "com"
 
 def _get_tag_map():
     global _TAG_MAP
@@ -124,7 +138,7 @@ def _bg_worker():
                     if len(s) < 2 or not nk or f"rv:{nk}" in mem or f"pin:{nk}" in mem: continue
                     sd_cnt, dl_cnt = int(it.get('seeds') or 0), int(it.get('downloads') or 0)
                     if nk not in br_map or (sd_cnt, dl_cnt) > br_map[nk][0]: br_map[nk] = ((sd_cnt, dl_cnt), s)
-                q = [v[1] for v in sorted(br_map.values(), key=lambda x: (-x[0][0], -x[0][1]))]
+                q = [v[1] for v in sorted(br_map.values(), key=lambda x: x[0], reverse=True)]
                 if not q: time.sleep(15.0); continue
             cand = q.pop(0); t0 = time.time(); res = st3.quick_rev(cand, 'US', mode='vis')
             if res.get('cached') and not res.get('cap'): continue
@@ -132,3 +146,8 @@ def _bg_worker():
             print(f"[BG #{step}] {'CAP' if res.get('cap') else ('OK' if res.get('ok') else 'MISS')} '{cand}' {int((time.time()-t0)*1000)}ms | HP:{st2['rem']} | база:{st2['saved']} | ост:{len(q)}", flush=True)
             time.sleep(0.4)
         except Exception as e: print(f"[BG ERR] {e}", flush=True); time.sleep(3.0)
+
+if not getattr(sys, '_rt_bg_steam_on', False):
+    sys._rt_bg_steam_on = True
+    threading.Thread(target=_bg_worker, daemon=True).start()
+# === END BLOCK: worker ===
