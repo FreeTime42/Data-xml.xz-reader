@@ -1,8 +1,8 @@
-# BUILD: v2.5-add-crc-tag-to-top10-and-clean-events | DATE: 2026-12-10 12:13
+# BUILD: v2.6-clean-top10-without-crc-tag | DATE: 2026-12-10 12:15
 # ENCODING: UTF-8 (no BOM)
-# CODE: (task_guard_v25_adds_crc_tag_to_top10_and_cleans_events_u8) — Includes #1-<crc> tag in each of the last 10 updates and restricts _extract_events strictly to HH:MM:SS event lines
+# CODE: (task_guard_v26_removes_crc_tag_from_top10_list_u8) — Removes redundant #1-<crc> tags from last 10 updates lines while keeping SHA-256 hashes in the root file dump
 
-import atexit, glob, hashlib, json, msvcrt, os, re, subprocess, sys, threading, time
+import atexit, glob, json, msvcrt, os, re, subprocess, sys, threading, time
 from datetime import datetime
 from importlib.util import spec_from_file_location, module_from_spec
 
@@ -13,15 +13,6 @@ _SES_MARK = "### Журнал сессии консоли"
 def fmt_ms(sec):
     ms = int(round(sec * 1000))
     return f"{sec:.2f}с ({ms}мс)" if sec >= 1.0 else f"{ms}мс"
-
-def _get_crc(base, u):
-    if u.get('crc'): return str(u['crc'])[:8]
-    fn = str(u.get('lbl') or '').split(' -> ')[0].strip()
-    fp = os.path.join(base, fn)
-    if fn and os.path.isfile(fp):
-        try: return hashlib.sha256(open(fp, 'rb').read()).hexdigest()[:8]
-        except Exception: pass
-    return '--------'
 
 def _read_updates(base, limit=10, skip_ok_42=True):
     fp = os.path.join(base, 'local_data', 'last_update.json')
@@ -61,7 +52,7 @@ def _build_top_summary(base):
     else:
         for u in upds:
             st = "OK" if u.get('ok') else "ERR"
-            u_lines.append(f"- `[{u.get('ts', '-')}]` **[{st}]** `#1-{_get_crc(base, u)}` | `{u.get('lbl', '-')}` — {u.get('step', '')}")
+            u_lines.append(f"- `[{u.get('ts', '-')}]` **[{st}]** `{u.get('lbl', '-')}` — {u.get('step', '')}")
     return top_aud + "\n" + "\n".join(u_lines), bot_files
 
 def log_event(base_dir, kind, detail, dur_sec=None, is_exit=False):
@@ -163,7 +154,7 @@ def run_guarded_py(base_dir, fn, new_win=False, label=None, args=None):
         upds = _read_updates(base_dir, 1, skip_ok_42=False)
         if upds:
             u = upds[0]
-            tname = f"#1-{_get_crc(base_dir, u)} | {u.get('lbl', fn)} -> {u.get('step', '')} [{'OK' if u.get('ok') else 'ERR'}]"
+            tname = f"{u.get('lbl', fn)} -> {u.get('step', '')} [{'OK' if u.get('ok') else 'ERR'}]"
             _STATE['last_task'] = tname
     if aborted['flag']:
         print(f"\n\033[93m[ABORT] Задача '{tname}' прервана по 2x Esc за ({fmt_ms(dt)})\033[0m")

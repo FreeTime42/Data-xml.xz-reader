@@ -486,9 +486,9 @@
   },
   "task_guard.py": {
     "full": {
-      "version": "v2.5-add-crc-tag-to-top10-and-clean-events",
-      "date": "2026-12-10 12:13",
-      "desc": "Добавление контрольной суммы #1-<crc> в список 10 обновлений и точный фильтр строк событий в task_guard.py"
+      "version": "v2.6-clean-top10-without-crc-tag",
+      "date": "2026-12-10 12:16",
+      "desc": "Убираем лишний тег #1-<crc> из списка 10 обновлений в task_guard.py"
     }
   },
   "guard_audit_core.py": {
