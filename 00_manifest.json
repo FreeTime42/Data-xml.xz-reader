@@ -667,6 +667,7 @@
       "blocks": [],
       "functions": [
         "fmt_ms",
+        "_get_crc",
         "_read_updates",
         "_rotate_logs",
         "_extract_events",

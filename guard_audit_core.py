@@ -1,6 +1,6 @@
-# BUILD: v1.4-recognize-legacy-archive-and-proxies | DATE: 2026-12-10 12:06
+# BUILD: v1.5-show-block-versions-in-root-dump | DATE: 2026-12-10 12:11
 # ENCODING: UTF-8 (no BOM)
-# CODE: (guard_audit_core_v14_recognizes_legacy_archive_and_proxies_u8) — Excludes 99_legacy_archive.py and call_legacy proxy wrappers from dead-code warnings so clean projects report 0 warnings and 0 errors
+# CODE: (guard_audit_core_v15_shows_block_versions_in_root_dump_u8) — Reads 00_block_versions.json to display actual block versions alongside file header build tags in the root directory snapshot
 
 import ast, glob, hashlib, json, os, re, subprocess, sys, time
 from datetime import datetime
@@ -13,10 +13,8 @@ def _fmt_sz(sz):
 
 def _scan_funcs(txt):
     py_f, js_f = [], []
-    try:
-        py_f = [n.name for n in ast.parse(txt).body if isinstance(n, ast.FunctionDef)]
-    except Exception:
-        pass
+    try: py_f = [n.name for n in ast.parse(txt).body if isinstance(n, ast.FunctionDef)]
+    except Exception: pass
     for a, b in re.findall(r'(?:function\s+([A-Za-z0-9_$]+)\s*\(|const\s+([A-Za-z0-9_$]+)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z0-9_$]+)\s*=>)', txt):
         nm = a or b
         if nm and nm not in js_f: js_f.append(nm)
@@ -32,8 +30,7 @@ def _steam_summary(base):
             cur = min(200.0, max(15.0, float(d.get('hp', 200.0)) + max(0.0, time.time() - float(d.get('ts', time.time()))) * (185.0 / 300.0)))
             hp_s = f"HP: `{cur:.1f}/200`"
         except Exception: pass
-    if not os.path.exists(cf):
-        return f"- **Steam статус:** {hp_s} | кэш отсутствует"
+    if not os.path.exists(cf): return f"- **Steam статус:** {hp_s} | кэш отсутствует"
     try:
         sc = json.load(open(cf, encoding='utf-8'))
         ok_c = sum(1 for k, v in sc.items() if k.startswith('rv:') and isinstance(v, dict) and (v.get('val') or {}).get('ok'))
@@ -47,15 +44,15 @@ def build_audit_parts(base_dir):
     cnt, findings = {'g': 0, 'y': 0, 'r': 0}, []
     def add(lvl, tag, msg):
         cnt[lvl] += 1
-        if lvl != 'g':
-            findings.append((0 if lvl == 'r' else 1, f"- **[{tag}]** {msg}"))
+        if lvl != 'g': findings.append((0 if lvl == 'r' else 1, f"- **[{tag}]** {msg}"))
 
     rm = subprocess.run([sys.executable, os.path.join(base, '0_map.py'), '--check'], capture_output=True, text=True, encoding='utf-8', errors='replace')
     if rm.returncode != 0: add('r', 'КРС', f"Манифест сломан: {(rm.stderr or rm.stdout).strip()}")
     else: add('g', 'ЗЕЛ', "0_map.py --check OK")
 
-    mp = os.path.join(base, '00_manifest.json')
+    mp, vp = os.path.join(base, '00_manifest.json'), os.path.join(base, '00_block_versions.json')
     man = json.load(open(mp, encoding='utf-8')).get('files', {}) if os.path.exists(mp) else {}
+    bvers = json.load(open(vp, encoding='utf-8')) if os.path.exists(vp) else {}
     py_files = sorted(os.path.basename(p) for p in glob.glob(os.path.join(glob.escape(base), '*.py')))
     srcs = {fn: open(os.path.join(base, fn), encoding='utf-8', errors='replace').read() for fn in py_files}
     local_mods = {fn[:-3] for fn in py_files}
@@ -131,7 +128,11 @@ def build_audit_parts(base_dir):
         if not os.path.isfile(fp): continue
         raw = open(fp, 'rb').read()
         st = os.stat(fp)
-        ver = m.group(1) if (m := re.search(r'#\s*BUILD:\s*([^\s|]+)', raw[:500].decode('utf-8', errors='replace'))) else '-'
+        bv = bvers.get(fn)
+        if isinstance(bv, dict) and any(k != 'full' for k in bv):
+            ver = ", ".join(f"{k}:{v.get('version')}" for k, v in bv.items() if k != 'full' and isinstance(v, dict))
+        else:
+            ver = m.group(1) if (m := re.search(r'#\s*BUILD:\s*([^\s|]+)', raw[:500].decode('utf-8', errors='replace'))) else '-'
         root_files.append((st.st_mtime, fn, st.st_size, ver, hashlib.sha256(raw).hexdigest()[:8]))
     root_files.sort(key=lambda x: -x[0])
     bottom = f"#### Файлы главного каталога ({len(root_files)} шт., по дате изменения)\n" + "\n".join(

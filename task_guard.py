@@ -1,8 +1,8 @@
-# BUILD: v2.3-priority-top-session-report | DATE: 2026-12-10 11:57
+# BUILD: v2.5-add-crc-tag-to-top10-and-clean-events | DATE: 2026-12-10 12:13
 # ENCODING: UTF-8 (no BOM)
-# CODE: (task_guard_v23_places_audit_and_errors_at_top_of_session_log_u8) — Places Anti-Lie status, sorted errors, DB state, and last 10 updates at the top of the session report, moving session timeline and root file dump to the bottom
+# CODE: (task_guard_v25_adds_crc_tag_to_top10_and_cleans_events_u8) — Includes #1-<crc> tag in each of the last 10 updates and restricts _extract_events strictly to HH:MM:SS event lines
 
-import atexit, glob, json, msvcrt, os, re, subprocess, sys, threading, time
+import atexit, glob, hashlib, json, msvcrt, os, re, subprocess, sys, threading, time
 from datetime import datetime
 from importlib.util import spec_from_file_location, module_from_spec
 
@@ -14,12 +14,27 @@ def fmt_ms(sec):
     ms = int(round(sec * 1000))
     return f"{sec:.2f}с ({ms}мс)" if sec >= 1.0 else f"{ms}мс"
 
-def _read_updates(base, limit=10):
+def _get_crc(base, u):
+    if u.get('crc'): return str(u['crc'])[:8]
+    fn = str(u.get('lbl') or '').split(' -> ')[0].strip()
+    fp = os.path.join(base, fn)
+    if fn and os.path.isfile(fp):
+        try: return hashlib.sha256(open(fp, 'rb').read()).hexdigest()[:8]
+        except Exception: pass
+    return '--------'
+
+def _read_updates(base, limit=10, skip_ok_42=True):
     fp = os.path.join(base, 'local_data', 'last_update.json')
     if not os.path.exists(fp): return []
     try:
         data = json.load(open(fp, 'r', encoding='utf-8'))
-        return data[:limit] if isinstance(data, list) else []
+        if not isinstance(data, list): return []
+        out = []
+        for u in data:
+            if skip_ok_42 and u.get('lbl') == '42_analyzer.py' and u.get('ok'): continue
+            out.append(u)
+            if len(out) >= limit: break
+        return out
     except Exception: return []
 
 def _rotate_logs(log_dir):
@@ -29,9 +44,8 @@ def _rotate_logs(log_dir):
         except OSError: pass
 
 def _extract_events(raw):
-    if _SES_MARK in raw:
-        raw = raw.split(_SES_MARK, 1)[1]
-    return "\n".join(ln for ln in raw.splitlines() if ln.startswith("- `"))
+    if _SES_MARK in raw: raw = raw.split(_SES_MARK, 1)[1]
+    return "\n".join(ln for ln in raw.splitlines() if re.match(r'^- `\d{2}:\d{2}:\d{2}` \*\*\[', ln))
 
 def _build_top_summary(base):
     top_aud, bot_files = "", ""
@@ -41,14 +55,13 @@ def _build_top_summary(base):
         top_aud, bot_files = mod.build_audit_parts(base)
     except Exception as e:
         top_aud = f"{_TOP_MARK} ({datetime.now().strftime('%Y-%m-%d %H:%M:%S')})\n- **[ERR_AUDIT]** {e}"
-    upds = _read_updates(base, 10)
+    upds = _read_updates(base, 10, skip_ok_42=True)
     u_lines = ["\n### Последние 10 обновлений (last_update.json)\n"]
-    if not upds:
-        u_lines.append("- *(нет записей)*")
+    if not upds: u_lines.append("- *(нет записей)*")
     else:
         for u in upds:
             st = "OK" if u.get('ok') else "ERR"
-            u_lines.append(f"- `[{u.get('ts', '-')}]` **[{st}]** `{u.get('lbl', '-')}` — {u.get('step', '')}")
+            u_lines.append(f"- `[{u.get('ts', '-')}]` **[{st}]** `#1-{_get_crc(base, u)}` | `{u.get('lbl', '-')}` — {u.get('step', '')}")
     return top_aud + "\n" + "\n".join(u_lines), bot_files
 
 def log_event(base_dir, kind, detail, dur_sec=None, is_exit=False):
@@ -96,8 +109,7 @@ def read_cmd_esc(get_clip_fn, max_len=5, esc_mode='double'):
     while True:
         ch = msvcrt.getwch()
         if ch == '\x1b':
-            if esc_mode == 'single':
-                print("\n[ESC] Возврат в главное меню..."); return '0'
+            if esc_mode == 'single': print("\n[ESC] Возврат в главное меню..."); return '0'
             now = time.perf_counter()
             if now - last_esc <= 1.5:
                 print("\n[ESC x2] Выход из консоли...")
@@ -116,8 +128,7 @@ def read_cmd_esc(get_clip_fn, max_len=5, esc_mode='double'):
         if ch in ('\r', '\n') or len(buf) >= max_len:
             if ch not in ('\r', '\n'): buf.append(ch); print(ch, end='', flush=True)
             print(); return ''.join(buf).strip()
-        if ch == '\x03':
-            mark_exit(_STATE['base'], 'Прерывание по Ctrl+C'); return '0'
+        if ch == '\x03': mark_exit(_STATE['base'], 'Прерывание по Ctrl+C'); return '0'
         if ch == '\b':
             if buf: buf.pop(); print('\b \b', end='', flush=True)
         elif ch.isprintable(): buf.append(ch); print(ch, end='', flush=True)
@@ -126,8 +137,7 @@ def run_guarded_py(base_dir, fn, new_win=False, label=None, args=None):
     fp = os.path.join(base_dir, fn); tname = label or fn
     _STATE['last_task'] = f"{tname} ({fn})"
     if not os.path.exists(fp):
-        print(f"\n[ОШИБКА] Файл не найден: {fn}\n")
-        log_event(base_dir, 'ERR_MISSING', f"Файл не найден: {fn}"); return False
+        print(f"\n[ОШИБКА] Файл не найден: {fn}\n"); log_event(base_dir, 'ERR_MISSING', f"Файл не найден: {fn}"); return False
     cmd = [sys.executable, fp] + list(args or [])
     if new_win:
         subprocess.Popen(cmd, creationflags=subprocess.CREATE_NEW_CONSOLE)
@@ -150,10 +160,10 @@ def run_guarded_py(base_dir, fn, new_win=False, label=None, args=None):
     rc = proc.wait(); stop_w.set(); dt = time.perf_counter() - t0
     if fn == '0_update.py':
         os.environ['RT_CONSOLE_RELOAD'] = '1'
-        upds = _read_updates(base_dir, 1)
+        upds = _read_updates(base_dir, 1, skip_ok_42=False)
         if upds:
             u = upds[0]
-            tname = f"{u.get('lbl', fn)} -> {u.get('step', '')} [{'OK' if u.get('ok') else 'ERR'}]"
+            tname = f"#1-{_get_crc(base_dir, u)} | {u.get('lbl', fn)} -> {u.get('step', '')} [{'OK' if u.get('ok') else 'ERR'}]"
             _STATE['last_task'] = tname
     if aborted['flag']:
         print(f"\n\033[93m[ABORT] Задача '{tname}' прервана по 2x Esc за ({fmt_ms(dt)})\033[0m")

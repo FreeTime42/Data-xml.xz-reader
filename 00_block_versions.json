@@ -486,16 +486,16 @@
   },
   "task_guard.py": {
     "full": {
-      "version": "v2.3-priority-top-session-report",
-      "date": "2026-12-10 11:57",
-      "desc": "[Шаг 2/2] Композиция сессионного лога в task_guard.py: ошибки и статус наверх, хронология и слепок файлов вниз"
+      "version": "v2.5-add-crc-tag-to-top10-and-clean-events",
+      "date": "2026-12-10 12:13",
+      "desc": "Добавление контрольной суммы #1-<crc> в список 10 обновлений и точный фильтр строк событий в task_guard.py"
     }
   },
   "guard_audit_core.py": {
     "full": {
-      "version": "v1.4-recognize-legacy-archive-and-proxies",
-      "date": "2026-12-10 12:03",
-      "desc": "[Шаг 4/4] Поддержка легаси-архива (99_legacy_archive.py) и прокси-ссылок call_legacy в guard_audit_core.py"
+      "version": "v1.5-show-block-versions-in-root-dump",
+      "date": "2026-12-10 12:10",
+      "desc": "[Шаг 2/2] Отображение актуальных версий блоков из 00_block_versions.json в слепке файлов guard_audit_core.py"
     }
   },
   "97_health_check.py": {
