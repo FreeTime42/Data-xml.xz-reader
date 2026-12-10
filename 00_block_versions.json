@@ -80,6 +80,11 @@
       "version": "v2.5-roman-and-base-offline-steam-lookup",
       "date": "2026-12-10 09:17",
       "desc": "[Шаг 3/3] Использование norm_steam_key из 3_steam_clean.py в 3_steam.py (BLOCK: api_core) без превышения лимита 16.50 КБ"
+    },
+    "api_cards": {
+      "version": "v2.6-notify-priority-p1-p2-compact",
+      "date": "2026-12-10 15:21",
+      "desc": "0.533 В 3_steam.py (api_cards) сигналы приоритетов P1 (ручные клики) и P2 (экран)"
     }
   },
   "3_steam_idle.py": {
@@ -237,9 +242,9 @@
       "desc": "[Шаг 2/3] Разбиение 3_steam_dict.py на блоки match и worker + заливка BLOCK: match (< 3.5 КБ)"
     },
     "worker": {
-      "version": "v5.2-q1-limit-80-and-q2-bg-ramp-170-180-190",
-      "date": "2026-12-10 14:21",
-      "desc": "0.524 В 3_steam_dict.py (worker) разделение порогов: Q1 (экран) до лимита 80 HP, Q2 (фоновый парсер) старт с 170 (1/3), 180 (2/3), 190 (3/3) скорости"
+      "version": "v5.6-fast-p2-see-tier-032s-and-p3-bg-priority-3",
+      "date": "2026-12-10 15:26",
+      "desc": "0.536 В 3_steam_dict.py (worker) очистка # BUILD в JS 3_steam_pop.py и разгон серверного P2_ВИЖУ до 0.32с (~3 игры/сек)"
     },
     "match": {
       "version": "v4.8-match-bracket-tags-plus-packs-and-subtitles",
@@ -427,9 +432,9 @@
   },
   "3_ui_tab3_5.py": {
     "full": {
-      "version": "v1.3-sync-screen-queue-and-sort-to-bg-worker",
-      "date": "2026-12-10 11:29",
-      "desc": "[Шаг 3/3] Отправка видимой очереди экрана (Очередь 1) и параметров сортировки (Очередь 2) из render3() в 3_ui_tab3_5.py"
+      "version": "v1.4-cap-visible-screen-sync-to-15-items",
+      "date": "2026-12-10 15:22",
+      "desc": "0.534 В 3_ui_tab3_5.py ограничение очереди экрана до первых 15 видимых строк (вместо 600)"
     }
   },
   "2_test_parse.py": {
@@ -535,16 +540,16 @@
   },
   "3_steam_pop.py": {
     "core": {
-      "version": "v1.6-smooth-single-thread-see-tier-1200ms",
-      "date": "2026-12-10 14:58",
-      "desc": "0.528 В 3_steam_pop.py (core) замена залповой подгрузки на плавный однопоточный темп (пауза 1.2с, лимит 110 HP)"
+      "version": "v1.8-max-speed-see-tier-3-workers-80hp-cap",
+      "date": "2026-12-10 15:26",
+      "desc": "0.535 В 3_steam_pop.py (core) максимальная скорость уровня \"Я вижу\" (3 потока ~3 игры/сек, жёсткий стоп на 80 HP)"
     }
   },
   "_meta": {
     "seq": {
-      "version": "0.531",
-      "date": "2026-12-10 15:14",
-      "desc": "0.531 В red_digest_exporter.py три типа выжимки (Базовый / Анализ-Веток / Полный оригинал от и до)"
+      "version": "0.536",
+      "date": "2026-12-10 15:26",
+      "desc": "0.536 В 3_steam_dict.py (worker) очистка # BUILD в JS 3_steam_pop.py и разгон серверного P2_ВИЖУ до 0.32с (~3 игры/сек)"
     }
   }
 }

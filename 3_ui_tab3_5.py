@@ -1,6 +1,6 @@
-# BUILD: v1.3-sync-screen-queue-and-sort-to-bg-worker | DATE: 2026-12-10 11:30
+# BUILD: v1.4-cap-visible-screen-sync-to-15-items | DATE: 2026-12-10 15:34
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_tab3_5_3_v13_syncs_screen_queue_and_sort_to_bg_worker_u8) — Debounces screen branch list and active sort key/direction from render3() to POST /api/steam_bg_q for two-stage background Steam lookup
+# CODE: (ui_tab3_5_3_v14_caps_visible_screen_sync_to_15_items_u8) — Limits syncBgQueue3() payload from 600 items down to the top 15 visible screen items so P2 screen queue never floods background budget
 # CHAIN: 3_ui_tab3.py [6/6] | PREV: 3_ui_tab3_4.py | NEXT: none
 # REQUIRES: ORD3, OPEN_UI3, GPS3, TM3, WS3, WE3, SCR_T3, SDIR3, RX_IVX3, normNumStr3, baseBr3, normKey3, paintColHdr3, ak3, makeTr3, MRK, M3, TF3, OPEN3, key3, SUM_SD3, SUM_DL3, SUM_SZ3, getStmStat3, STM_ONLY3, passStmFlt3, RAW, schedRevVis, isGameCat, cleanStm, normStmK, REV_M | PROVIDES: paintWin3, jumpWin3, checkScroll3, filterItems3, buildGroups3, render3
 
@@ -17,14 +17,14 @@ function syncBgQueue3(sk){
       if(!sq||!nk)continue;
       if(typeof REV_M!=='undefined'&&(REV_M.has(sq)||REV_M.has(nk)))continue;
       cand.push(g.title);
-      if(cand.length>=600)break;
+      if(cand.length>=15)break;
     }
     const sig=sk+':'+SDIR3+':'+cand.length+':'+(cand[0]||'')+':'+(cand[cand.length-1]||'');
     if(sig===_BGQ_SIG3)return;
     _BGQ_SIG3=sig;
     const u=['','api','steam_bg_q'].join(String.fromCharCode(47));
     fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:cand,sort_by:sk,sort_dir:SDIR3})}).catch(()=>{});
-  },350);
+  },450);
 }
 function paintWin3(s,e,keepPos){
   const tb=document.getElementById('tb3');if(!tb)return;

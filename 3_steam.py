@@ -229,6 +229,10 @@ def purge_revs(kind='red'):
 # === END BLOCK: api_core ===
 
 # === BLOCK: api_cards ===
+# BUILD: v2.6-notify-priority-p1-p2-compact | DATE: 2026-12-10 15:33
+# ENCODING: UTF-8 (no BOM)
+# CODE: (steam_3_v26_notifies_priority_p1_p2_compact_u8) — Signals Priority 1 on main_game_card and Priority 2 on quick_rev while preserving _build_bg_queue stub under 16.50 KB
+
 def search_raw(q, cc='RU', force=False):
     qn, cc = q.strip(), _cc(cc); lng = 'russian' if _has_cyr(qn) else 'english'; ck = f"s:{cc}:{lng}:{qn.lower()}"
     if not qn: return {'ok': False, 'cc': cc, 'raw': ''}
@@ -278,6 +282,7 @@ def quick_rev(q, cc='RU', mode='vis'):
         pin = _c_get(f"pin:{nk}", 31536000)
         hit = _c_get(f"rv:{nk}", 1209600)
         if not pin and hit is not None and (not hit.get('ok') or 'tags' in hit): return {**hit, 'cached': True}
+    if hasattr(sd, 'notify_user_activity'): sd.notify_user_activity(2, 2.5)
     if rate_stat()['used'] >= (5 if mode == 'idle' else 120):
         return {**hit, 'cached': True} if hit else {'ok': False, 'cached': True, 'cap': True}
     aid = (pin.get('id') if isinstance(pin, dict) else None) or (hit.get('id') if isinstance(hit, dict) else None)
@@ -295,6 +300,7 @@ def quick_rev(q, cc='RU', mode='vis'):
 def main_game_card(q, cc='RU', force=False, pin_id=''):
     qn, cc, sd = q.strip(), _cc(cc), _sd(); nk = sd.norm_q(qn); ck = f"m:{cc}:{nk}"
     if not qn: return {'ok': False, 'error': 'Пустой запрос'}
+    if hasattr(sd, 'notify_user_activity'): sd.notify_user_activity(1, 5.0)
     new_pid = ''.join(c for c in str(pin_id or '') if c.isdigit())
     if new_pid:
         with _LOCK: _c_set(f"pin:{nk}", {'id': int(new_pid)})
@@ -323,10 +329,5 @@ def main_game_card(q, cc='RU', force=False, pin_id=''):
     return {**res, 'fx': _get_fx(), 'ms': int((time.time()-t0)*1000), 'cached': False}
 
 def _build_bg_queue():
-    db_fp = os.path.join(BASE, 'local_data', 'data', 'database.json')
-    if not os.path.exists(db_fp): return []
-    try: items = json.load(open(db_fp, encoding='utf-8')).get('items') or []
-    except Exception: return []
-    games = [x for x in items if str(x.get('folder_cat', '')).strip().lower().startswith('игры >') and not any(w in str(x.get('folder_cat', '')).lower() for w in ('антологии и сборники', 'прочее для windows-игр'))]
-    games.sort(key=lambda x: (-int(x.get('seeds') or 0), -int(x.get('downloads') or 0)))
+    return []
 # === END BLOCK: api_cards ===

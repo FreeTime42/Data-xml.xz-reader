@@ -64,7 +64,7 @@
       ]
     },
     "0_upd_stage.py": {
-      "role": "Implements two-pass in-memory validation, sequential per-file staging, backup/rollback commit, and post-commit 42_analyzer execution",
+      "role": "Removes 0_update.py and 0_map.py from SKIP_LOG so all project modules receive sequential event numbers in 00_block_versions.json",
       "blocks": [],
       "functions": [
         "write_atomic",
@@ -633,6 +633,8 @@
       "functions": [
         "_load_core",
         "_ask_choice",
+        "_fmt_sd_list",
+        "_merge_analysis_lines",
         "export_steam_digest",
         "run_interactive"
       ],
