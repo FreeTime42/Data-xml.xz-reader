@@ -11,7 +11,7 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 G, O, Y, R, B, D, Z = '\033[92m', '\033[38;5;208m', '\033[93m', '\033[91m', '\033[96m', '\033[90m', '\033[0m'
 
 # === BLOCK: helpers ===
-# BUILD: v7.4-write-commit-line-to-v99-md | DATE: 2026-12-10 14:07
+# BUILD: v7.4-write-commit-line-to-v99-md | DATE: 2026-12-10 14:10
 # ENCODING: UTF-8 (no BOM)
 # CODE: (upd_helpers_v74_writes_commit_line_to_v99_md_u8) — Keeps 00_block_versions.json pure and writes the single formatted '0.XXX В <file> <summary>' commit message into v-99.md in project root
 
