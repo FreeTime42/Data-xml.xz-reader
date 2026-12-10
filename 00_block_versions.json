@@ -521,13 +521,13 @@
   },
   "0_update.py": {
     "helpers": {
-      "version": "v6.5-append-last-commit-footer-in-block-versions",
-      "date": "2026-12-10 13:35",
-      "desc": "0.507 В 0_update.py (BLOCK: helpers) добавляем техническую строку // с последним изменением в самый низ 00_block_versions.json"
+      "version": "v6.9-version-number-as-final-json-key",
+      "date": "2026-12-10 13:47",
+      "desc": "0.516 В 0_update.py (helpers) запись последней строки в формате \"0.XXX\": \"В <файл> <суть>\" в низ 00_block_versions.json"
     }
   },
   "_meta": {
-    "seq": 507
+    "seq": 516
   },
-  "_last_commit": "// 0.507 В 0_update.py (BLOCK: helpers) добавляем техническую строку // с последним изменением в самый низ 00_block_versions.json"
+  "0.516": "В 0_update.py (helpers) запись последней строки в формате \"0.XXX\": \"В <файл> <суть>\" в низ 00_block_versions.json"
 }
