@@ -16,3 +16,4 @@ Thumbs.db
 
 # Постоянное хранилище карточек и оценок Steam по AppID
 local_data/steam_vault/
+local_data/steam_empty_queries.json

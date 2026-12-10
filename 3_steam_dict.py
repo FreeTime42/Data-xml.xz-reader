@@ -42,14 +42,25 @@ def tier_ru(tot, pct):
 # === END BLOCK: match ===
 
 # === BLOCK: worker ===
-# BUILD: v6.1-ensure-bg-loop-starts-after-see-tier | DATE: 2026-12-10 15:46
+# BUILD: v6.3-log-empty-commands-archive-stats | DATE: 2026-12-10 20:18
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_dict_3_v61_ensures_bg_loop_starts_after_see_tier_u8) — Starts P3 background loop immediately once visible Q1 finishes (when HP >= 170), logs queue size on start, and resets g_sig when cycle completes
+# CODE: (steam_dict_3_v63_logs_empty_commands_archive_stats_u8) — Prints confirmed empty commands count from steam_empty_archive.py in worker console logs
 
-_TAG_LOCK, _TAG_MAP = threading.Lock(), None
+_TAG_LOCK, _TAG_MAP, _EA_MOD3 = threading.Lock(), None, None
 _API_HOST = "api" + "." + "steampowered" + "." + "com"
 _BG_LOCK = threading.Lock()
 _BG_STATE = {'user_q': [], 'sort_by': 'seeds', 'sort_dir': -1, 'global_q': [], 'g_sig': None, 'p1_until': 0.0, 'p2_until': 0.0, 'cur_speed': '0'}
+
+def _ea_cnt():
+    global _EA_MOD3
+    try:
+        if _EA_MOD3 is None:
+            from importlib.util import spec_from_file_location, module_from_spec
+            sp = spec_from_file_location("ea3_w", os.path.join(os.path.dirname(os.path.abspath(__file__)), "steam_empty_archive.py"))
+            m = module_from_spec(sp); sp.loader.exec_module(m); _EA_MOD3 = m
+        return int(_EA_MOD3.get_archive_stats().get('total', 0))
+    except Exception:
+        return 0
 
 def notify_user_activity(prio=1, hold_sec=3.5):
     with _BG_LOCK:
@@ -167,7 +178,7 @@ def _bg_worker():
                     time.sleep(1.0); continue
                 if rem < 170:
                     _BG_STATE['cur_speed'] = '0 (Стоп < 170)'
-                    if time.time() - lw >= 8.0: lw = time.time(); print(f"[Скорость: 0 (Стоп < 170)] HP {rem:.1f}/200 | база: {st['saved']}", flush=True)
+                    if time.time() - lw >= 8.0: lw = time.time(); print(f"[Скорость: 0 (Стоп < 170)] HP {rem:.1f}/200 | база: {st['saved']} | пуст: {_ea_cnt()}", flush=True)
                     time.sleep(1.5); continue
                 sig = (sb, sd, os.path.getmtime(db_fp) if os.path.exists(db_fp) else 0)
                 with _BG_LOCK:
@@ -176,7 +187,7 @@ def _bg_worker():
                         _BG_STATE['global_q'] = gq
                         _BG_STATE['g_sig'] = sig
                         if gq:
-                            print(f"[ФОН СТАРТ] Найдено непроверенных веток в базе: {len(gq)} (сорт: {sb}, HP: {rem:.1f})", flush=True)
+                            print(f"[ФОН СТАРТ] Непроверенных веток: {len(gq)} (сорт: {sb}, HP: {rem:.1f}, пуст: {_ea_cnt()})", flush=True)
                     while _BG_STATE['global_q']:
                         sc = _BG_STATE['global_q'].pop(0)
                         nk = norm_q(sc)
@@ -186,7 +197,7 @@ def _bg_worker():
             if not cand:
                 _BG_STATE['cur_speed'] = 'Готово (все в кэше)'
                 _BG_STATE['g_sig'] = None
-                if time.time() - lw >= 15.0: lw = time.time(); print(f"[ФОН ГОТОВО] Все ветки базы проверены | база: {st['saved']} | HP: {rem:.1f}", flush=True)
+                if time.time() - lw >= 15.0: lw = time.time(); print(f"[ФОН ГОТОВО] Все ветки проверены | база: {st['saved']} | пуст: {_ea_cnt()} | HP: {rem:.1f}", flush=True)
                 time.sleep(5.0); continue
             t0 = time.time(); res = st3.quick_rev(cand, 'US', mode='vis')
             if res.get('cached') and not res.get('cap'):
@@ -198,7 +209,7 @@ def _bg_worker():
             else: gear, delay = '1 (0.90с)', 0.90
             _BG_STATE['cur_speed'] = gear
             tag = 'CAP' if res.get('cap') else ('OK' if res.get('ok') else 'MISS')
-            print(f"[BG #{step} | Скорость: {gear}] {tag} '{cand}' {int((time.time()-t0)*1000)}ms | HP:{r2:.1f} | база:{st2['saved']} | ост:{left}", flush=True)
+            print(f"[BG #{step} | Скорость: {gear}] {tag} '{cand}' {int((time.time()-t0)*1000)}ms | HP:{r2:.1f} | база:{st2['saved']} | пуст:{_ea_cnt()} | ост:{left}", flush=True)
             time.sleep(delay)
         except Exception as e: print(f"[BG ERR] {e}", flush=True); time.sleep(3.0)
 

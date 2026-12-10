@@ -82,9 +82,9 @@
       "desc": "0.559 В 3_steam.py (api_core) мгновенный подхват оценок из steam_vault при старте страницы и двойная индексация AppID"
     },
     "api_cards": {
-      "version": "v2.9-fix-stm3-live-keyerror-pass-globals",
-      "date": "2026-12-10 19:11",
-      "desc": "0.561 В 3_steam.py (api_cards) исправление KeyError 'stm3_live' в 3_steam.py (передача globals() вместо sys.modules[__name__])"
+      "version": "v3.0-intercept-outgoing-empty-search-command",
+      "date": "2026-12-10 20:14",
+      "desc": "0.570 В 3_steam.py (api_cards) перехват исходящей пустой команды storesearch через steam_empty_archive.py"
     }
   },
   "3_steam_idle.py": {
@@ -242,9 +242,9 @@
       "desc": "[Шаг 2/3] Разбиение 3_steam_dict.py на блоки match и worker + заливка BLOCK: match (< 3.5 КБ)"
     },
     "worker": {
-      "version": "v6.1-ensure-bg-loop-starts-after-see-tier",
-      "date": "2026-12-10 15:44",
-      "desc": "0.543 В 3_steam_dict.py (worker) гарантированный запуск фонового поиска (Фон 1/2/3 при HP >= 170) сразу после завершения экрана (Вижу) и лог старта очереди"
+      "version": "v6.3-log-empty-commands-archive-stats",
+      "date": "2026-12-10 20:15",
+      "desc": "0.571 В 3_steam_dict.py (worker) [Шаг 3/3 ч.1] Вывод счётчика архива пустых команд (пуст:N) в лог воркера 3_steam_dict.py (BLOCK: worker)"
     },
     "match": {
       "version": "v6.2-delegate-match-to-steam-dict-page0",
@@ -566,11 +566,18 @@
       "desc": "0.567 В 3_steam_vault_io.py перевод бакетов хранилища на шаг 100 000 (aid // 100000)"
     }
   },
+  "steam_empty_archive.py": {
+    "full": {
+      "version": "v1.1-steam-empty-commands-archive",
+      "date": "2026-12-10 20:14",
+      "desc": "0.569 В steam_empty_archive.py "
+    }
+  },
   "_meta": {
     "seq": {
-      "version": "0.568",
-      "date": "2026-12-10 19:45",
-      "desc": "0.568 В 3_steam_vault.py обновление sync_vault_from_sources() в 3_steam_vault.py (шаг 100k) и переупаковка бакетов с удалением старых мелких файлов"
+      "version": "0.571",
+      "date": "2026-12-10 20:15",
+      "desc": "0.571 В 3_steam_dict.py (worker) [Шаг 3/3 ч.1] Вывод счётчика архива пустых команд (пуст:N) в лог воркера 3_steam_dict.py (BLOCK: worker)"
     }
   }
 }

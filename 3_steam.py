@@ -229,11 +229,11 @@ def purge_revs(kind='red'):
 # === END BLOCK: api_core ===
 
 # === BLOCK: api_cards ===
-# BUILD: v2.9-fix-stm3-live-keyerror-pass-globals | DATE: 2026-12-10 19:15
+# BUILD: v3.0-intercept-outgoing-empty-search-command | DATE: 2026-12-10 20:17
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_3_v29_fixes_stm3_live_keyerror_pass_globals_u8) — Passes globals() instead of sys.modules[__name__] to 3_steam_vault.py so dynamically loaded stm3_live module never raises KeyError
+# CODE: (steam_3_v30_intercepts_outgoing_empty_search_command_u8) — Intercepts exact outgoing storesearch command (reg:lng:term) via steam_empty_archive.py so confirmed HTTP 200 empty commands are never re-sent
 
-_SV_MOD = None
+_SV_MOD, _EA_MOD = None, None
 def _sv():
     global _SV_MOD
     if _SV_MOD is None:
@@ -241,22 +241,36 @@ def _sv():
         m = module_from_spec(sp); sys.modules["sv3"] = m; sp.loader.exec_module(m); _SV_MOD = m
     return _SV_MOD
 
+def _ea():
+    global _EA_MOD
+    if _EA_MOD is None:
+        sp = spec_from_file_location("ea3", os.path.join(BASE, "steam_empty_archive.py"))
+        m = module_from_spec(sp); sys.modules["ea3"] = m; sp.loader.exec_module(m); _EA_MOD = m
+    return _EA_MOD
+
 def search_raw(q, cc='RU', force=False):
     qn, cc = q.strip(), _cc(cc); lng = 'russian' if _has_cyr(qn) else 'english'; ck = f"s:{cc}:{lng}:{qn.lower()}"
     if not qn: return {'ok': False, 'cc': cc, 'raw': ''}
     if not force:
         with _LOCK:
             if hit := _c_get(ck): return {**hit, 'ms': 0, 'cached': True}
-    t0, last = time.time(), None
+    t0, last, ea = time.time(), None, _ea()
     for reg in _regs(cc):
         url = f"https://{DOM}/api/storesearch/?term={quote(qn)}&l={lng}&cc={reg}"
+        cmd_k = f"{reg}:{lng}:{qn.lower()}"
+        if not force and ea.is_known_empty(cmd_k):
+            last = {'ok': True, 'cc': reg, 'fallback': reg != cc, 'url': url, 'code': 200, 'ms': 0, 'raw': '{"total":0,"items":[]}', 'cached': True}
+            continue
         try:
             data = _get_json(url, 8); raw = json.dumps(data, ensure_ascii=False)
             last = {'ok': True, 'cc': reg, 'fallback': reg != cc, 'url': url, 'code': 200, 'ms': int((time.time()-t0)*1000), 'raw': raw}
             if data.get('items'):
+                ea.remove_empty_query(cmd_k)
                 with _LOCK: _c_set(ck, last)
                 return last
-        except Exception as e: last = {'ok': False, 'cc': reg, 'fallback': False, 'url': url, 'code': getattr(e, 'code', 0), 'ms': int((time.time()-t0)*1000), 'raw': str(e)}
+            ea.record_empty_query(cmd_k, source='storesearch', cc=reg, raw_query=qn)
+        except Exception as e:
+            last = {'ok': False, 'cc': reg, 'fallback': False, 'url': url, 'code': getattr(e, 'code', 0), 'ms': int((time.time()-t0)*1000), 'raw': str(e)}
     return last or {'ok': False, 'cc': cc, 'raw': ''}
 
 def app_details(appid, cc='RU', force=False):
