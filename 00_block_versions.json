@@ -554,16 +554,23 @@
   },
   "3_steam_vault.py": {
     "full": {
-      "version": "v1.4-support-globals-dict-in-steam-vault",
-      "date": "2026-12-10 19:11",
-      "desc": "0.562 В 3_steam_vault.py универсальное чтение globals() в 3_steam_vault.py (v1.4) для устранения KeyError 'stm3_live' при открытии и выборе карточки"
+      "version": "v2.0-repack-vault-into-100k-buckets",
+      "date": "2026-12-10 19:45",
+      "desc": "0.568 В 3_steam_vault.py обновление sync_vault_from_sources() в 3_steam_vault.py (шаг 100k) и переупаковка бакетов с удалением старых мелких файлов"
+    }
+  },
+  "3_steam_vault_io.py": {
+    "full": {
+      "version": "v1.1-bucket-step-100k-compact",
+      "date": "2026-12-10 19:44",
+      "desc": "0.567 В 3_steam_vault_io.py перевод бакетов хранилища на шаг 100 000 (aid // 100000)"
     }
   },
   "_meta": {
     "seq": {
-      "version": "0.562",
-      "date": "2026-12-10 19:11",
-      "desc": "0.562 В 3_steam_vault.py универсальное чтение globals() в 3_steam_vault.py (v1.4) для устранения KeyError 'stm3_live' при открытии и выборе карточки"
+      "version": "0.568",
+      "date": "2026-12-10 19:45",
+      "desc": "0.568 В 3_steam_vault.py обновление sync_vault_from_sources() в 3_steam_vault.py (шаг 100k) и переупаковка бакетов с удалением старых мелких файлов"
     }
   }
 }

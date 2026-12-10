@@ -324,6 +324,7 @@
         "_find_app_cand",
         "get_all_cached_revs",
         "purge_revs",
+        "_sv",
         "search_raw",
         "app_details",
         "quick_rev",
@@ -332,11 +333,11 @@
       ]
     },
     "3_steam_clean.py": {
-      "role": "Normalizes Roman numerals I..X to digits in norm_steam_key and indexes both full and pre-colon base titles in load_steam_index",
+      "role": "Calls sync_vault_from_sources() in 3_steam_vault.py after rebuilding steam_clean.txt.xz so new growing AppIDs are appended cleanly without overwriting saved cards",
       "blocks": [],
       "functions": [
         "norm_steam_key",
-        "clean_steam_applist",
+        "clean_and_pack",
         "load_steam_index"
       ]
     },
@@ -417,6 +418,26 @@
         "fixPopImg",
         "buildPopLeft",
         "buildPopRight"
+      ]
+    },
+    "3_steam_vault.py": {
+      "role": "Compact complete implementation of 3_steam_vault.py ensuring vault_main_card returns valid dict and saves cards to *_card.json",
+      "blocks": [],
+      "functions": [
+        "_g",
+        "_b_path",
+        "_write_json",
+        "_upd_meta",
+        "_load_bucket",
+        "_get_xz_names",
+        "_resolve_aid",
+        "vault_get_rev",
+        "vault_set_rev",
+        "vault_get_card",
+        "vault_set_card",
+        "vault_preload_all_revs",
+        "vault_quick_rev",
+        "vault_main_card"
       ]
     },
     "3_ui.py": {
