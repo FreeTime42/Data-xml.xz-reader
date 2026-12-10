@@ -101,6 +101,7 @@
         "run_py",
         "_fmt_box",
         "_get_io",
+        "_get_guard",
         "pause",
         "read_cmd",
         "_run_svc_cmd",
@@ -108,7 +109,7 @@
       ]
     },
     "2_br_clean.py": {
-      "role": "Restores 'Need for ' prefix on truncated 'Speed ...' branches and collapses duplicated leading phrases",
+      "role": "Rejects letterless numeric stubs and leading digit edition fragments after cleaning",
       "blocks": [],
       "functions": [
         "pick_prim",
@@ -182,6 +183,7 @@
         "_cap_rank",
         "_get_steam_canon_map",
         "_unify_branch_names",
+        "_match_steam_matryoshka",
         "_enrich_basket_from_info"
       ]
     },
@@ -328,7 +330,7 @@
       ]
     },
     "3_steam_clean.py": {
-      "role": "Standalone module that solely filters non-game entries from local_data/steam_applist.json and packs clean 'appid | name' records into local_data/data/steam_clean.txt.xz",
+      "role": "Normalizes Roman numerals I..X to digits in norm_steam_key and indexes both full and pre-colon base titles in load_steam_index",
       "blocks": [],
       "functions": [
         "norm_steam_key",
@@ -338,14 +340,20 @@
     },
     "3_steam_dict.py": {
       "role": "Фоновый воркер Steam Store, нормализация названий и парсинг обзоров/жанров",
-      "blocks": [],
+      "blocks": [
+        "match",
+        "worker"
+      ],
       "functions": [
+        "_fold_dia",
         "strip_ed",
         "norm_q",
         "_clean_bg_title",
         "is_good_match",
         "pick_main",
         "tier_ru",
+        "set_bg_queue",
+        "_build_global_q",
         "_get_tag_map",
         "fetch_store_page",
         "fetch_reviews",
@@ -472,7 +480,7 @@
       "functions": []
     },
     "3_ui_tab3_5.py": {
-      "role": "Selects the best-capitalized branch title when merging case-insensitive duplicate groups in buildGroups3()",
+      "role": "Debounces screen branch list and active sort key/direction from render3() to POST /api/steam_bg_q for two-stage background Steam lookup",
       "blocks": [],
       "functions": []
     },
@@ -601,6 +609,61 @@
       "blocks": [],
       "functions": [
         "show_help"
+      ]
+    },
+    "guard_audit_core.py": {
+      "role": "Combines 96_sys_info root/module snapshot and 97_health_check 3-level Anti-Lie integrity audit into a reusable module for task_guard.py",
+      "blocks": [],
+      "functions": [
+        "_fmt_sz",
+        "_count_funcs",
+        "run_full_audit"
+      ]
+    },
+    "red_digest_exporter.py": {
+      "role": "Uses H3 for file title, H2 for group sections, and H1 for branch items without redundant backticks or category prefixes",
+      "blocks": [],
+      "functions": [
+        "_load_core",
+        "_ask_choice",
+        "export_steam_digest",
+        "run_interactive"
+      ]
+    },
+    "steam_digest_core.py": {
+      "role": "Strips redundant 'Игры > Игры для Windows > ' category prefix and extracts full topic title for dense v2 digest output",
+      "blocks": [],
+      "functions": [
+        "_fold",
+        "strip_ed",
+        "norm_q",
+        "norm_key",
+        "short_cat",
+        "load_xz_keys",
+        "save_volumes",
+        "collect_branches"
+      ]
+    },
+    "steam_tags_filter.py": {
+      "role": "Splits steam_tags_filter.py into dict and ui blocks so each block patch stays strictly under 4.5 KB",
+      "blocks": [
+        "dict",
+        "ui"
+      ],
+      "functions": []
+    },
+    "task_guard.py": {
+      "role": "Automatically runs guard_audit_core.run_full_audit and appends last 10 updates to 000_Start_log session report on console exit",
+      "blocks": [],
+      "functions": [
+        "fmt_ms",
+        "_read_updates",
+        "_write_exit_summary",
+        "log_event",
+        "init_session_guard",
+        "mark_exit",
+        "read_cmd_esc",
+        "run_guarded_py"
       ]
     },
     "bootstrap/project_report_generator.py": {

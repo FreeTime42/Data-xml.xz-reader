@@ -486,9 +486,16 @@
   },
   "task_guard.py": {
     "full": {
-      "version": "v1.2-dedup-exit-log-entry",
-      "date": "2026-12-10 10:54",
-      "desc": "Устранение дубля записи [EXIT] при выходе по 2x Esc в task_guard.py"
+      "version": "v2.1-auto-audit-and-10-updates-on-exit",
+      "date": "2026-12-10 11:46",
+      "desc": "[Шаг 2/2] Подключение авто-прогона guard_audit_core.py и списка 10 обновлений при закрытии консоли в task_guard.py"
+    }
+  },
+  "guard_audit_core.py": {
+    "full": {
+      "version": "v1.0-unified-sysinfo-and-health-audit-core",
+      "date": "2026-12-10 11:45",
+      "desc": "[Шаг 1/2] Создание единого ядра системного отчёта и Anti-Lie аудита guard_audit_core.py (из 96_sys_info и 97_health_check)"
     }
   }
 }
