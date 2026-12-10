@@ -96,14 +96,14 @@ def tier_ru(tot, pct):
 # === END BLOCK: match ===
 
 # === BLOCK: worker ===
-# BUILD: v5.6-fast-p2-see-tier-032s-and-p3-bg-priority-3 | DATE: 2026-12-10 15:26
+# BUILD: v5.9-exact-delays-030-060-090-120-see-and-bg | DATE: 2026-12-10 15:33
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_dict_3_v56_fast_p2_see_tier_032s_u8) — Accelerates P2_ВИЖУ visible screen queue to 0.32s (~3 games/sec) down to 80 HP reserve while keeping strict Priority 3 for P3_ФОН (170..200 HP)
+# CODE: (steam_dict_3_v59_exact_delays_030_060_090_120_u8) — Sets exact worker delays: 0.30s for Вижу (80+ HP), 0.60s for Фон 3 (190+ HP), 0.90s for Фон 2 (180+ HP), and 1.20s for Фон 1 (170+ HP)
 
 _TAG_LOCK, _TAG_MAP = threading.Lock(), None
 _API_HOST = "api" + "." + "steampowered" + "." + "com"
 _BG_LOCK = threading.Lock()
-_BG_STATE = {'user_q': [], 'sort_by': 'seeds', 'sort_dir': -1, 'global_q': [], 'g_sig': None, 'p1_until': 0.0, 'p2_until': 0.0}
+_BG_STATE = {'user_q': [], 'sort_by': 'seeds', 'sort_dir': -1, 'global_q': [], 'g_sig': None, 'p1_until': 0.0, 'p2_until': 0.0, 'cur_speed': '0'}
 
 def notify_user_activity(prio=1, hold_sec=3.5):
     with _BG_LOCK:
@@ -122,7 +122,7 @@ def set_bg_queue(items=None, sort_by='seeds', sort_dir=-1):
         if _BG_STATE['sort_by'] != sb or _BG_STATE['sort_dir'] != sd:
             _BG_STATE['sort_by'], _BG_STATE['sort_dir'] = sb, sd
             _BG_STATE['global_q'], _BG_STATE['g_sig'] = [], None
-    return {'ok': True, 'user_q': len(uq), 'sort_by': sb, 'sort_dir': sd}
+    return {'ok': True, 'user_q': len(uq), 'sort_by': sb, 'sort_dir': sd, 'speed': _BG_STATE.get('cur_speed', '0')}
 
 def _build_global_q(db_fp, mem, sort_by, sort_dir):
     if not os.path.exists(db_fp):
@@ -200,6 +200,7 @@ def _bg_worker():
                 p1_act = now < _BG_STATE['p1_until']
                 p2_act = now < _BG_STATE['p2_until']
             if p1_act:
+                _BG_STATE['cur_speed'] = 'Трогаю (пауза)'
                 time.sleep(0.5); continue
             st = st3.rate_stat(); rem = float(st.get('rem', 0))
             st3._c_get('_init'); mem = st3._MEM or {}
@@ -211,15 +212,17 @@ def _bg_worker():
                         sc = _clean_bg_title(raw_c) or raw_c
                         nk = norm_q(sc)
                         if len(sc) >= 2 and nk and f"rv:{nk}" not in mem and f"pin:{nk}" not in mem:
-                            cand, stage, left = sc, 'P2_ВИЖУ', len(_BG_STATE['user_q'])
+                            cand, stage, left = sc, 'Вижу', len(_BG_STATE['user_q'])
                             break
                 has_q1 = bool(_BG_STATE['user_q'])
                 sb, sd = _BG_STATE['sort_by'], _BG_STATE['sort_dir']
             if not cand:
                 if p2_act or (has_q1 and rem < 80):
-                    time.sleep(0.8); continue
+                    _BG_STATE['cur_speed'] = 'Вижу'
+                    time.sleep(0.5); continue
                 if rem < 170:
-                    if time.time() - lw >= 8.0: lw = time.time(); print(f"[P3 ФОН ЖДЁТ] HP {rem:.1f}/200 < 170 | база: {st['saved']}", flush=True)
+                    _BG_STATE['cur_speed'] = '0 (Стоп < 170)'
+                    if time.time() - lw >= 8.0: lw = time.time(); print(f"[Скорость: 0 (Стоп < 170)] HP {rem:.1f}/200 | база: {st['saved']}", flush=True)
                     time.sleep(2.0); continue
                 sig = (sb, sd, os.path.getmtime(db_fp) if os.path.exists(db_fp) else 0)
                 with _BG_LOCK:
@@ -230,19 +233,21 @@ def _bg_worker():
                         sc = _BG_STATE['global_q'].pop(0)
                         nk = norm_q(sc)
                         if nk and f"rv:{nk}" not in mem and f"pin:{nk}" not in mem:
-                            cand, stage, left = sc, 'P3_ФОН', len(_BG_STATE['global_q'])
+                            cand, stage, left = sc, 'Фон', len(_BG_STATE['global_q'])
                             break
             if not cand:
+                _BG_STATE['cur_speed'] = 'Готово'
                 time.sleep(4.0); continue
             t0 = time.time(); res = st3.quick_rev(cand, 'US', mode='vis')
             if res.get('cached') and not res.get('cap'): continue
             step += 1; st2 = st3.rate_stat(); r2 = float(st2.get('rem', 0))
-            if stage == 'P2_ВИЖУ': gear, delay = 'P2', 0.32
-            elif r2 >= 190: gear, delay = '3/3', 1.2
-            elif r2 >= 180: gear, delay = '2/3', 1.8
-            else: gear, delay = '1/3', 2.6
+            if stage == 'Вижу': gear, delay = 'Вижу (0.30с)', 0.30
+            elif r2 >= 190: gear, delay = '3 (0.60с)', 0.60
+            elif r2 >= 180: gear, delay = '2 (0.90с)', 0.90
+            else: gear, delay = '1 (1.20с)', 1.20
+            _BG_STATE['cur_speed'] = gear
             tag = 'CAP' if res.get('cap') else ('OK' if res.get('ok') else 'MISS')
-            print(f"[BG #{step} {stage} {gear}] {tag} '{cand}' {int((time.time()-t0)*1000)}ms | HP:{r2:.1f} | база:{st2['saved']} | ост:{left}", flush=True)
+            print(f"[BG #{step} | Скорость: {gear}] {tag} '{cand}' {int((time.time()-t0)*1000)}ms | HP:{r2:.1f} | база:{st2['saved']} | ост:{left}", flush=True)
             time.sleep(delay)
         except Exception as e: print(f"[BG ERR] {e}", flush=True); time.sleep(3.0)
 
