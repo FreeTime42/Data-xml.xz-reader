@@ -5,9 +5,13 @@
 import json, os, re, sys, threading, time, urllib.parse, urllib.request
 
 # === BLOCK: match ===
+# BUILD: v4.6-match-sim-pack-slash-and-first-part | DATE: 2026-12-10 09:50
+# ENCODING: UTF-8 (no BOM)
+# CODE: (steam_dict_3_v46_matches_sim_pack_slash_and_first_part_u8) — Adds Sim/Simulator equivalence, first-part '1' matching, slash-split Steam title matching, and relaxes Pack/Expansion filtering in is_good_match
+
 REV_RU = dict(x.split(':') for x in "Overwhelmingly Positive:Крайне положительные,Very Positive:Очень положительные,Positive:Положительные,Mostly Positive:В основном положительные,Mixed:Смешанные,Mostly Negative:В основном отрицательные,Negative:Отрицательные,Very Negative:Очень отрицательные".split(','))
-JUNK_RX = re.compile(r'\b(demo|prologue|playtest|soundtrack|ost|artbook|dlc|season pass|expansion|bundle|pack|stuff|kit|trial|benchmark|skin|costume|creations|creation club|демо|пролог)\b', re.I)
-ED_RX = re.compile(r'(?:[:\-–—.]\s*)?\b(4k/hd|hd edition|hd|ultimate\s+hd|(?:the\s+)?ultimate\s+box|game\s+of\s+the\s+yorha|bfg|atomic|remastered|warmastered|enchanted edition|enchanted|definitive edition|game of the year|goty|complete edition|komplete edition|enhanced plus edition|enhanced edition|director[\'’`´]?s\s*cut|directors\s*cut|anniversary edition|ultimate edition|gold edition|deluxe edition|legendary edition|special edition|royal edition|premium edition|collectors? edition|editors choice|prepare to die edition|prepare to die|campaign remastered|campaign|next\s*gen|uncensored|unrated|legacy|digital\s*dood|digital|premium|collectors?|ultimate|complete|komplete|definitive|deluxe|special|pack|gold|legendary|enhanced|plus|icon|black|editon|edition|ancestral|blessed\s+addition|landmark|sourcenext|gog\s+cut|bonus\s+content|grand\s+master|master\s+vol\.?\s*\d*|vol\.?\s*\d*|update|for\s+pc|full|dlc|mod|season\s*\d*|платиновая\s+коллекция)\b\s*$', re.I)
+JUNK_RX = re.compile(r'\b(demo|prologue|playtest|soundtrack|ost|artbook|dlc|season pass|bundle|stuff|kit|trial|benchmark|skin|costume|creations|creation club|демо|пролог)\b', re.I)
+ED_RX = re.compile(r'(?:[:\-–—.]\s*)?\b(4k/hd|hd edition|hd|ultimate\s+hd|(?:the\s+)?ultimate\s+box|game\s+of\s+the\s+yorha|bfg|atomic|remastered|warmastered|enchanted edition|enchanted|definitive edition|game of the year|goty|complete edition|komplete edition|enhanced plus edition|enhanced edition|director[\'’`´]?s\s*cut|directors\s*cut|anniversary edition|ultimate edition|gold edition|deluxe edition|legendary edition|special edition|royal edition|premium edition|collectors? edition|editors choice|prepare to die edition|prepare to die|campaign remastered|campaign|next\s*gen|uncensored|unrated|legacy|digital\s*dood|digital|premium|collectors?|ultimate|complete|komplete|definitive|deluxe|special|pack|expansion|gold|legendary|enhanced|plus|icon|black|editon|edition|ancestral|blessed\s+addition|landmark|sourcenext|gog\s+cut|bonus\s+content|grand\s+master|master\s+vol\.?\s*\d*|vol\.?\s*\d*|episode\s+\d+(?:\s+\d+)?|update|for\s+pc|full|dlc|mod|season\s*\d*|платиновая\s+коллекция)\b\s*$', re.I)
 TAIL_RX = re.compile(r'\b(v\d+[\.\d\w-]*|ver\.?\s*\d+[\.\d\w-]*|build\s*\d+|repack|portable|gog|steam-rip|steamrip|edition|editon|goty|complete|definitive|remastered)\b.*$', re.I)
 SUB_RX = re.compile(r'(:|\s[-–—]\s)')
 ROM_MAP = {'ii': '2', 'iii': '3', 'iv': '4', 'v': '5', 'vi': '6', 'vii': '7', 'viii': '8', 'ix': '9', 'x': '10'}
@@ -27,6 +31,7 @@ def strip_ed(s):
 
 def norm_q(s):
     s = re.sub(r'\bTrepang\s+2\b', 'Trepang2', strip_ed(s), flags=re.I)
+    s = re.sub(r'\bsim\b', 'simulator', s, flags=re.I)
     s = re.sub(r"([a-z])['’`´]([a-z])", r'\1\2', s.lower())
     s = re.sub(r'\bthe\s*$', '', s).strip()
     return ' '.join(ROM_MAP.get(t, t) for t in re.sub(r'[^a-zа-яё0-9]+', ' ', s).split() if t != 'and')
@@ -47,9 +52,12 @@ def is_good_match(item_name, q):
     if not JUNK_RX.search(q or '') and JUNK_RX.search(item_name or ''): return False
     qn, nn = norm_q(q), norm_q(item_name)
     if not qn or not nn: return False
+    if '/' in (item_name or '') and '/' not in (q or ''):
+        p0 = norm_q((item_name or '').split('/', 1)[0])
+        if p0 and p0 == qn: return True
     if qn.replace(' ', '') == nn.replace(' ', ''): return True
     if re.sub(r'\bpart\s+(\d+)\b', r'\1', nn) == qn: return True
-    if qn == nn or nn in (qn + ' vr', qn + ' 1', qn + '1') or qn == nn + ' vr': return True
+    if qn == nn or nn in (qn + ' vr', qn + ' 1', qn + '1', qn + ' 1 classic') or qn in (nn + ' vr', nn + ' 1'): return True
     if (item_name or '').lower().startswith(strip_ed(q).lower().strip() + ':'): return True
     if len(qn) >= 10 and (nn.endswith(' ' + qn) or (':' in (item_name or '') and norm_q((item_name or '').split(':', 1)[1]) == qn)): return True
     has_num_or_sub = bool(re.search(r'\d', qn)) or bool(SUB_RX.search(strip_ed(q))) or len(qn) >= 8

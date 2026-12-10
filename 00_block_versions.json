@@ -240,6 +240,11 @@
       "version": "v4.5-worker-block-and-store-fetch",
       "date": "2026-12-10 09:32",
       "desc": "[Шаг 3/3] Наполнение BLOCK: worker в 3_steam_dict.py (< 2.5 КБ)"
+    },
+    "match": {
+      "version": "v4.6-match-sim-pack-slash-and-first-part",
+      "date": "2026-12-10 09:45",
+      "desc": "Расширение правил сопоставления в 3_steam_dict.py (BLOCK: match) для суффиксов Pack/Expansion, Sim/Simulator, первой части с цифрой 1 и слэша в заголовке Steam"
     }
   },
   "0_chk_meta.py": {
