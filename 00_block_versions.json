@@ -458,9 +458,9 @@
   },
   "3_steam_clean.py": {
     "full": {
-      "version": "v1.3-auto-sync-steam-vault-on-dict-update",
-      "date": "2026-12-10 19:00",
-      "desc": "0.557 В 3_steam_clean.py автоматическая синхронизация новых растущих AppID в бакетах steam_vault при обновлении справочника Steam"
+      "version": "v1.4-read-steam-applist-json-and-pack-xz",
+      "date": "2026-12-10 20:54",
+      "desc": "0.572 В 3_steam_clean.py "
     }
   },
   "steam_tags_filter.py": {
@@ -554,9 +554,9 @@
   },
   "3_steam_vault.py": {
     "full": {
-      "version": "v2.0-repack-vault-into-100k-buckets",
-      "date": "2026-12-10 19:45",
-      "desc": "0.568 В 3_steam_vault.py обновление sync_vault_from_sources() в 3_steam_vault.py (шаг 100k) и переупаковка бакетов с удалением старых мелких файлов"
+      "version": "v2.1-fix-sync-vault-none-and-use-clear-cache",
+      "date": "2026-12-10 20:57",
+      "desc": "0.573 В 3_steam_vault.py "
     }
   },
   "3_steam_vault_io.py": {
@@ -575,9 +575,9 @@
   },
   "_meta": {
     "seq": {
-      "version": "0.571",
-      "date": "2026-12-10 20:15",
-      "desc": "0.571 В 3_steam_dict.py (worker) [Шаг 3/3 ч.1] Вывод счётчика архива пустых команд (пуст:N) в лог воркера 3_steam_dict.py (BLOCK: worker)"
+      "version": "0.573",
+      "date": "2026-12-10 20:57",
+      "desc": "0.573 В 3_steam_vault.py "
     }
   }
 }

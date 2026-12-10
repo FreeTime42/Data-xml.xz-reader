@@ -1,6 +1,6 @@
-# BUILD: v1.3-auto-sync-steam-vault-on-dict-update | DATE: 2026-12-10 19:00
+# BUILD: v1.4-read-steam-applist-json-and-pack-xz | DATE: 2026-12-10 21:00
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_clean_3_v13_auto_syncs_steam_vault_on_dict_update_u8) — Calls sync_vault_from_sources() in 3_steam_vault.py after rebuilding steam_clean.txt.xz so new growing AppIDs are appended cleanly without overwriting saved cards
+# CODE: (steam_clean_3_v14_reads_steam_applist_json_and_packs_xz_u8) — Updates 3_steam_clean.py to read local_data/steam_applist.json (205k apps) and pack into local_data/data/steam_clean.txt.xz
 
 import json, lzma, os, re, unicodedata
 from importlib.util import spec_from_file_location, module_from_spec
@@ -15,11 +15,14 @@ def norm_steam_key(s):
     return re.sub(r'[^a-zа-яё0-9]+', '', s)
 
 def clean_and_pack(raw_json_path, out_xz_path):
-    if not os.path.exists(raw_json_path):
+    base = os.path.dirname(os.path.abspath(__file__))
+    candidates = [raw_json_path, os.path.join(base, 'local_data', 'steam_applist.json'), os.path.join(base, 'local_data', 'data', 'steam_raw.json')]
+    src_path = next((p for p in candidates if p and os.path.exists(p)), '')
+    if not src_path:
         print(f"[ERR] Файл не найден: {raw_json_path}")
         return 0
-    print("[2/2] Очистка списка и упаковка в .xz...", flush=True)
-    with open(raw_json_path, 'r', encoding='utf-8') as f:
+    print(f"[2/2] Очистка списка ({os.path.basename(src_path)}) и упаковка в .xz...", flush=True)
+    with open(src_path, 'r', encoding='utf-8') as f:
         data = json.load(f)
 
     apps = []
@@ -35,10 +38,10 @@ def clean_and_pack(raw_json_path, out_xz_path):
             continue
         aid = app.get('appid')
         name = str(app.get('name') or '').strip()
-        if not aid or aid in seen_ids or len(name) < 2:
+        if not aid or aid in seen_ids or len(name) < 1:
             continue
         low = name.lower()
-        if any(w in low for w in ('dedicated server', 'soundtrack', 'artbook', 'playtest', 'sdk', 'benchmark', 'demo')):
+        if any(w in low for w in ('dedicated server', 'soundtrack', 'artbook', 'playtest', 'sdk', 'benchmark')):
             continue
         seen_ids.add(aid)
         lines.append(f"{aid} | {name}\n")
@@ -53,7 +56,7 @@ def clean_and_pack(raw_json_path, out_xz_path):
     mb = os.path.getsize(out_xz_path) / (1024 * 1024)
     print(f"[OK] Сохранено {len(lines)} игр Steam -> {os.path.basename(out_xz_path)} ({mb:.2f} МБ)", flush=True)
 
-    v_fp = os.path.join(os.path.dirname(os.path.abspath(__file__)), '3_steam_vault.py')
+    v_fp = os.path.join(base, '3_steam_vault.py')
     if os.path.exists(v_fp):
         try:
             sp = spec_from_file_location("sv3_sync", v_fp)
@@ -85,6 +88,6 @@ def load_steam_index(xz_path):
 
 if __name__ == '__main__':
     base = os.path.dirname(os.path.abspath(__file__))
-    raw_p = os.path.join(base, 'local_data', 'data', 'steam_raw.json')
+    raw_p = os.path.join(base, 'local_data', 'steam_applist.json')
     xz_p = os.path.join(base, 'local_data', 'data', 'steam_clean.txt.xz')
     clean_and_pack(raw_p, xz_p)

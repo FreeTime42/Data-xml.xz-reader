@@ -325,6 +325,7 @@
         "get_all_cached_revs",
         "purge_revs",
         "_sv",
+        "_ea",
         "search_raw",
         "app_details",
         "quick_rev",
@@ -333,7 +334,7 @@
       ]
     },
     "3_steam_clean.py": {
-      "role": "Calls sync_vault_from_sources() in 3_steam_vault.py after rebuilding steam_clean.txt.xz so new growing AppIDs are appended cleanly without overwriting saved cards",
+      "role": "Updates 3_steam_clean.py to read local_data/steam_applist.json (205k apps) and pack into local_data/data/steam_clean.txt.xz",
       "blocks": [],
       "functions": [
         "norm_steam_key",
@@ -355,6 +356,7 @@
         "is_good_match",
         "pick_main",
         "tier_ru",
+        "_ea_cnt",
         "notify_user_activity",
         "set_bg_queue",
         "_build_global_q",
@@ -421,23 +423,33 @@
       ]
     },
     "3_steam_vault.py": {
-      "role": "Compact complete implementation of 3_steam_vault.py ensuring vault_main_card returns valid dict and saves cards to *_card.json",
+      "role": "Updates sync_vault_from_sources() in 3_steam_vault.py to harvest existing 1k files and steam_cache.json into 100k buckets (~80 files total)",
       "blocks": [],
       "functions": [
         "_g",
-        "_b_path",
-        "_write_json",
-        "_upd_meta",
-        "_load_bucket",
-        "_get_xz_names",
+        "_safe_fx",
         "_resolve_aid",
+        "vault_preload_all_revs",
+        "vault_quick_rev",
+        "vault_main_card",
+        "sync_vault_from_sources"
+      ]
+    },
+    "3_steam_vault_io.py": {
+      "role": "Changes bucket granularity from 1,000 to 100,000 (aid // 100000) so total files drop from ~11,000 to ~80",
+      "blocks": [],
+      "functions": [
+        "fix_imgs",
+        "b_path",
+        "write_json",
+        "upd_meta",
+        "load_bucket",
+        "get_xz_names",
         "vault_get_rev",
         "vault_set_rev",
         "vault_get_card",
         "vault_set_card",
-        "vault_preload_all_revs",
-        "vault_quick_rev",
-        "vault_main_card"
+        "clear_b_cache"
       ]
     },
     "3_ui.py": {
@@ -691,6 +703,22 @@
         "collect_branches"
       ],
       "module_type": "standalone"
+    },
+    "steam_empty_archive.py": {
+      "role": "Thread-safe persistent archive for outgoing Steam search commands that returned HTTP 200 with empty items=[] so identical commands are never re-sent",
+      "blocks": [],
+      "functions": [
+        "_norm",
+        "_fmt_ts",
+        "_load",
+        "_save",
+        "is_known_empty",
+        "record_empty_query",
+        "record_empty_batch",
+        "remove_empty_query",
+        "filter_unarchived",
+        "get_archive_stats"
+      ]
     },
     "steam_tags_filter.py": {
       "role": "[NEW MODULE] Фильтрация веток по тегам Steam и трекера с подсчётом охвата",

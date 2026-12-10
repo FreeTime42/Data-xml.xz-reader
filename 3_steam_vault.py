@@ -1,6 +1,6 @@
-# BUILD: v2.0-repack-vault-into-100k-buckets | DATE: 2026-12-10 19:45
+# BUILD: v2.1-fix-sync-vault-none-and-use-clear-cache | DATE: 2026-12-10 21:05
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_vault_3_v20_repacks_vault_into_100k_buckets_u8) — Updates sync_vault_from_sources() in 3_steam_vault.py to harvest existing 1k files and steam_cache.json into 100k buckets (~80 files total)
+# CODE: (steam_vault_3_v21_fixes_sync_vault_none_and_clear_cache_u8) — Fixes 'NoneType' object is not subscriptable during sync_vault_from_sources() and calls _io.clear_b_cache() cleanly
 
 import glob, json, os, time
 from importlib.util import spec_from_file_location, module_from_spec
@@ -143,7 +143,7 @@ def vault_main_card(st3, q, cc='RU', force=False, pin_id=''):
 def sync_vault_from_sources():
     os.makedirs(VAULT_DIR, exist_ok=True)
     step = _io.BUCKET_STEP
-    app_names, rev_all, card_all = dict(_io.get_xz_names()), {}, {}
+    app_names, rev_all, card_all = dict(_io.get_xz_names() or {}), {}, {}
     old_files = glob.glob(os.path.join(VAULT_DIR, '*.json'))
     for fp in old_files:
         try: d = json.load(open(fp, encoding='utf-8'))
@@ -153,20 +153,23 @@ def sync_vault_from_sources():
         for k, v in d.items():
             if k != '_meta' and k.isdigit() and isinstance(v, dict):
                 target[int(k)] = v
-                app_names.setdefault(int(k), v.get('name') or (v.get('data') or {}).get('name', ''))
+                dt_v = v.get('data') if isinstance(v.get('data'), dict) else {}
+                app_names.setdefault(int(k), v.get('name') or dt_v.get('name', ''))
     if os.path.exists(_io.CACHE_FP):
         try:
             for k, v in (json.load(open(_io.CACHE_FP, encoding='utf-8')) or {}).items():
                 if not isinstance(v, dict): continue
-                val = v.get('val') if 'val' in v else v
+                val = v.get('val') if isinstance(v.get('val'), dict) else v
                 ts = int(v.get('ts') or time.time())
                 if not isinstance(val, dict) or not val.get('ok'): continue
                 if k.startswith('rv:') and str(val.get('id', '')).isdigit():
                     aid_i = int(val['id'])
                     rev_all.setdefault(aid_i, {**val, 'ts': ts, 'name': val.get('name') or app_names.get(aid_i, '')})
+                    app_names.setdefault(aid_i, rev_all[aid_i]['name'])
                 elif k.startswith('m:') and isinstance(val.get('data'), dict) and str(val['data'].get('steam_appid', '')).isdigit():
                     aid_i = int(val['data']['steam_appid'])
                     card_all.setdefault(aid_i, {**val, 'ts': ts})
+                    app_names.setdefault(aid_i, val['data'].get('name', ''))
         except Exception: pass
     buckets = {}
     for aid_i in sorted(app_names.keys()): buckets.setdefault(aid_i // step, []).append(aid_i)
