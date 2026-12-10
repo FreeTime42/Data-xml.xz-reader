@@ -237,9 +237,9 @@
       "desc": "[Шаг 2/3] Разбиение 3_steam_dict.py на блоки match и worker + заливка BLOCK: match (< 3.5 КБ)"
     },
     "worker": {
-      "version": "v4.9-lower-hp-threshold-for-screen-queue-q1",
-      "date": "2026-12-10 11:37",
-      "desc": "[Шаг 2/2] Снижение порога HP до 155 для активной очереди экрана Q1 (и 175 для Q2) в 3_steam_dict.py (BLOCK: worker)"
+      "version": "v5.2-q1-limit-80-and-q2-bg-ramp-170-180-190",
+      "date": "2026-12-10 14:21",
+      "desc": "0.524 В 3_steam_dict.py (worker) разделение порогов: Q1 (экран) до лимита 80 HP, Q2 (фоновый парсер) старт с 170 (1/3), 180 (2/3), 190 (3/3) скорости"
     },
     "match": {
       "version": "v4.8-match-bracket-tags-plus-packs-and-subtitles",
@@ -526,11 +526,18 @@
       "desc": "0.523 В 0_update.py (helpers) запись готовой строки коммита (0.XXX В ...) в отдельный файл v-99.md в корне проекта"
     }
   },
+  "99_help.py": {
+    "full": {
+      "version": "v2.2-update-steam-thresholds-80-170-200-and-menu",
+      "date": "2026-12-10 14:21",
+      "desc": "0.525 В 99_help.py обновление справки 99_help.py с порогами Steam 80 / 170 / 200 и актуальным меню консоли"
+    }
+  },
   "_meta": {
     "seq": {
-      "version": "0.523",
-      "date": "2026-12-10 14:11",
-      "desc": "0.523 В 0_update.py (helpers) запись готовой строки коммита (0.XXX В ...) в отдельный файл v-99.md в корне проекта"
+      "version": "0.525",
+      "date": "2026-12-10 14:21",
+      "desc": "0.525 В 99_help.py обновление справки 99_help.py с порогами Steam 80 / 170 / 200 и актуальным меню консоли"
     }
   }
 }

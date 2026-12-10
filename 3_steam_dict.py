@@ -96,9 +96,9 @@ def tier_ru(tot, pct):
 # === END BLOCK: match ===
 
 # === BLOCK: worker ===
-# BUILD: v4.9-lower-hp-threshold-for-screen-queue-q1 | DATE: 2026-12-10 11:42
+# BUILD: v5.2-q1-limit-80-and-q2-bg-ramp-170-180-190 | DATE: 2026-12-10 14:21
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_dict_3_v49_lowers_hp_threshold_for_screen_queue_q1_u8) — Lowers HP gate to 155 for priority user screen queue Q1 (and 175 for Q2) so background preloading runs immediately on sort/filter changes
+# CODE: (steam_dict_3_v52_q1_limit_80_and_q2_bg_ramp_170_180_190_u8) — Runs Q1 screen queue down to 80 HP reserve and starts Q2 background parser at 170 HP with 3-tier ramp (170: 1/3, 180: 2/3, 190+: 3/3)
 
 _TAG_LOCK, _TAG_MAP = threading.Lock(), None
 _API_HOST = "api" + "." + "steampowered" + "." + "com"
@@ -186,25 +186,27 @@ def _bg_worker():
         try:
             st3 = next((m for m in list(sys.modules.values()) if getattr(m, '__file__', '') and os.path.basename(m.__file__) == '3_steam.py' and hasattr(m, 'quick_rev')), None)
             if st3 is None: time.sleep(0.5); continue
-            st = st3.rate_stat()
-            with _BG_LOCK:
-                has_q1 = bool(_BG_STATE['user_q'])
-            min_hp = 155 if has_q1 else 175
-            if st['rem'] < min_hp:
-                if time.time() - lw >= 5.0: lw = time.time(); print(f"[BG WAIT] HP {st['rem']}/200 < {min_hp} | база: {st['saved']}", flush=True)
-                time.sleep(1.0); continue
+            st = st3.rate_stat(); rem = float(st.get('rem', 0))
             st3._c_get('_init'); mem = st3._MEM or {}
-            cand, stage, left = '', 'Q1', 0
+            cand, stage, left = '', '', 0
             with _BG_LOCK:
-                while _BG_STATE['user_q']:
-                    raw_c = _BG_STATE['user_q'].pop(0)
-                    sc = _clean_bg_title(raw_c) or raw_c
-                    nk = norm_q(sc)
-                    if len(sc) >= 2 and nk and f"rv:{nk}" not in mem and f"pin:{nk}" not in mem:
-                        cand, stage, left = sc, 'Q1', len(_BG_STATE['user_q'])
-                        break
+                if rem >= 80:
+                    while _BG_STATE['user_q']:
+                        raw_c = _BG_STATE['user_q'].pop(0)
+                        sc = _clean_bg_title(raw_c) or raw_c
+                        nk = norm_q(sc)
+                        if len(sc) >= 2 and nk and f"rv:{nk}" not in mem and f"pin:{nk}" not in mem:
+                            cand, stage, left = sc, 'Q1', len(_BG_STATE['user_q'])
+                            break
+                has_q1 = bool(_BG_STATE['user_q'])
                 sb, sd = _BG_STATE['sort_by'], _BG_STATE['sort_dir']
             if not cand:
+                if has_q1 and rem < 80:
+                    if time.time() - lw >= 5.0: lw = time.time(); print(f"[BG WAIT Q1] HP {rem:.1f}/200 < 80 (лимит) | база: {st['saved']}", flush=True)
+                    time.sleep(1.5); continue
+                if rem < 170:
+                    if time.time() - lw >= 5.0: lw = time.time(); print(f"[BG WAIT Q2] HP {rem:.1f}/200 < 170 (фон ждёт) | база: {st['saved']}", flush=True)
+                    time.sleep(1.5); continue
                 sig = (sb, sd, os.path.getmtime(db_fp) if os.path.exists(db_fp) else 0)
                 with _BG_LOCK:
                     if _BG_STATE['g_sig'] != sig or not _BG_STATE['global_q']:
@@ -220,10 +222,14 @@ def _bg_worker():
                 time.sleep(5.0); continue
             t0 = time.time(); res = st3.quick_rev(cand, 'US', mode='vis')
             if res.get('cached') and not res.get('cap'): continue
-            step += 1; st2 = st3.rate_stat()
+            step += 1; st2 = st3.rate_stat(); r2 = float(st2.get('rem', 0))
+            if stage == 'Q1': gear, delay = '1/1', 1.0
+            elif r2 >= 190: gear, delay = '3/3', 0.75
+            elif r2 >= 180: gear, delay = '2/3', 1.1
+            else: gear, delay = '1/3', 1.8
             tag = 'CAP' if res.get('cap') else ('OK' if res.get('ok') else 'MISS')
-            print(f"[BG #{step} {stage}] {tag} '{cand}' {int((time.time()-t0)*1000)}ms | HP:{st2['rem']} | база:{st2['saved']} | ост:{left}", flush=True)
-            time.sleep(0.25 if stage == 'Q1' else 0.45)
+            print(f"[BG #{step} {stage} {gear}] {tag} '{cand}' {int((time.time()-t0)*1000)}ms | HP:{r2:.1f} | база:{st2['saved']} | ост:{left}", flush=True)
+            time.sleep(delay)
         except Exception as e: print(f"[BG ERR] {e}", flush=True); time.sleep(3.0)
 
 if not getattr(sys, '_rt_bg_steam_on', False):
