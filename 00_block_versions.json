@@ -347,9 +347,9 @@
   },
   "2_br_clean.py": {
     "full": {
-      "version": "v3.6-fix-heroes-regex-and-bang-slash-prefix",
-      "date": "2026-12-10 09:32",
-      "desc": "[Шаг 1/3] Исправление правила *** (*** / *** / *** / ***) и мусора ! !/ в 2_br_clean.py"
+      "version": "v3.7-clean-unspaced-slash-semicolon-and-num-stub",
+      "date": "2026-12-10 09:57",
+      "desc": "Очистка склеенного слэша без пробелов, перечисления через точку с запятой и одиночных числовых обрывков в 2_br_clean.py"
     }
   },
   "3_q_hist.py": {
