@@ -247,9 +247,9 @@
       "desc": "0.543 В 3_steam_dict.py (worker) гарантированный запуск фонового поиска (Фон 1/2/3 при HP >= 170) сразу после завершения экрана (Вижу) и лог старта очереди"
     },
     "match": {
-      "version": "v4.9-match-per-word-junk-and-word-swap-compact",
-      "date": "2026-12-10 16:04",
-      "desc": "0.549 В 3_steam_dict.py (match) улучшение is_good_match в 3_steam_dict.py (BLOCK: match) с сохранением sc и лимита 16.5 КБ"
+      "version": "v6.2-delegate-match-to-steam-dict-page0",
+      "date": "2026-12-10 16:12",
+      "desc": "0.553 В 3_steam_dict.py (match) подключение страницы 3_steam_dict_0.py в 3_steam_dict.py (BLOCK: match) с полным набором прокси-функций"
     }
   },
   "0_chk_meta.py": {
@@ -545,11 +545,18 @@
       "desc": "0.535 В 3_steam_pop.py (core) максимальная скорость уровня \"Я вижу\" (3 потока ~3 игры/сек, жёсткий стоп на 80 HP)"
     }
   },
+  "3_steam_dict_0.py": {
+    "full": {
+      "version": "v1.0-steam-dict-page0-match-and-acronyms",
+      "date": "2026-12-10 16:12",
+      "desc": "0.552 В 3_steam_dict_0.py вынос словарей и функций сопоставления Steam (match) в страницу 3_steam_dict_0.py"
+    }
+  },
   "_meta": {
     "seq": {
-      "version": "0.551",
-      "date": "2026-12-10 16:05",
-      "desc": "0.551 В 3_steam.py (api_core) добавление варианта запроса с & вместо and и запасного укороченного поиска по первым словам для длинных названий"
+      "version": "0.553",
+      "date": "2026-12-10 16:12",
+      "desc": "0.553 В 3_steam_dict.py (match) подключение страницы 3_steam_dict_0.py в 3_steam_dict.py (BLOCK: match) с полным набором прокси-функций"
     }
   }
 }
