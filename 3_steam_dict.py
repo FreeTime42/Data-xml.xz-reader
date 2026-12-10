@@ -96,9 +96,9 @@ def tier_ru(tot, pct):
 # === END BLOCK: match ===
 
 # === BLOCK: worker ===
-# BUILD: v6.0-exact-delays-030-045-060-090-see-and-bg | DATE: 2026-12-10 15:35
+# BUILD: v6.1-ensure-bg-loop-starts-after-see-tier | DATE: 2026-12-10 15:46
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_dict_3_v60_exact_delays_030_045_060_090_u8) — Sets exact worker delays: 0.30s for Вижу (80+ HP), 0.45s for Фон 3 (190+ HP), 0.60s for Фон 2 (180+ HP), and 0.90s for Фон 1 (170+ HP)
+# CODE: (steam_dict_3_v61_ensures_bg_loop_starts_after_see_tier_u8) — Starts P3 background loop immediately once visible Q1 finishes (when HP >= 170), logs queue size on start, and resets g_sig when cycle completes
 
 _TAG_LOCK, _TAG_MAP = threading.Lock(), None
 _API_HOST = "api" + "." + "steampowered" + "." + "com"
@@ -190,7 +190,7 @@ def _bg_worker():
     base = os.path.dirname(os.path.abspath(__file__))
     db_fp = os.path.join(base, 'local_data', 'data', 'database.json')
     step, lw = 0, 0.0
-    time.sleep(2.0)
+    time.sleep(1.5)
     while True:
         try:
             st3 = next((m for m in list(sys.modules.values()) if getattr(m, '__file__', '') and os.path.basename(m.__file__) == '3_steam.py' and hasattr(m, 'quick_rev')), None)
@@ -198,7 +198,6 @@ def _bg_worker():
             now = time.time()
             with _BG_LOCK:
                 p1_act = now < _BG_STATE['p1_until']
-                p2_act = now < _BG_STATE['p2_until']
             if p1_act:
                 _BG_STATE['cur_speed'] = 'Трогаю (пауза)'
                 time.sleep(0.5); continue
@@ -217,18 +216,21 @@ def _bg_worker():
                 has_q1 = bool(_BG_STATE['user_q'])
                 sb, sd = _BG_STATE['sort_by'], _BG_STATE['sort_dir']
             if not cand:
-                if p2_act or (has_q1 and rem < 80):
-                    _BG_STATE['cur_speed'] = 'Вижу'
-                    time.sleep(0.5); continue
+                if has_q1 and rem < 80:
+                    _BG_STATE['cur_speed'] = 'Вижу (ждёт 80 HP)'
+                    time.sleep(1.0); continue
                 if rem < 170:
                     _BG_STATE['cur_speed'] = '0 (Стоп < 170)'
                     if time.time() - lw >= 8.0: lw = time.time(); print(f"[Скорость: 0 (Стоп < 170)] HP {rem:.1f}/200 | база: {st['saved']}", flush=True)
-                    time.sleep(2.0); continue
+                    time.sleep(1.5); continue
                 sig = (sb, sd, os.path.getmtime(db_fp) if os.path.exists(db_fp) else 0)
                 with _BG_LOCK:
                     if _BG_STATE['g_sig'] != sig or not _BG_STATE['global_q']:
-                        _BG_STATE['global_q'] = _build_global_q(db_fp, mem, sb, sd)
+                        gq = _build_global_q(db_fp, mem, sb, sd)
+                        _BG_STATE['global_q'] = gq
                         _BG_STATE['g_sig'] = sig
+                        if gq:
+                            print(f"[ФОН СТАРТ] Найдено непроверенных веток в базе: {len(gq)} (сорт: {sb}, HP: {rem:.1f})", flush=True)
                     while _BG_STATE['global_q']:
                         sc = _BG_STATE['global_q'].pop(0)
                         nk = norm_q(sc)
@@ -236,10 +238,13 @@ def _bg_worker():
                             cand, stage, left = sc, 'Фон', len(_BG_STATE['global_q'])
                             break
             if not cand:
-                _BG_STATE['cur_speed'] = 'Готово'
-                time.sleep(4.0); continue
+                _BG_STATE['cur_speed'] = 'Готово (все в кэше)'
+                _BG_STATE['g_sig'] = None
+                if time.time() - lw >= 15.0: lw = time.time(); print(f"[ФОН ГОТОВО] Все ветки базы проверены | база: {st['saved']} | HP: {rem:.1f}", flush=True)
+                time.sleep(5.0); continue
             t0 = time.time(); res = st3.quick_rev(cand, 'US', mode='vis')
-            if res.get('cached') and not res.get('cap'): continue
+            if res.get('cached') and not res.get('cap'):
+                time.sleep(0.02); continue
             step += 1; st2 = st3.rate_stat(); r2 = float(st2.get('rem', 0))
             if stage == 'Вижу': gear, delay = 'Вижу (0.30с)', 0.30
             elif r2 >= 190: gear, delay = '3 (0.45с)', 0.45
