@@ -55,9 +55,9 @@
       "desc": "Подсвечиваем зелёным цветом все 4 строки файлов с данными при их наличии (и красным при отсутствии) в db_status_line() внутри 1_console.py (BLOCK: helpers)"
     },
     "menu": {
-      "version": "v6.3-update-submenu-9-digest-label",
-      "date": "2026-12-10 10:17",
-      "desc": "[Шаг 3/3] Обновление подписи пункта [9] в служебном подменю 1_console.py (BLOCK: menu)"
+      "version": "v6.5-connect-task-guard-and-session-log",
+      "date": "2026-12-10 10:53",
+      "desc": "[Шаг 2/2] Подключение task_guard.py в 1_console.py (BLOCK: menu)"
     }
   },
   "3_steam.py": {
@@ -482,6 +482,13 @@
       "version": "v1.1-compact-cat-and-full-topic-title",
       "date": "2026-12-10 10:46",
       "desc": "[Шаг 1/2] Сокращение путей разделов и извлечение полного заголовка темы в steam_digest_core.py"
+    }
+  },
+  "task_guard.py": {
+    "full": {
+      "version": "v1.2-dedup-exit-log-entry",
+      "date": "2026-12-10 10:54",
+      "desc": "Устранение дубля записи [EXIT] при выходе по 2x Esc в task_guard.py"
     }
   }
 }

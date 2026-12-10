@@ -141,9 +141,9 @@ def run_py(fn, new_win=False):
 # === END BLOCK: helpers ===
 
 # === BLOCK: menu ===
-# BUILD: v6.3-update-submenu-9-digest-label | DATE: 2026-12-10 10:17
+# BUILD: v6.5-connect-task-guard-and-session-log | DATE: 2026-12-10 10:55
 # ENCODING: UTF-8 (no BOM)
-# CODE: (console_1_v63_updates_submenu_9_digest_label_u8) — Updates option [9] label in service submenu [9] to reflect red/green/all Steam branch digest export
+# CODE: (console_1_v65_connects_task_guard_and_session_log_u8) — Integrates task_guard.py for 1x/2x Esc menu navigation, 2x Esc task abort with ms timing, and event logging to 000_Start_log/
 
 import msvcrt, time
 from importlib.util import spec_from_file_location, module_from_spec
@@ -156,7 +156,7 @@ _MAIN_ITEMS = [
     ("  [6] Открыть папку local_data/", "базы, выгрузки, XML"),
     ("  [8] Открыть инструкцию и заметки по обновлениям", "99_help.py"),
     ("{line9}", ""),
-    ("  [0] Выход", "закрыть сервер и консоль"),
+    ("  [0] Выход (или 2x Esc)", "закрыть сервер и консоль"),
 ]
 
 _SVC1_RAW = f"{'  [1] Собрать стартовый отчёт для ИИ (000_Start_log)':<54}(project_report_generator)"
@@ -174,7 +174,7 @@ _SVC_ITEMS = [
     ("  [7] Убрать личные файлы и подготовить к GitHub", "98_github_prep.py"),
     ("  [8] Скачать и сжать справочник игр Steam (.xz)", "3_steam_fetch/clean"),
     ("  [9] Выжимка веток Steam (красные/зелёные/все)", "red_digest_exporter.py"),
-    ("  [0] Назад", "в главное меню"),
+    ("  [0] Назад (или 1x Esc)", "в главное меню"),
 ]
 
 def _fmt_box(title, items):
@@ -186,10 +186,10 @@ def _fmt_box(title, items):
         "=" * 78,
     ])
 
-MENU_TPL = _fmt_box("АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ (v6.3)", _MAIN_ITEMS)
+MENU_TPL = _fmt_box("АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ (v6.5)", _MAIN_ITEMS)
 SVC_TPL = _fmt_box("СЛУЖЕБНЫЕ ИНСТРУМЕНТЫ И ДИАГНОСТИКА", _SVC_ITEMS).format(svc1=_SVC1_RED)
 
-_IO_MOD = None
+_IO_MOD, _GRD_MOD = None, None
 def _get_io():
     global _IO_MOD
     if _IO_MOD is None:
@@ -197,44 +197,29 @@ def _get_io():
         m = module_from_spec(sp); sp.loader.exec_module(m); _IO_MOD = m
     return _IO_MOD
 
-def run_py(fn, new_win=False):
-    fp = os.path.join(BASE, fn)
-    if not os.path.exists(fp):
-        print(f"\n[ОШИБКА] Файл не найден: {fn}\n"); return
-    if new_win:
-        subprocess.Popen([sys.executable, fp], creationflags=subprocess.CREATE_NEW_CONSOLE)
-    else:
-        subprocess.run([sys.executable, fp])
+def _get_guard():
+    global _GRD_MOD
+    if _GRD_MOD is None:
+        sp = spec_from_file_location("tsk_grd", os.path.join(BASE, "task_guard.py"))
+        m = module_from_spec(sp); sp.loader.exec_module(m); _GRD_MOD = m
+    return _GRD_MOD
+
+_GRD = _get_guard()
+_GRD.init_session_guard(BASE)
+
+def run_py(fn, new_win=False, label=None, args=None):
+    return _GRD.run_guarded_py(BASE, fn, new_win=new_win, label=label, args=args)
 
 def pause(msg="Нажмите пробел или Enter для возврата..."):
     print(msg, flush=True)
-    while msvcrt.getch() not in (b' ', b'\r', b'\n'): pass
+    while msvcrt.getch() not in (b' ', b'\r', b'\n', b'\x1b'): pass
 
-def read_cmd(max_len=5):
-    while msvcrt.kbhit(): msvcrt.getch()
-    print("Введите команду или нажмите Ctrl+V для обновления: ", end='', flush=True)
-    buf = []
-    while True:
-        ch = msvcrt.getwch()
-        if ch == '\x16' or msvcrt.kbhit():
-            time.sleep(0.05)
-            while msvcrt.kbhit(): msvcrt.getch()
-            clip = _get_io().get_clip()
-            if re.search(r'(?m)^#\s*TARGET:', clip):
-                print("\n\033[92m[⚡] Обнаружен патч в буфере — запускаю [1] Обновление...\033[0m")
-                return '1_auto'
-            print("\n\033[93m[INFO] В буфере нет патча (# TARGET:) — вставка отклонена.\033[0m")
-            return ''
-        if ch in ('\r', '\n') or len(buf) >= max_len:
-            if ch not in ('\r', '\n'): buf.append(ch); print(ch, end='', flush=True)
-            print(); return ''.join(buf).strip()
-        if ch == '\x03': return '0'
-        if ch == '\b':
-            if buf: buf.pop(); print('\b \b', end='', flush=True)
-        elif ch.isprintable(): buf.append(ch); print(ch, end='', flush=True)
+def read_cmd(max_len=5, esc_mode='double'):
+    return _GRD.read_cmd_esc(_get_io().get_clip, max_len=max_len, esc_mode=esc_mode)
 
 def _run_svc_cmd(cmd):
     if cmd in ('1', '95'):
+        t0 = time.perf_counter()
         try:
             sp_m = spec_from_file_location("map0", os.path.join(BASE, "0_map.py"))
             m0 = module_from_spec(sp_m); sp_m.loader.exec_module(m0); m0.build_manifest()
@@ -245,33 +230,35 @@ def _run_svc_cmd(cmd):
             _get_io().to_clip(tag)
             print(f"\n\033[92m[✔] Манифест обновлён. Томов в 000_Start_log/: {len(parts)} (тег скопирован в буфер)\033[0m")
             for fn, kb in parts: print(f"  - 000_Start_log/{fn} ({kb} КБ)")
+            _GRD.log_event(BASE, 'TASK_OK', f"Стартовый отчёт ({len(parts)} томов)", dur_sec=time.perf_counter() - t0)
         except Exception as e:
             print(f"\n\033[91m[ERR] Сборка отчёта: {e}\033[0m")
+            _GRD.log_event(BASE, 'TASK_ERR', f"Сбой стартового отчёта: {e}", dur_sec=time.perf_counter() - t0)
         pause(); return True
-    if cmd == '2': run_py('5_stats.py'); pause(); return True
-    if cmd == '3': stop_server(); run_py('4_clean.py'); return True
+    if cmd == '2': run_py('5_stats.py', label='Сводка по базе'); pause(); return True
+    if cmd == '3': stop_server(); run_py('4_clean.py', label='Очистка локальных данных'); return True
     if cmd in ('4', '94'):
         print("\n=== ЗАПУСК МОДУЛЬНЫХ ТЕСТОВ (tests/test_parsers.py) ===\n")
-        run_py(os.path.join('tests', 'test_parsers.py')); pause(); return True
-    if cmd in ('5', '96'): run_py('96_sys_info.py', new_win=True); return True
-    if cmd in ('6', '97'): run_py('97_health_check.py'); return True
-    if cmd in ('7', '98'): stop_server(); run_py('98_github_prep.py'); pause(); return True
+        run_py(os.path.join('tests', 'test_parsers.py'), label='Автотесты парсеров'); pause(); return True
+    if cmd in ('5', '96'): run_py('96_sys_info.py', new_win=True, label='Служебный отчёт'); return True
+    if cmd in ('6', '97'): run_py('97_health_check.py', label='Проверка здоровья проекта'); return True
+    if cmd in ('7', '98'): stop_server(); run_py('98_github_prep.py', label='Подготовка к GitHub'); pause(); return True
     if cmd == '8':
         print("\n=== ОБНОВЛЕНИЕ СПРАВОЧНИКА ИГР STEAM ===\n")
-        run_py('3_steam_fetch.py')
-        run_py('3_steam_clean.py')
+        if run_py('3_steam_fetch.py', label='Скачивание списка игр Steam'):
+            run_py('3_steam_clean.py', label='Очистка и сжатие справочника Steam')
         pause(); return True
     if cmd in ('9', '99'):
-        run_py('red_digest_exporter.py')
+        run_py('red_digest_exporter.py', label='Выжимка веток Steam')
         pause(); return True
     return False
 
 def _service_menu():
     while True:
         os.system('cls'); print(SVC_TPL)
-        cmd = read_cmd(5)
+        cmd = read_cmd(5, esc_mode='single')
         if cmd == '1_auto':
-            subprocess.run([sys.executable, os.path.join(BASE, '0_update.py'), '--auto'])
+            run_py('0_update.py', label='Обновление кода из буфера', args=['--auto'])
             os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)])
         if cmd == '0': return
         _run_svc_cmd(cmd)
@@ -288,24 +275,26 @@ while True:
         os.remove(nc_fp)
         print(f"\033[96m[⚡] Быстрый запуск пункта [{cmd}]...\033[0m")
     else:
-        cmd = read_cmd(5)
+        cmd = read_cmd(5, esc_mode='double')
     if cmd in ('1', '1_auto'):
-        if cmd == '1_auto': subprocess.run([sys.executable, os.path.join(BASE, '0_update.py'), '--auto'])
-        else: run_py('0_update.py')
+        if cmd == '1_auto': run_py('0_update.py', label='Обновление кода из буфера', args=['--auto'])
+        else: run_py('0_update.py', label='Обновление кода')
         os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)])
-    elif cmd == '2': stop_server(); run_py('3_viewer.py', new_win=True)
-    elif cmd == '3': run_py('2_grab.py')
+    elif cmd == '2': stop_server(); run_py('3_viewer.py', new_win=True, label='Веб-оболочка')
+    elif cmd == '3': run_py('2_grab.py', label='Сбор страниц с форума')
     elif cmd == '4':
         stop_server()
         print("\033[93m[INFO] Сервер остановлен перед пересборкой базы...\033[0m")
-        run_py('2_test_parse.py')
+        run_py('2_test_parse.py', label='Пересборка базы database.json')
         pause()
     elif cmd == '6': os.startfile(os.path.join(BASE, 'local_data'))
-    elif cmd == '8': run_py('99_help.py')
+    elif cmd == '8': run_py('99_help.py', label='Инструкция и заметки')
     elif cmd == '9': _service_menu()
-    elif cmd == '42': run_py('42_analyzer.py', new_win=True)
+    elif cmd == '42': run_py('42_analyzer.py', new_win=True, label='Анализатор 42')
     elif cmd in ('94', '95', '96', '97', '98', '99'): _run_svc_cmd(cmd)
-    elif cmd == '0': stop_server(); break
+    elif cmd == '0':
+        _GRD.mark_exit(BASE, 'Штатный выход из главного меню')
+        stop_server(); break
 # === END BLOCK: menu ===
 # === END BLOCK: menu ===
 # === END BLOCK: menu ===
