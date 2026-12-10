@@ -5,9 +5,9 @@
 import json, os, re, sys, threading, time, urllib.parse, urllib.request
 
 # === BLOCK: match ===
-# BUILD: v4.7-fold-diacritics-split-word-digits-and-dash-prefix | DATE: 2026-12-10 11:06
+# BUILD: v4.8-match-bracket-tags-plus-packs-and-subtitles | DATE: 2026-12-10 14:06
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_dict_3_v47_folds_diacritics_and_splits_word_digits_u8) — Folds Unicode diacritics, separates trailing digits from words in norm_q, and matches pre-dash titles in is_good_match
+# CODE: (steam_dict_3_v48_matches_bracket_tags_plus_packs_and_subtitles_u8) — Strips leading [Tag] and trailing | CJK subtitles from Steam item names, matches A + B classic re-releases, and improves multi-word subtitle matching
 
 import unicodedata
 
@@ -55,25 +55,29 @@ def _clean_bg_title(raw):
 
 def is_good_match(item_name, q):
     if not JUNK_RX.search(q or '') and JUNK_RX.search(item_name or ''): return False
-    qn, nn = norm_q(q), norm_q(item_name)
+    raw_it = re.sub(r'^\s*\[[^\]]{2,35}\]\s*', '', str(item_name or '')).split('|', 1)[0].strip()
+    qn, nn = norm_q(q), norm_q(raw_it)
     if not qn or not nn: return False
-    if '/' in (item_name or '') and '/' not in (q or ''):
-        p0 = norm_q((item_name or '').split('/', 1)[0])
-        if p0 and p0 == qn: return True
+    if '/' in raw_it and '/' not in (q or ''):
+        if norm_q(raw_it.split('/', 1)[0]) == qn: return True
+    if ' + ' in raw_it and '+' not in (q or ''):
+        if any(norm_q(p) == qn for p in raw_it.split(' + ')): return True
     if qn.replace(' ', '') == nn.replace(' ', ''): return True
-    if ' - ' in (item_name or '') and len(qn) >= 8:
-        pre = norm_q((item_name or '').split(' - ', 1)[0])
+    if ' - ' in raw_it and len(qn) >= 8:
+        pre = norm_q(raw_it.split(' - ', 1)[0])
         if pre and pre.replace(' ', '') == qn.replace(' ', ''): return True
     if re.sub(r'\bpart\s+(\d+)\b', r'\1', nn) == qn: return True
     if qn == nn or nn in (qn + ' vr', qn + ' 1', qn + '1', qn + ' 1 classic') or qn in (nn + ' vr', nn + ' 1'): return True
-    if (item_name or '').lower().startswith(strip_ed(q).lower().strip() + ':'): return True
-    if len(qn) >= 10 and (nn.endswith(' ' + qn) or (':' in (item_name or '') and norm_q((item_name or '').split(':', 1)[1]) == qn)): return True
+    if raw_it.lower().startswith(strip_ed(q).lower().strip() + ':'): return True
+    if len(qn) >= 10 and (nn.endswith(' ' + qn) or (':' in raw_it and norm_q(raw_it.split(':', 1)[1]) == qn)): return True
     has_num_or_sub = bool(re.search(r'\d', qn)) or bool(SUB_RX.search(strip_ed(q))) or len(qn) >= 8
     if nn.startswith(qn + ' ') and has_num_or_sub: return True
     if qn.startswith(nn + ' ') and len(nn) >= 4 and not re.search(r'\d', nn): return True
     qt = [w for w in qn.split() if len(w) > 1 or w.isdigit()]
     nt = set(nn.split())
-    return bool(qt) and len(qt) >= 3 and all(w in nt for w in qt) and (has_num_or_sub or len(nt) <= len(qt) + 2)
+    if bool(qt) and len(qt) >= 3 and all(w in nt for w in qt) and (has_num_or_sub or len(nt) <= len(qt) + 2): return True
+    alpha_q = [w for w in qt if not w.isdigit()]
+    return len(alpha_q) >= 4 and not re.search(r'\d', nn) and all(w in nt for w in alpha_q)
 
 def pick_main(items, q):
     apps = [it for it in (items or []) if it.get('type', 'app') == 'app']

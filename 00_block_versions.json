@@ -242,9 +242,9 @@
       "desc": "[Шаг 2/2] Снижение порога HP до 155 для активной очереди экрана Q1 (и 175 для Q2) в 3_steam_dict.py (BLOCK: worker)"
     },
     "match": {
-      "version": "v4.7-fold-diacritics-split-word-digits-and-dash-prefix",
-      "date": "2026-12-10 11:00",
-      "desc": "[Шаг 2/2] Нормализация диакритики, разделение слитных букв с цифрами и совпадение по префиксу до дефиса в 3_steam_dict.py (BLOCK: match)"
+      "version": "v4.8-match-bracket-tags-plus-packs-and-subtitles",
+      "date": "2026-12-10 14:03",
+      "desc": "0.519 В 3_steam_dict.py (match) -> 'match'"
     }
   },
   "0_chk_meta.py": {
@@ -521,13 +521,16 @@
   },
   "0_update.py": {
     "helpers": {
-      "version": "v7.0-rollover-0999-to-1000-versioning",
-      "date": "2026-12-10 13:50",
-      "desc": "0.517 В 0_update.py (helpers) переход нумерации через 0.999 на 1.000, 1.001, 1.002"
+      "version": "v7.3-store-seq-as-string-in-meta",
+      "date": "2026-12-10 14:00",
+      "desc": "0.518 В 0_update.py (helpers) убираем не-словарные значения (int/str) из верхнего и второго уровней 00_block_versions.json"
     }
   },
   "_meta": {
-    "seq": 517
-  },
-  "0.517": "В 0_update.py (helpers) переход нумерации через 0.999 на 1.000, 1.001, 1.002"
+    "seq": {
+      "version": "0.519",
+      "date": "2026-12-10 14:03",
+      "desc": "0.519 В 3_steam_dict.py (match) -> 'match'"
+    }
+  }
 }

@@ -11,9 +11,9 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 G, O, Y, R, B, D, Z = '\033[92m', '\033[38;5;208m', '\033[93m', '\033[91m', '\033[96m', '\033[90m', '\033[0m'
 
 # === BLOCK: helpers ===
-# BUILD: v7.0-rollover-0999-to-1000-versioning | DATE: 2026-12-10 13:49
+# BUILD: v7.3-store-seq-as-string-in-meta | DATE: 2026-12-10 14:02
 # ENCODING: UTF-8 (no BOM)
-# CODE: (upd_helpers_v70_rollover_0999_to_1000_versioning_u8) — Uses 'seq // 1000 . seq % 1000 :03d' formatting and matches '^\\d+\\.\\d{3}$' keys so 0.999 rolls over cleanly to 1.000, 1.001, 1.002
+# CODE: (upd_helpers_v73_stores_seq_as_string_in_meta_u8) — Eliminates all int and str values from 00_block_versions.json by storing sequence counter as nested dict of strings inside _meta so report generator never crashes
 
 def step_msg(txt): print(f"{D}[В РАБОТЕ] {txt}...{Z}", flush=True)
 
@@ -25,11 +25,18 @@ def log_ver_direct(fn, bn, desc, body=""):
     vf = os.path.join(BASE, '00_block_versions.json')
     raw = "\n".join(ln for ln in open(vf, encoding='utf-8').read().splitlines() if not ln.lstrip().startswith('//')) if os.path.exists(vf) else "{}"
     data = json.loads(raw or "{}")
-    meta = data.pop('_meta', {'seq': 516})
+    old_meta = data.pop('_meta', {})
     for old_k in [k for k in data if k in ('_last_commit', '_comment') or re.match(r'^\d+\.\d{3}$', k)]:
         data.pop(old_k, None)
-    seq = int(meta.get('seq', 516)) + 1
-    meta['seq'] = seq
+    prev_seq = 518
+    if isinstance(old_meta, dict):
+        sq = old_meta.get('seq')
+        if isinstance(sq, int): prev_seq = sq
+        elif isinstance(sq, dict):
+            if isinstance(sq.get('val'), int): prev_seq = sq['val']
+            elif m_s := re.match(r'^(\d+)\.(\d{3})$', str(sq.get('version', ''))):
+                prev_seq = int(m_s.group(1)) * 1000 + int(m_s.group(2))
+    seq = prev_seq + 1
     fe = data.setdefault(fn, {}); k = bn or 'full'; nv = ''
     for ln in (body or '').splitlines():
         if ln.strip():
@@ -46,8 +53,7 @@ def log_ver_direct(fn, bn, desc, body=""):
     body_s = f"В {fn}{blk_s} {d}"
     ver_s = f"{seq // 1000}.{seq % 1000:03d}"
     fe[k] = {'version': nv, 'date': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'), 'desc': f"{ver_s} {body_s}"}
-    data['_meta'] = meta
-    data[ver_s] = body_s
+    data['_meta'] = {'seq': {'version': ver_s, 'date': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'), 'desc': f"{ver_s} {body_s}"}}
     with open(vf + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
     os.replace(vf + '.tmp', vf)
