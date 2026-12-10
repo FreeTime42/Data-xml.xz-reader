@@ -50,9 +50,9 @@
   },
   "1_console.py": {
     "helpers": {
-      "version": "v5.4-green-color-all-four-existing-data-files",
-      "date": "2026-12-09 21:34",
-      "desc": "Подсвечиваем зелёным цветом все 4 строки файлов с данными при их наличии (и красным при отсутствии) в db_status_line() внутри 1_console.py (BLOCK: helpers)"
+      "version": "v5.5-single-instance-console-guard-close-duplicate",
+      "date": "2026-12-10 16:15",
+      "desc": "0.554 В 1_console.py (helpers) проверка уже запущенной консоли при старте и закрытие дубликата с фокусом на первую"
     },
     "menu": {
       "version": "v6.6-remove-local-data-and-order-main-menu-1-to-6",
@@ -554,9 +554,9 @@
   },
   "_meta": {
     "seq": {
-      "version": "0.553",
-      "date": "2026-12-10 16:12",
-      "desc": "0.553 В 3_steam_dict.py (match) подключение страницы 3_steam_dict_0.py в 3_steam_dict.py (BLOCK: match) с полным набором прокси-функций"
+      "version": "0.554",
+      "date": "2026-12-10 16:15",
+      "desc": "0.554 В 1_console.py (helpers) проверка уже запущенной консоли при старте и закрытие дубликата с фокусом на первую"
     }
   }
 }

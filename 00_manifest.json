@@ -92,6 +92,7 @@
         "menu"
       ],
       "functions": [
+        "_ensure_single_console",
         "_fdate",
         "_cut80",
         "get_upd_hist",
@@ -360,6 +361,19 @@
         "fetch_store_page",
         "fetch_reviews",
         "_bg_worker"
+      ]
+    },
+    "3_steam_dict_0.py": {
+      "role": "Page 0 of split 3_steam_dict holding normalization, dotted acronym collapsing (S.T.A.L.K.E.R.), and is_good_match rules",
+      "blocks": [],
+      "functions": [
+        "_fold_dia",
+        "strip_ed",
+        "norm_q",
+        "_clean_bg_title",
+        "is_good_match",
+        "pick_main",
+        "tier_ru"
       ]
     },
     "3_steam_fetch.py": {

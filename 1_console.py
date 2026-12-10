@@ -11,12 +11,35 @@ DATA_DIR = os.path.join(BASE, 'local_data', 'data')
 STATE_F = os.path.join(DATA_DIR, '_viewer.json')
 
 # === BLOCK: helpers ===
-# BUILD: v5.4-green-color-all-four-existing-data-files | DATE: 2026-12-09 21:38
+# BUILD: v5.5-single-instance-console-guard-close-duplicate | DATE: 2026-12-10 16:18
 # ENCODING: UTF-8 (no BOM)
-# CODE: (console_1_v54_green_color_all_four_data_files_u8) — Highlights all 4 present data files in green (and missing ones in red) in db_status_line()
+# CODE: (console_1_v55_single_instance_console_guard_closes_duplicate_u8) — Uses Windows named mutex and window title lookup in 1_console.py to focus an existing console instance and immediately close any duplicate window
 
-import datetime, glob, re, time
+import ctypes, datetime, glob, re, time
 from urllib.request import Request, urlopen
+
+_CONSOLE_TITLE = "АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ"
+_MUTEX_HANDLE = None
+
+def _ensure_single_console():
+    global _MUTEX_HANDLE
+    try:
+        k32 = ctypes.windll.kernel32
+        u32 = ctypes.windll.user32
+        k32.SetConsoleTitleW(_CONSOLE_TITLE)
+        h = k32.CreateMutexW(None, False, "Local\\RT_Analyzer_Console_Single_Instance")
+        err = k32.GetLastError()
+        if err == 183:
+            hwnd = u32.FindWindowW(None, _CONSOLE_TITLE)
+            if hwnd:
+                u32.ShowWindow(hwnd, 9)
+                u32.SetForegroundWindow(hwnd)
+            os._exit(0)
+        _MUTEX_HANDLE = h
+    except Exception:
+        pass
+
+_ensure_single_console()
 
 def _fdate(p):
     return datetime.datetime.fromtimestamp(os.path.getmtime(p)).strftime('%d.%m.%Y %H:%M')
