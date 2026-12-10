@@ -568,16 +568,16 @@
   },
   "steam_empty_archive.py": {
     "full": {
-      "version": "v1.1-steam-empty-commands-archive",
-      "date": "2026-12-10 20:14",
-      "desc": "0.569 В steam_empty_archive.py "
+      "version": "v1.2-remove-unused-helpers-for-clean-health",
+      "date": "2026-12-10 20:58",
+      "desc": "0.574 В steam_empty_archive.py "
     }
   },
   "_meta": {
     "seq": {
-      "version": "0.573",
-      "date": "2026-12-10 20:57",
-      "desc": "0.573 В 3_steam_vault.py "
+      "version": "0.574",
+      "date": "2026-12-10 20:58",
+      "desc": "0.574 В steam_empty_archive.py "
     }
   }
 }

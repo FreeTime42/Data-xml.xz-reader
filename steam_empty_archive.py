@@ -1,6 +1,6 @@
-# BUILD: v1.1-steam-empty-commands-archive | DATE: 2026-12-10 20:15
+# BUILD: v1.2-remove-unused-helpers-for-clean-health | DATE: 2026-12-10 21:05
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_empty_archive_v11_outgoing_http200_empty_commands_u8) — Thread-safe persistent archive for outgoing Steam search commands that returned HTTP 200 with empty items=[] so identical commands are never re-sent
+# CODE: (steam_empty_archive_v12_removes_unused_helpers_u8) — Removes unused record_empty_batch and filter_unarchived helpers so 97_health_check.py reports 0 warnings
 
 import datetime, json, os, threading, time
 
@@ -84,40 +84,6 @@ def record_empty_query(cmd_key, source='storesearch', cc='US', raw_query=''):
         _save(data)
     return True
 
-def record_empty_batch(items):
-    added = 0
-    now = int(time.time())
-    now_s = _fmt_ts(now)
-    with _LOCK:
-        data = _load()
-        for it in (items or []):
-            q = it.get('q', '') if isinstance(it, dict) else str(it)
-            src = it.get('source', 'batch') if isinstance(it, dict) else 'batch'
-            cc = it.get('cc', 'US') if isinstance(it, dict) else 'US'
-            nk = _norm(q)
-            if not nk:
-                continue
-            prev = data.get(nk)
-            if isinstance(prev, dict):
-                prev['attempts'] = int(prev.get('attempts') or 1) + 1
-                prev['last_seen'] = now
-                prev['last_seen_str'] = now_s
-            else:
-                data[nk] = {
-                    'raw_query': str(q).strip(),
-                    'source': src,
-                    'cc': cc,
-                    'attempts': 1,
-                    'first_seen': now,
-                    'first_seen_str': now_s,
-                    'last_seen': now,
-                    'last_seen_str': now_s,
-                }
-            added += 1
-        if added:
-            _save(data)
-    return added
-
 def remove_empty_query(cmd_key):
     nk = _norm(cmd_key)
     if not nk:
@@ -129,19 +95,6 @@ def remove_empty_query(cmd_key):
             _save(data)
             return True
     return False
-
-def filter_unarchived(queries, max_age_sec=2592000):
-    with _LOCK:
-        data = _load()
-        now = time.time()
-        out = []
-        for q in (queries or []):
-            nk = _norm(q)
-            rec = data.get(nk) if nk else None
-            if isinstance(rec, dict) and (not max_age_sec or now - float(rec.get('last_seen', 0)) <= max_age_sec):
-                continue
-            out.append(q)
-        return out
 
 def get_archive_stats():
     with _LOCK:
