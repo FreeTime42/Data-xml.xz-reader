@@ -11,9 +11,9 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 G, O, Y, R, B, D, Z = '\033[92m', '\033[38;5;208m', '\033[93m', '\033[91m', '\033[96m', '\033[90m', '\033[0m'
 
 # === BLOCK: helpers ===
-# BUILD: v7.3-store-seq-as-string-in-meta | DATE: 2026-12-10 14:02
+# BUILD: v7.4-write-commit-line-to-v99-md | DATE: 2026-12-10 14:07
 # ENCODING: UTF-8 (no BOM)
-# CODE: (upd_helpers_v73_stores_seq_as_string_in_meta_u8) — Eliminates all int and str values from 00_block_versions.json by storing sequence counter as nested dict of strings inside _meta so report generator never crashes
+# CODE: (upd_helpers_v74_writes_commit_line_to_v99_md_u8) — Keeps 00_block_versions.json pure and writes the single formatted '0.XXX В <file> <summary>' commit message into v-99.md in project root
 
 def step_msg(txt): print(f"{D}[В РАБОТЕ] {txt}...{Z}", flush=True)
 
@@ -23,19 +23,15 @@ def load_mod(fn):
 
 def log_ver_direct(fn, bn, desc, body=""):
     vf = os.path.join(BASE, '00_block_versions.json')
-    raw = "\n".join(ln for ln in open(vf, encoding='utf-8').read().splitlines() if not ln.lstrip().startswith('//')) if os.path.exists(vf) else "{}"
-    data = json.loads(raw or "{}")
+    cf = os.path.join(BASE, 'v-99.md')
+    data = json.load(open(vf, encoding='utf-8')) if os.path.exists(vf) else {}
     old_meta = data.pop('_meta', {})
-    for old_k in [k for k in data if k in ('_last_commit', '_comment') or re.match(r'^\d+\.\d{3}$', k)]:
-        data.pop(old_k, None)
-    prev_seq = 518
+    prev_seq = 519
     if isinstance(old_meta, dict):
         sq = old_meta.get('seq')
         if isinstance(sq, int): prev_seq = sq
-        elif isinstance(sq, dict):
-            if isinstance(sq.get('val'), int): prev_seq = sq['val']
-            elif m_s := re.match(r'^(\d+)\.(\d{3})$', str(sq.get('version', ''))):
-                prev_seq = int(m_s.group(1)) * 1000 + int(m_s.group(2))
+        elif isinstance(sq, dict) and (m_s := re.match(r'^(\d+)\.(\d{3})$', str(sq.get('version', '')))):
+            prev_seq = int(m_s.group(1)) * 1000 + int(m_s.group(2))
     seq = prev_seq + 1
     fe = data.setdefault(fn, {}); k = bn or 'full'; nv = ''
     for ln in (body or '').splitlines():
@@ -50,13 +46,16 @@ def log_ver_direct(fn, bn, desc, body=""):
     d = re.sub(rf'\s+в\s+{re.escape(fn)}(?:\s*\(BLOCK:\s*[^)]+\))?$', '', d, flags=re.I).strip(' .')
     if d: d = d[0].lower() + d[1:]
     blk_s = f" ({bn})" if (bn and bn != 'full') else ""
-    body_s = f"В {fn}{blk_s} {d}"
     ver_s = f"{seq // 1000}.{seq % 1000:03d}"
-    fe[k] = {'version': nv, 'date': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'), 'desc': f"{ver_s} {body_s}"}
-    data['_meta'] = {'seq': {'version': ver_s, 'date': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'), 'desc': f"{ver_s} {body_s}"}}
+    full_d = f"{ver_s} В {fn}{blk_s} {d}"
+    fe[k] = {'version': nv, 'date': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'), 'desc': full_d}
+    data['_meta'] = {'seq': {'version': ver_s, 'date': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'), 'desc': full_d}}
     with open(vf + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
     os.replace(vf + '.tmp', vf)
+    with open(cf + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
+        f.write(full_d + "\n")
+    os.replace(cf + '.tmp', cf)
 
 def fmt_action(err_log, diag_log, next_s, step_s, sync_id):
     nx = (next_s or "").strip()

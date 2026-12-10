@@ -521,16 +521,16 @@
   },
   "0_update.py": {
     "helpers": {
-      "version": "v7.3-store-seq-as-string-in-meta",
-      "date": "2026-12-10 14:00",
-      "desc": "0.518 В 0_update.py (helpers) убираем не-словарные значения (int/str) из верхнего и второго уровней 00_block_versions.json"
+      "version": "v7.4-write-commit-line-to-v99-md",
+      "date": "2026-12-10 14:07",
+      "desc": "0.521 В 0_update.py (helpers) запись готовой строки коммита (0.XXX В ...) в отдельный файл v-99.md в корне проекта"
     }
   },
   "_meta": {
     "seq": {
-      "version": "0.519",
-      "date": "2026-12-10 14:03",
-      "desc": "0.519 В 3_steam_dict.py (match) -> 'match'"
+      "version": "0.521",
+      "date": "2026-12-10 14:07",
+      "desc": "0.521 В 0_update.py (helpers) запись готовой строки коммита (0.XXX В ...) в отдельный файл v-99.md в корне проекта"
     }
   }
 }
