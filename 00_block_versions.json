@@ -347,9 +347,9 @@
   },
   "2_br_clean.py": {
     "full": {
-      "version": "v3.8-strip-list-item-numbers-and-author-stub",
-      "date": "2026-12-10 10:13",
-      "desc": "[Шаг 1/2] Отсечка служебного слова авторская и очистка порядковой нумерации пунктов списка в 2_br_clean.py"
+      "version": "v3.9-strip-unpunctuated-list-nums-and-ru-stubs",
+      "date": "2026-12-10 10:23",
+      "desc": "[Шаг 2/2] Очистка одиночных цифр нумерации списков без точки и обрывков описательных фраз в 2_br_clean.py"
     }
   },
   "3_q_hist.py": {
@@ -473,8 +473,8 @@
   "red_digest_exporter.py": {
     "full": {
       "version": "v2.1-safe-3char-input-guard",
-      "date": "2026-12-10 10:19",
-      "desc": "Защита от случайного ввода и вставки кода (лимит 3 символа через msvcrt) в red_digest_exporter.py"
+      "date": "2026-12-10 10:22",
+      "desc": "[Шаг 1/2] Защита от случайного ввода и вставки кода (лимит 3 символа через msvcrt) в red_digest_exporter.py"
     }
   },
   "steam_digest_core.py": {

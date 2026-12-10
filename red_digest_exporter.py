@@ -1,4 +1,4 @@
-# BUILD: v2.1-safe-3char-input-guard | DATE: 2026-12-10 10:18
+# BUILD: v2.1-safe-3char-input-guard | DATE: 2026-12-10 10:22
 # ENCODING: UTF-8 (no BOM)
 # CODE: (red_digest_exporter_v21_safe_3char_input_guard_u8) — Replaces raw input() with a 3-char bounded msvcrt reader that flushes paste bursts and rejects non-menu inputs safely
 
