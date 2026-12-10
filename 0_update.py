@@ -11,9 +11,9 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 G, O, Y, R, B, D, Z = '\033[92m', '\033[38;5;208m', '\033[93m', '\033[91m', '\033[96m', '\033[90m', '\033[0m'
 
 # === BLOCK: helpers ===
-# BUILD: v6.9-version-number-as-final-json-key | DATE: 2026-12-10 13:46
+# BUILD: v7.0-rollover-0999-to-1000-versioning | DATE: 2026-12-10 13:49
 # ENCODING: UTF-8 (no BOM)
-# CODE: (upd_helpers_v69_version_number_as_final_json_key_u8) — Writes final JSON entry as '"0.XXX": "В <file> <summary>"' at the bottom of 00_block_versions.json without redundant _comment key names
+# CODE: (upd_helpers_v70_rollover_0999_to_1000_versioning_u8) — Uses 'seq // 1000 . seq % 1000 :03d' formatting and matches '^\\d+\\.\\d{3}$' keys so 0.999 rolls over cleanly to 1.000, 1.001, 1.002
 
 def step_msg(txt): print(f"{D}[В РАБОТЕ] {txt}...{Z}", flush=True)
 
@@ -25,10 +25,10 @@ def log_ver_direct(fn, bn, desc, body=""):
     vf = os.path.join(BASE, '00_block_versions.json')
     raw = "\n".join(ln for ln in open(vf, encoding='utf-8').read().splitlines() if not ln.lstrip().startswith('//')) if os.path.exists(vf) else "{}"
     data = json.loads(raw or "{}")
-    meta = data.pop('_meta', {'seq': 513})
-    for old_k in [k for k in data if k in ('_last_commit', '_comment') or re.match(r'^0\.\d+$', k)]:
+    meta = data.pop('_meta', {'seq': 516})
+    for old_k in [k for k in data if k in ('_last_commit', '_comment') or re.match(r'^\d+\.\d{3}$', k)]:
         data.pop(old_k, None)
-    seq = int(meta.get('seq', 513)) + 1
+    seq = int(meta.get('seq', 516)) + 1
     meta['seq'] = seq
     fe = data.setdefault(fn, {}); k = bn or 'full'; nv = ''
     for ln in (body or '').splitlines():
@@ -38,13 +38,13 @@ def log_ver_direct(fn, bn, desc, body=""):
     if not nv:
         pv = fe.get(k, {}).get('version', ''); nv = 'v1.0'
         if m_v := re.match(r'^v(\d+)\.(\d+)', pv): nv = f"v{int(m_v.group(1))}.{int(m_v.group(2))+1}"
-    d = re.sub(r'^(?:\[Шаг\s*\d+/\d+\]\s*|0\.\d+\s*(?:\|\s*|В\s+)?)', '', (desc or 'обновление').strip())
+    d = re.sub(r'^(?:\[Шаг\s*\d+/\d+\]\s*|\d+\.\d{3}\s*(?:\|\s*|В\s+)?)', '', (desc or 'обновление').strip())
     d = re.sub(rf'^(?:В\s+)?{re.escape(fn)}(?:\s*\(BLOCK:\s*[^)]+\))?\s*', '', d, flags=re.I)
     d = re.sub(rf'\s+в\s+{re.escape(fn)}(?:\s*\(BLOCK:\s*[^)]+\))?$', '', d, flags=re.I).strip(' .')
     if d: d = d[0].lower() + d[1:]
     blk_s = f" ({bn})" if (bn and bn != 'full') else ""
     body_s = f"В {fn}{blk_s} {d}"
-    ver_s = f"0.{seq:03d}"
+    ver_s = f"{seq // 1000}.{seq % 1000:03d}"
     fe[k] = {'version': nv, 'date': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'), 'desc': f"{ver_s} {body_s}"}
     data['_meta'] = meta
     data[ver_s] = body_s

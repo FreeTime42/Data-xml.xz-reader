@@ -521,13 +521,13 @@
   },
   "0_update.py": {
     "helpers": {
-      "version": "v6.9-version-number-as-final-json-key",
-      "date": "2026-12-10 13:47",
-      "desc": "0.516 В 0_update.py (helpers) запись последней строки в формате \"0.XXX\": \"В <файл> <суть>\" в низ 00_block_versions.json"
+      "version": "v7.0-rollover-0999-to-1000-versioning",
+      "date": "2026-12-10 13:50",
+      "desc": "0.517 В 0_update.py (helpers) переход нумерации через 0.999 на 1.000, 1.001, 1.002"
     }
   },
   "_meta": {
-    "seq": 516
+    "seq": 517
   },
-  "0.516": "В 0_update.py (helpers) запись последней строки в формате \"0.XXX\": \"В <файл> <суть>\" в низ 00_block_versions.json"
+  "0.517": "В 0_update.py (helpers) переход нумерации через 0.999 на 1.000, 1.001, 1.002"
 }
