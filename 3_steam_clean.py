@@ -1,6 +1,6 @@
-# BUILD: v1.0-standalone-steam-applist-cleaner | DATE: 2026-12-09 20:10
+# BUILD: v1.1-roman-numerals-and-base-keys-index | DATE: 2026-12-10 09:20
 # ENCODING: UTF-8 (no BOM)
-# CODE: (stm_3steamclean_v10_filters_and_packs_clean_steam_index_u8) — Standalone module that solely filters non-game entries from local_data/steam_applist.json and packs clean 'appid | name' records into local_data/data/steam_clean.txt.xz
+# CODE: (stm_3steamclean_v11_adds_roman_numerals_and_base_keys_u8) — Normalizes Roman numerals I..X to digits in norm_steam_key and indexes both full and pre-colon base titles in load_steam_index
 
 import json, lzma, os, re, sys
 
@@ -13,6 +13,8 @@ DATA_DIR = os.path.join(LOCAL_DIR, 'data')
 SRC_FP = os.path.join(LOCAL_DIR, 'steam_applist.json')
 OUT_XZ_FP = os.path.join(DATA_DIR, 'steam_clean.txt.xz')
 
+ROM_MAP = {'ii': '2', 'iii': '3', 'iv': '4', 'v': '5', 'vi': '6', 'vii': '7', 'viii': '8', 'ix': '9', 'x': '10'}
+
 BAD_APP_RX = re.compile(
     r'\b(?:dedicated\s+server|soundtrack|ost\b|artbook|art\s+book|demo\b|playtest|'
     r'sdk\b|tool\b|trailer|teaser|dlc\b|season\s+pass|supporter\s+pack|upgrade\s+pack|'
@@ -23,7 +25,9 @@ BAD_APP_RX = re.compile(
 )
 
 def norm_steam_key(name):
-    return re.sub(r'[^a-zа-яё0-9]+', '', (name or '').lower())
+    s = re.sub(r'[®™©’`´]+', '', (name or '').lower())
+    s = re.sub(r'\b(ii|iii|iv|v|vi|vii|viii|ix|x)\b', lambda m: ROM_MAP[m.group(1)], s)
+    return re.sub(r'[^a-zа-яё0-9]+', '', s)
 
 def clean_steam_applist(src_path=SRC_FP, out_xz_path=OUT_XZ_FP, remove_raw=False):
     if not os.path.exists(src_path):
@@ -66,9 +70,18 @@ def load_steam_index(xz_path=OUT_XZ_FP):
     if os.path.exists(xz_path):
         with lzma.open(xz_path, 'rt', encoding='utf-8') as f:
             for line in f:
-                if ' | ' in line:
-                    aid_s, nm = line.rstrip('\r\n').split(' | ', 1)
-                    idx[norm_steam_key(nm)] = (int(aid_s), nm)
+                if ' | ' not in line:
+                    continue
+                aid_s, nm = line.rstrip('\r\n').split(' | ', 1)
+                aid = int(aid_s)
+                k = norm_steam_key(nm)
+                if k and k not in idx:
+                    idx[k] = (aid, nm)
+                if ':' in nm:
+                    base_nm = nm.split(':', 1)[0].strip()
+                    bk = norm_steam_key(base_nm)
+                    if len(bk) >= 5 and bk not in idx:
+                        idx[bk] = (aid, nm)
     return idx
 
 if __name__ == '__main__':

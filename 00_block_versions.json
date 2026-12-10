@@ -77,9 +77,9 @@
       "desc": "Записываем 1-ю половину 3_steam.py (блок cache + маркеры api) 1/2"
     },
     "api_core": {
-      "version": "v2.4-local-steam-clean-xz-appid-lookup",
-      "date": "2026-12-09 20:32",
-      "desc": "[Шаг 2/2] В 3_steam.py (BLOCK: api_core) подключаем локальный справочник AppID (steam_clean.txt.xz) в _find_app_cand для мгновенного поиска ID без сетевых запросов"
+      "version": "v2.5-roman-and-base-offline-steam-lookup",
+      "date": "2026-12-10 09:17",
+      "desc": "[Шаг 3/3] Использование norm_steam_key из 3_steam_clean.py в 3_steam.py (BLOCK: api_core) без превышения лимита 16.50 КБ"
     }
   },
   "3_steam_idle.py": {
@@ -232,9 +232,9 @@
   },
   "3_steam_dict.py": {
     "full": {
-      "version": "v1.18",
-      "date": "2026-12-09 12:40",
-      "desc": "Восстанавливаем компактный 3_steam_dict.py (v4.2, < 3.8 КБ) без частных словарей и обрезки при вставке"
+      "version": "v4.3-strip-anthology-and-edition-tails",
+      "date": "2026-12-10 09:16",
+      "desc": "[Шаг 2/3] Очистка (Антология) и хвостов-изданий в strip_ed() внутри 3_steam_dict.py"
     }
   },
   "0_chk_meta.py": {
@@ -443,9 +443,9 @@
   },
   "3_steam_clean.py": {
     "full": {
-      "version": "v1.0-standalone-steam-applist-cleaner",
-      "date": "2026-12-09 20:09",
-      "desc": "[Шаг 2/3] Создаём автономный модуль 3_steam_clean.py, который только чистит local_data/steam_applist.json от мусора и сохраняет компактный local_data/data/steam_clean.txt.xz"
+      "version": "v1.1-roman-numerals-and-base-keys-index",
+      "date": "2026-12-10 09:16",
+      "desc": "[Шаг 1/3] Добавление нормализации римских/арабских цифр и базовых ключей в 3_steam_clean.py"
     }
   },
   "steam_tags_filter.py": {

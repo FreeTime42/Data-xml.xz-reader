@@ -123,28 +123,28 @@ def _get_json(url, timeout=10):
 # === END BLOCK: cache ===
 
 # === BLOCK: api_core ===
-# BUILD: v2.4-local-steam-clean-xz-appid-lookup | DATE: 2026-12-09 20:32
+# BUILD: v2.5-roman-and-base-offline-steam-lookup | DATE: 2026-12-10 09:18
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_3_v24_uses_local_steam_clean_xz_in_api_core_u8) — Lazily loads local_data/data/steam_clean.txt.xz in _find_app_cand (api_core) to resolve Steam AppIDs offline before storesearch
+# CODE: (steam_3_v25_uses_norm_steam_key_from_3_steam_clean_u8) — Reuses norm_steam_key from 3_steam_clean.py for Roman numeral and pre-colon offline index lookup while keeping 3_steam.py under 16.50 KB
 
 _cc = lambda c: c if c in ('RU', 'US', 'KZ') else 'RU'
 _regs = lambda c: [c] if c in ('US', 'KZ') else ['RU', 'US', 'KZ']
 _has_cyr = lambda s: any('а' <= c <= 'я' or 'А' <= c <= 'Я' or c in 'ёЁ' for c in (s or ''))
 _good_ru_desc = lambda d: _has_cyr(d.get('short_description', '')) and len((d.get('short_description') or '').strip()) >= 25
-_STM_XZ_IDX = None
+_STM_XZ_IDX, _STM_NORM_FN = None, None
 
 def _local_stm_idx():
-    global _STM_XZ_IDX
+    global _STM_XZ_IDX, _STM_NORM_FN
     if _STM_XZ_IDX is None:
-        idx, xz_fp = {}, os.path.join(BASE, 'local_data', 'data', 'steam_clean.txt.xz')
+        idx, nfn, xz_fp = {}, None, os.path.join(BASE, 'local_data', 'data', 'steam_clean.txt.xz')
         try:
-            if os.path.exists(xz_fp):
-                sp = spec_from_file_location("stm_cln3", os.path.join(BASE, "3_steam_clean.py"))
-                mc = module_from_spec(sp); sp.loader.exec_module(mc)
-                idx = mc.load_steam_index(xz_fp) or {}
+            sp = spec_from_file_location("stm_cln3", os.path.join(BASE, "3_steam_clean.py"))
+            mc = module_from_spec(sp); sp.loader.exec_module(mc)
+            nfn = getattr(mc, 'norm_steam_key', None)
+            if os.path.exists(xz_fp): idx = mc.load_steam_index(xz_fp) or {}
         except Exception as e:
             print(f"[DEBUG] _local_stm_idx: {e}")
-        _STM_XZ_IDX = idx
+        _STM_XZ_IDX, _STM_NORM_FN = idx, nfn or (lambda s: re.sub(r'[^a-zа-яё0-9]+', '', (s or '').lower()))
     return _STM_XZ_IDX
 
 def _tr_ru(txt):
@@ -165,12 +165,15 @@ def _find_app_cand(qn, cc, sd, force=False):
     base_q = sd.strip_ed(qn)
     if base_q and base_q.lower() != qn.lower(): qs.append(base_q)
     for qx in list(qs):
+        if ':' in qx and len(qx.split(':', 1)[0].strip()) >= 5:
+            pre = qx.split(':', 1)[0].strip()
+            if pre.lower() not in [x.lower() for x in qs]: qs.append(pre)
         if re.search(r'(?:\band\b|&)', qx, re.I):
             no_and = " ".join(re.sub(r'(?:\band\b|&)', ' ', qx, flags=re.I).split()).strip()
             if no_and and no_and.lower() not in [x.lower() for x in qs]: qs.append(no_and)
     if not force and (lidx := _local_stm_idx()):
         for sq in qs:
-            if (sk := re.sub(r'[^a-zа-яё0-9]+', '', sq.lower())) in lidx:
+            if (sk := _STM_NORM_FN(sq)) in lidx:
                 aid, snm = lidx[sk]
                 return {'id': int(aid), 'name': snm}, cc, False
     for sq in qs:
