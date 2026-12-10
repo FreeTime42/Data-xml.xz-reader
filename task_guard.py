@@ -1,12 +1,13 @@
-# BUILD: v2.1-auto-audit-and-10-updates-on-exit | DATE: 2026-12-10 11:46
+# BUILD: v2.2-replace-exit-snapshot-and-rotate-logs | DATE: 2026-12-10 11:48
 # ENCODING: UTF-8 (no BOM)
-# CODE: (task_guard_v21_runs_auto_audit_and_logs_10_updates_on_exit_u8) — Automatically runs guard_audit_core.run_full_audit and appends last 10 updates to 000_Start_log session report on console exit
+# CODE: (task_guard_v22_replaces_exit_snapshot_and_rotates_logs_u8) — Replaces previous exit audit snapshot block in session log instead of duplicating it across restarts, tags execv reloads cleanly, and keeps last 3 session logs
 
-import atexit, json, msvcrt, os, re, subprocess, sys, threading, time
+import atexit, glob, json, msvcrt, os, re, subprocess, sys, threading, time
 from datetime import datetime
 from importlib.util import spec_from_file_location, module_from_spec
 
 _STATE = {'base': None, 'last_task': 'idle', 'closed': False}
+_SNAP_MARK = "### Последние 10 обновлений (last_update.json)"
 
 def fmt_ms(sec):
     ms = int(round(sec * 1000))
@@ -20,9 +21,15 @@ def _read_updates(base, limit=10):
         return data[:limit] if isinstance(data, list) else []
     except Exception: return []
 
+def _rotate_logs(log_dir):
+    old = sorted(glob.glob(os.path.join(log_dir, '*_console_session_log*.md')), key=os.path.getmtime)
+    for fp in old[:-3]:
+        try: os.remove(fp)
+        except OSError: pass
+
 def _write_exit_summary(base):
     upds = _read_updates(base, 10)
-    lines = ["\n### Последние 10 обновлений (last_update.json)\n"]
+    lines = [f"\n{_SNAP_MARK}\n"]
     if not upds:
         lines.append("- *(нет записей)*")
     else:
@@ -43,15 +50,19 @@ def log_event(base_dir, kind, detail, dur_sec=None, extra=''):
     os.makedirs(log_dir, exist_ok=True)
     now = datetime.now()
     fp = os.path.join(log_dir, f"{now.strftime('%Y-%m-%d')}_console_session_log.md")
-    if os.path.exists(fp) and os.path.getsize(fp) > 42000:
+    dur_s = f" | время: {fmt_ms(dur_sec)}" if dur_sec is not None else ""
+    line = f"- `{now.strftime('%H:%M:%S')}` **[{kind}]** {detail}{dur_s}\n"
+    prev = open(fp, 'r', encoding='utf-8').read() if os.path.exists(fp) else f"### Журнал сессии консоли ({now.strftime('%Y-%m-%d')})\n\n"
+    if _SNAP_MARK in prev:
+        prev = prev.split(_SNAP_MARK, 1)[0].rstrip() + "\n"
+    body = prev + line + (extra or '')
+    if len(body.encode('utf-8')) > 44000 and not extra:
         try: os.replace(fp, fp[:-3] + f"_{now.strftime('%H%M%S')}.md")
         except OSError: pass
-    need_hdr = not os.path.exists(fp)
-    dur_s = f" | время: {fmt_ms(dur_sec)}" if dur_sec is not None else ""
-    line = f"- `{now.strftime('%H:%M:%S')}` **[{kind}]** {detail}{dur_s}\n{extra}"
-    with open(fp, 'a', encoding='utf-8', newline='\n') as f:
-        if need_hdr: f.write(f"### Журнал сессии консоли ({now.strftime('%Y-%m-%d')})\n\n")
-        f.write(line)
+        body = f"### Журнал сессии консоли ({now.strftime('%Y-%m-%d')})\n\n" + line
+    with open(fp + '.tmp', 'w', encoding='utf-8', newline='\n') as f: f.write(body)
+    os.replace(fp + '.tmp', fp)
+    _rotate_logs(log_dir)
     return fp
 
 def init_session_guard(base_dir):
@@ -136,6 +147,7 @@ def run_guarded_py(base_dir, fn, new_win=False, label=None, args=None):
         if upds:
             u = upds[0]
             tname = f"{u.get('lbl', fn)} -> {u.get('step', '')} [{'OK' if u.get('ok') else 'ERR'}]"
+            _STATE['last_task'] = tname
     if aborted['flag']:
         print(f"\n\033[93m[ABORT] Задача '{tname}' прервана по 2x Esc за ({fmt_ms(dt)})\033[0m")
         log_event(base_dir, 'ABORT_ESC2', f"Прервано по 2x Esc: {tname}", dur_sec=dt); return False

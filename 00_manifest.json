@@ -580,22 +580,14 @@
     "96_sys_info.py": {
       "role": "Генератор компактного технического отчёта о состоянии модулей и баз проекта",
       "blocks": [],
-      "functions": [
-        "safe_sz",
-        "fmt_sz",
-        "f_info",
-        "build_dir",
-        "build_report"
-      ]
+      "functions": []
     },
     "97_health_check.py": {
       "role": "Трёхуровневый аудит целостности проекта: мёртвый код, манифест и связи HTML/JS/Python",
       "blocks": [],
       "functions": [
-        "_count_funcs",
         "_copy_clip",
-        "_check_dead_code",
-        "_check_html_and_imports",
+        "_colorize",
         "run_health"
       ]
     },
@@ -612,11 +604,12 @@
       ]
     },
     "guard_audit_core.py": {
-      "role": "Combines 96_sys_info root/module snapshot and 97_health_check 3-level Anti-Lie integrity audit into a reusable module for task_guard.py",
+      "role": "Separates Python AST functions from embedded JS functions to eliminate false-positive manifest errors and adds Steam HP and cache summary to exit audit",
       "blocks": [],
       "functions": [
         "_fmt_sz",
-        "_count_funcs",
+        "_scan_funcs",
+        "_steam_summary",
         "run_full_audit"
       ]
     },
@@ -653,11 +646,12 @@
       "functions": []
     },
     "task_guard.py": {
-      "role": "Automatically runs guard_audit_core.run_full_audit and appends last 10 updates to 000_Start_log session report on console exit",
+      "role": "Replaces previous exit audit snapshot block in session log instead of duplicating it across restarts, tags execv reloads cleanly, and keeps last 3 session logs",
       "blocks": [],
       "functions": [
         "fmt_ms",
         "_read_updates",
+        "_rotate_logs",
         "_write_exit_summary",
         "log_event",
         "init_session_guard",
