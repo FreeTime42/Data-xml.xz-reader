@@ -1,6 +1,6 @@
-# BUILD: v1.2-uniform-font-size-no-markdown-headings | DATE: 2026-12-10 13:10
+# BUILD: v1.3-collect-all-db-games-and-full-raw-titles | DATE: 2026-12-10 15:16
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_digest_core_v12_uniform_font_size_no_headings_u8) — Removes Markdown heading prefixes (#) from volume headers so digest files render in a uniform font size without bloat
+# CODE: (steam_digest_core_v13_collects_all_db_games_and_full_raw_titles_u8) — Adds color='3' mode covering all games in database.json (including unchecked gray branches) and preserves full original release titles
 
 import glob, json, lzma, os, re, unicodedata
 from collections import defaultdict
@@ -78,11 +78,11 @@ def collect_branches(base, color='1'):
     sc_p = os.path.join(base, 'local_data', 'steam_cache.json')
     db_p = os.path.join(base, 'local_data', 'data', 'database.json')
     xz_p = os.path.join(base, 'local_data', 'data', 'steam_clean.txt.xz')
-    if not os.path.exists(sc_p) or not os.path.exists(db_p):
-        print("[ERR] Не найдены steam_cache.json или database.json")
+    if not os.path.exists(db_p):
+        print("[ERR] Не найден database.json")
         return None
     lkeys = load_xz_keys(xz_p)
-    sc = json.load(open(sc_p, 'r', encoding='utf-8'))
+    sc = json.load(open(sc_p, 'r', encoding='utf-8')) if os.path.exists(sc_p) else {}
     raw_db = json.load(open(db_p, 'r', encoding='utf-8'))
     items = raw_db.get('items', raw_db) if isinstance(raw_db, dict) else raw_db
 
@@ -96,8 +96,6 @@ def collect_branches(base, color='1'):
             is_ok = bool(val.get('ok'))
             if is_ok: ok_tot += 1
             else: bad_tot += 1
-            if color == '1' and is_ok: continue
-            if color == '2' and not is_ok: continue
             rv_map[k[3:]] = val
         elif k.startswith('s:') and val.get('ok'):
             qp = k.split(':', 3)[-1]
@@ -108,28 +106,38 @@ def collect_branches(base, color='1'):
 
     br_rels, br_disp = defaultdict(list), {}
     for it in items:
-        r_name = str(it.get('raw_title') or it.get('orig_title') or it.get('title') or it.get('name') or '').strip()
-        for b in (it.get('branches') or [r_name]):
+        fc_full = str(it.get('folder_cat') or '').strip()
+        if not fc_full.lower().startswith('игры >'): continue
+        orig_full = str(it.get('raw_title') or it.get('orig_title') or it.get('title') or it.get('name') or '').strip()
+        clean_nm = str(it.get('name') or it.get('title') or orig_full).strip()
+        for b in (it.get('branches') or [clean_nm]):
             bs = str(b or '').strip()
             if not bs: continue
             nk = norm_q(bs)
-            if nk in rv_map:
-                br_disp.setdefault(nk, bs)
-                br_rels[nk].append((int(it.get('seeds') or 0), r_name, short_cat(it.get('folder_cat'))))
+            if not nk: continue
+            val = rv_map.get(nk)
+            if color == '1' and (not val or val.get('ok')): continue
+            if color == '2' and (not val or not val.get('ok')): continue
+            br_disp.setdefault(nk, bs)
+            br_rels[nk].append((int(it.get('seeds') or 0), clean_nm, orig_full, short_cat(fc_full), fc_full))
 
-    groups = defaultdict(list)
+    groups, gray_tot = defaultdict(list), 0
     for nk, disp in br_disp.items():
-        val = rv_map[nk]
+        val = rv_map.get(nk)
         rels = sorted(br_rels[nk], key=lambda x: -x[0])
         sd_sum = sum(x[0] for x in rels)
         stm_ret = s_items.get(nk, [])
-        fcats = " | ".join(x[2].lower() for x in rels)
-        if val.get('ok'):
+        fcats = " | ".join(x[3].lower() for x in rels)
+        if val is None:
+            gray_tot += 1
+            rv_info = "Steam Store: не проверялось (серая ветка)"
+            grp = "6. Серые: ещё не проверялись в Steam"
+        elif val.get('ok'):
             tgs = ", ".join((val.get('tags') or [])[:5]) or "без тегов"
             rv_info = f"Steam: {val.get('desc') or 'OK'} ({val.get('total', 0)}) | Теги: {tgs}"
             grp = "0. Зелёные / синие ветки (найдены в Steam)"
         else:
-            rv_info = f"Steam Store: {', '.join(stm_ret)}" if stm_ret else ""
+            rv_info = f"Steam Store: {', '.join(stm_ret)}" if stm_ret else "Steam Store: нет ответа"
             if norm_key(strip_ed(disp)) in lkeys: grp = "1. Красные: есть в локальном индексе steam_clean.txt.xz"
             elif stm_ret: grp = "2. Красные: отклонено фильтром совпадений"
             elif any(w in fcats for w in ('для некондиционных раздач', 'новинки')): grp = "3. Красные: некондиция / невышедшие / консольные"
@@ -137,4 +145,4 @@ def collect_branches(base, color='1'):
             else: grp = "5. Красные: вне-Steam / ретро / снятые с продажи"
         groups[grp].append((sd_sum, disp, rels, rv_info))
 
-    return {'ok_tot': ok_tot, 'bad_tot': bad_tot, 'matched': len(br_disp), 'groups': groups}
+    return {'ok_tot': ok_tot, 'bad_tot': bad_tot, 'gray_tot': gray_tot, 'matched': len(br_disp), 'groups': groups}

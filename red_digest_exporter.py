@@ -1,6 +1,6 @@
-# BUILD: v2.4-merge-duplicate-release-lines-with-multi-sd | DATE: 2026-12-10 13:30
+# BUILD: v2.6-three-digest-modes-base-analysis-full-raw | DATE: 2026-12-10 15:18
 # ENCODING: UTF-8 (no BOM)
-# CODE: (red_digest_exporter_v24_merges_duplicate_release_lines_u8) — Groups identical (title | category) release entries inside a branch into one line listing all seed tags (sd:X, sd:Y)
+# CODE: (red_digest_exporter_v26_three_digest_modes_base_analysis_full_raw_u8) — Implements 3 digest modes (1=Base branch names, 2=Branch analysis with Steam responses, 3=Full verbatim original release titles) across Red, Green, or All DB games
 
 import msvcrt, os, time
 from datetime import datetime
@@ -9,7 +9,7 @@ from importlib.util import spec_from_file_location, module_from_spec
 COLOR_META = {
     '1': ('red', 'Красные ветки'),
     '2': ('green', 'Зелёные ветки'),
-    '3': ('all', 'Все ветки (красные + зелёные)'),
+    '3': ('all', 'Все ветки БД (красные + зелёные + серые)'),
 }
 
 def _load_core(base):
@@ -64,15 +64,19 @@ def _ask_choice(prompt, default='1', valid=('1', '2', '3'), max_len=3):
             return val
         print(f"[!] Неверная команда '{val}'. Допустимо: {', '.join(valid)} (или Enter={default}).")
 
-def _merge_rel_lines(rels):
+def _fmt_sd_list(sds):
+    top = ", ".join(str(x) for x in sds[:5])
+    return f"sd:{top}" if len(sds) <= 5 else f"sd:{top} (+{len(sds) - 5} тем)"
+
+def _merge_analysis_lines(rels):
     grouped, order = {}, []
-    for sd1, rn, fc in rels:
-        key = (rn, fc)
+    for sd1, clean_nm, _orig, short_fc, _full_fc in rels:
+        key = (clean_nm, short_fc)
         if key not in grouped:
             grouped[key] = []
             order.append(key)
-        grouped[key].append(f"sd:{sd1}")
-    return [f"  - {rn} | {fc} | {', '.join(grouped[(rn, fc)])}" for rn, fc in order]
+        grouped[key].append(sd1)
+    return [f"  - {nm} | {fc} | {_fmt_sd_list(grouped[(nm, fc)])}" for nm, fc in order]
 
 def export_steam_digest(color='1', mode='2', base_dir=None):
     base = base_dir or os.path.dirname(os.path.abspath(__file__))
@@ -88,53 +92,62 @@ def export_steam_digest(color='1', mode='2', base_dir=None):
 
     head = [
         f"Сводка: {label} ({datetime.now().strftime('%Y-%m-%d %H:%M')})\n"
-        f"- В кэше: зелёных {res['ok_tot']} | красных {res['bad_tot']} | в БД: {res['matched']}\n"
+        f"- В кэше Steam: зелёных {res['ok_tot']} | красных {res['bad_tot']} | серых в выборке: {res.get('gray_tot', 0)} | всего в выжимке: {res['matched']}\n"
         + "\n".join(f"- {g}: {len(arr)}" for g, arr in sorted(groups.items()))
     ]
     saved = []
-    if mode in ('1', '3'):
+    if mode == '1':
         b1 = list(head)
         for g in sorted(groups.keys()):
             arr = sorted(groups[g], key=lambda x: -x[0])
             b1.append(
                 f"=== {g} ({len(arr)}) ===\n"
-                + "\n".join(f"{i}. {d} (sd:{sd}, тем:{len(r)})" for i, (sd, d, r, _) in enumerate(arr, 1))
+                + "\n".join(f"{i}. {d} | sd:{sd} | тем:{len(r)}" for i, (sd, d, r, _) in enumerate(arr, 1))
             )
-        saved += core.save_volumes(out_dir, f"{iso_d}_audit_{slug}_v1_digest", f"Выжимка ({label}) v1 — ветки", b1)
-    if mode in ('2', '3'):
+        saved += core.save_volumes(out_dir, f"{iso_d}_audit_{slug}_base_digest", f"Выжимка ({label}) — Базовый (имена веток)", b1)
+    elif mode == '2':
         b2 = list(head)
         for g in sorted(groups.keys()):
             arr = sorted(groups[g], key=lambda x: -x[0])
             b2.append(f"=== {g} ({len(arr)}) ===")
             for i, (sd, d, r, info) in enumerate(arr, 1):
-                ls = [f"{i}. {d} (sd:{sd}, тем:{len(r)})"]
-                if info:
-                    ls.append(f"  - {info}")
-                merged = _merge_rel_lines(r)
-                ls.extend(merged[:4])
-                if len(merged) > 4:
-                    ls.append(f"  - ...ещё {len(merged) - 4}")
+                ls = [f"{i}. {d} | sd:{sd} | тем:{len(r)}", f"  - {info}"]
+                merged = _merge_analysis_lines(r)
+                ls.extend(merged[:5])
+                if len(merged) > 5:
+                    ls.append(f"  - ...ещё {len(merged) - 5} групп")
                 b2.append("\n".join(ls))
-        saved += core.save_volumes(out_dir, f"{iso_d}_audit_{slug}_v2_digest", f"Выжимка ({label}) v2 — ветки + темы", b2)
+        saved += core.save_volumes(out_dir, f"{iso_d}_audit_{slug}_analysis_digest", f"Выжимка ({label}) — Анализ-Веток", b2)
+    elif mode == '3':
+        b3 = list(head)
+        for g in sorted(groups.keys()):
+            arr = sorted(groups[g], key=lambda x: -x[0])
+            b3.append(f"=== {g} ({len(arr)}) ===")
+            for i, (sd, d, r, info) in enumerate(arr, 1):
+                ls = [f"{i}. {d} | sd:{sd} | тем:{len(r)}", f"  - {info}"]
+                for sd1, _cn, orig_full, _sfc, full_fc in r:
+                    ls.append(f"  * [sd:{sd1}] {orig_full} || Раздел: {full_fc}")
+                b3.append("\n".join(ls))
+        saved += core.save_volumes(out_dir, f"{iso_d}_audit_{slug}_full_digest", f"Выжимка ({label}) — Полный (оригиналы от и до)", b3)
 
     for fn in saved:
         print(f"[SAVED] 000_Start_log/{fn}")
     return saved
 
 def run_interactive(base_dir=None):
-    print("\n--- УРОВЕНЬ 1: ВЫБОР ЦВЕТА ВЕТОК ---")
-    print("  [1] Красные (не найдены в Steam)")
-    print("  [2] Зелёные (найдены в Steam)")
-    print("  [3] Все (красные + зелёные)")
-    c = _ask_choice("Выберите цвет [1/2/3, Enter=1]: ", default='1')
+    print("\n--- УРОВЕНЬ 1: ВЫБОР СОСТОЯНИЯ ИГР ---")
+    print("  [1] Красный (не найдены в Steam)")
+    print("  [2] Зелёный (найдены в Steam)")
+    print("  [3] Всё (все игры из БД: красные + зелёные + серые)")
+    c = _ask_choice("Выберите состояние [1/2/3, Enter=1]: ", default='1')
     if not c or c == '__RETRY__':
         return
 
-    print("\n--- УРОВЕНЬ 2: ФОРМАТ ВЫЖИМКИ -> 000_Start_log/ ---")
-    print("  [1] v1 — Только ветки (сгруппировано)")
-    print("  [2] v2 — Ветки + темы внутри (полный разбор)")
-    print("  [3] Оба варианта (v1 + v2)")
-    m = _ask_choice("Выберите формат [1/2/3, Enter=2]: ", default='2')
+    print("\n--- УРОВЕНЬ 2: ТИП ВЫЖИМКИ -> 000_Start_log/ ---")
+    print("  [1] Базовый (только чистые имена веток)")
+    print("  [2] Анализ-Веток (ветка + Steam + сгруппированные имена)")
+    print("  [3] Полный (оригинальные названия раздач от и до)")
+    m = _ask_choice("Выберите тип выжимки [1/2/3, Enter=2]: ", default='2')
     if not m or m == '__RETRY__':
         return
     export_steam_digest(color=c, mode=m, base_dir=base_dir)

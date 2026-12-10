@@ -472,16 +472,16 @@
   },
   "red_digest_exporter.py": {
     "full": {
-      "version": "v2.4-merge-duplicate-release-lines-with-multi-sd",
-      "date": "2026-12-10 13:30",
-      "desc": "0.504 В red_digest_exporter.py (BLOCK: full) объединение одинаковых строк тем внутри ветки в одну запись с перечислением правых тегов (sd:X, sd:Y)"
+      "version": "v2.6-three-digest-modes-base-analysis-full-raw",
+      "date": "2026-12-10 15:14",
+      "desc": "0.531 В red_digest_exporter.py три типа выжимки (Базовый / Анализ-Веток / Полный оригинал от и до)"
     }
   },
   "steam_digest_core.py": {
     "full": {
-      "version": "v1.2-uniform-font-size-no-markdown-headings",
-      "date": "2026-12-10 13:10",
-      "desc": "[Шаг 1/2] Оформление шапки томов без Markdown-заголовков (#) для единого размера шрифта в steam_digest_core.py"
+      "version": "v1.3-collect-all-db-games-and-full-raw-titles",
+      "date": "2026-12-10 15:14",
+      "desc": "0.530 В steam_digest_core.py поддержка всех игр из БД (включая серые непроверенные) и полных оригинальных заголовков"
     }
   },
   "task_guard.py": {
@@ -542,9 +542,9 @@
   },
   "_meta": {
     "seq": {
-      "version": "0.528",
-      "date": "2026-12-10 14:58",
-      "desc": "0.528 В 3_steam_pop.py (core) замена залповой подгрузки на плавный однопоточный темп (пауза 1.2с, лимит 110 HP)"
+      "version": "0.531",
+      "date": "2026-12-10 15:14",
+      "desc": "0.531 В red_digest_exporter.py три типа выжимки (Базовый / Анализ-Веток / Полный оригинал от и до)"
     }
   }
 }
