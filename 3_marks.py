@@ -1,6 +1,8 @@
-# BUILD: v2.1-original-tag-names-and-saves | DATE: 2026-12-05 14:42 | ENCODING: UTF-8 (no BOM)
-# CODE: (marks_3_v21_preserves_original_tag_names_and_color_stubs_u8) — Stores original tag names in local_data/saves/*.json and falls back to colored stubs only for unnamed or missing tags
-import datetime, json, os, re
+# BUILD: v2.2-proxy-delete-save-to-legacy-archive | DATE: 2026-12-10 12:05
+# ENCODING: UTF-8 (no BOM)
+# CODE: (marks_3_v22_proxies_delete_save_to_legacy_archive_u8) — Delegates archived delete_save() function to 99_legacy_archive.py via call_legacy proxy
+
+import datetime, importlib.util, json, os, re
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE, 'local_data', 'data')
@@ -102,7 +104,6 @@ def load_named(name=None, raw_data=None):
     return {'ok': True, 'marks': clean}
 
 def delete_save(name):
-    sn = _safe_name(name)
-    fp = os.path.join(SAVES_DIR, sn + '.json')
-    if os.path.exists(fp): os.remove(fp)
-    return {'ok': True}
+    sp = importlib.util.spec_from_file_location("leg99", os.path.join(BASE, "99_legacy_archive.py"))
+    m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+    return m.call_legacy('delete_save', name)

@@ -1,6 +1,7 @@
-# BUILD: v4.5-fix-fstring-js-scan-dedup-and-static-roles | DATE: 2026-12-08 15:26
+# BUILD: v4.6-register-legacy-archive-and-new-modules | DATE: 2026-12-10 12:04
 # ENCODING: UTF-8 (no BOM)
-# CODE: (map_0_v45_scans_all_js_triple_strings_and_dedups_funcs_u8) — Matches JS = f"""/r"""/''' blocks, deduplicates function names, and assigns stable architectural roles to core modules
+# CODE: (map_0_v46_registers_legacy_archive_and_new_modules_u8) — Registers 99_legacy_archive.py with legacy flag and adds architectural roles for new snake_case feature modules in 00_manifest.json
+
 import ast, glob, json, os, re, sys
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -42,10 +43,16 @@ STATIC_ROLES = {
     '42_analyzer.py': 'Исполнитель одноразовых диагностических и сервисных скриптов через 0_update.py',
     '4_clean.py': 'Очистка кэша, временных отчётов и баз с защитой пользовательских меток и сохранений',
     '5_stats.py': 'Консольная сводка статистики по database.json и собранным разделам textData',
-    '96_sys_info.py': 'Генератор компактного технического отчёта о состоянии модулей и баз проекта',
-    '97_health_check.py': 'Трёхуровневый аудит целостности проекта: мёртвый код, манифест и связи HTML/JS/Python',
+    '96_sys_info.py': 'Обёртка системного отчёта: делегирует сборку в guard_audit_core.py',
+    '97_health_check.py': 'Цветной консольный аудит здоровья проекта: делегирует проверку в guard_audit_core.py',
     '98_github_prep.py': 'Подготовка репозитория к публикации на GitHub: обновление манифеста, .gitignore и очистка корня',
     '99_help.py': 'Консольная справка по горячим клавишам и возможностям программы',
+    '99_legacy_archive.py': '[LEGACY ARCHIVE] Архив вынесенных функций с прозрачным прокси-диспетчером call_legacy()',
+    'guard_audit_core.py': '[NEW MODULE] Единое ядро Anti-Lie аудита здоровья проекта и слепка файлов главного каталога',
+    'task_guard.py': '[NEW MODULE] Независимый перехватчик 1x/2x Esc, таймер задач и генератор сессионных отчётов',
+    'red_digest_exporter.py': '[NEW MODULE] Интерактивный двухуровневый экспортёр выжимок веток Steam (красные/зелёные/все)',
+    'steam_digest_core.py': '[NEW MODULE] Автономный движок классификации веток Steam и нарезки томов <=45 КБ',
+    'steam_tags_filter.py': '[NEW MODULE] Фильтрация веток по тегам Steam и трекера с подсчётом охвата',
     'bootstrap/project_report_generator.py': 'Генератор 3-уровневых отчётов чёрного ящика (basic/medium/large) в папку 000_Start_log/',
 }
 
@@ -80,21 +87,26 @@ def _scan_one(fp):
             nm = a or b
             if nm and nm not in seen:
                 seen.add(nm); funcs.append(nm)
-    return {'role': role, 'blocks': blocks, 'functions': funcs}
+    info = {'role': role, 'blocks': blocks, 'functions': funcs}
+    if rel == '99_legacy_archive.py':
+        info['legacy'] = True
+    elif role.startswith('[NEW MODULE]'):
+        info['module_type'] = 'standalone'
+    return info
 
 def build_manifest():
     files_info = {os.path.relpath(fp, BASE).replace('\\', '/'): _scan_one(fp) for fp in _iter_py_files()}
     mp = os.path.join(BASE, '00_manifest.json')
     tmp = mp + '.tmp'
     with open(tmp, 'w', encoding='utf-8') as f:
-        json.dump({'version': '4.5', 'files': files_info}, f, ensure_ascii=False, indent=2)
+        json.dump({'version': '4.6', 'files': files_info}, f, ensure_ascii=False, indent=2)
     os.replace(tmp, mp)
     return mp
 
 def show_map():
     mp = build_manifest()
     files = _iter_py_files()
-    print(f"=== ГЛАВНЫЙ НАВИГАТОР ПРОЕКТА (0_map.py — v4.5) ===\n[МАНИФЕСТ ОБНОВЛЁН]: {os.path.basename(mp)} ({len(files)} модулей)")
+    print(f"=== ГЛАВНЫЙ НАВИГАТОР ПРОЕКТА (0_map.py — v4.6) ===\n[МАНИФЕСТ ОБНОВЛЁН]: {os.path.basename(mp)} ({len(files)} модулей)")
 
 if __name__ == '__main__':
     if '--check' in sys.argv:

@@ -493,9 +493,9 @@
   },
   "guard_audit_core.py": {
     "full": {
-      "version": "v1.3-priority-top-errors-and-bottom-file-dump",
-      "date": "2026-12-10 11:57",
-      "desc": "[Шаг 1/2] Поднятие ошибок/предупреждений на самый верх по приоритету ([КРС] -> [ОРН]) и перенос слепка файлов вниз в guard_audit_core.py"
+      "version": "v1.4-recognize-legacy-archive-and-proxies",
+      "date": "2026-12-10 12:03",
+      "desc": "[Шаг 4/4] Поддержка легаси-архива (99_legacy_archive.py) и прокси-ссылок call_legacy в guard_audit_core.py"
     }
   },
   "97_health_check.py": {
@@ -503,6 +503,20 @@
       "version": "v3.1-ansi-colored-health-output",
       "date": "2026-12-10 11:52",
       "desc": "Цветная ANSI-подсветка вывода здоровья проекта в консоли (с сохранением чистого текста в буфере) в 97_health_check.py"
+    }
+  },
+  "99_legacy_archive.py": {
+    "full": {
+      "version": "v1.0-legacy-functions-archive-and-proxy",
+      "date": "2026-12-10 12:02",
+      "desc": "[Шаг 1/4] Создание архивного модуля 99_legacy_archive.py с диспетчером call_legacy() для перенесённых архивных функций"
+    }
+  },
+  "3_marks.py": {
+    "full": {
+      "version": "v2.2-proxy-delete-save-to-legacy-archive",
+      "date": "2026-12-10 12:02",
+      "desc": "[Шаг 3/4] Перевод архивной delete_save в 3_marks.py на прокси-ссылку 99_legacy_archive.py"
     }
   }
 }

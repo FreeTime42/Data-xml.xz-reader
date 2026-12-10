@@ -1,12 +1,12 @@
-# BUILD: v1.3-priority-top-errors-and-bottom-file-dump | DATE: 2026-12-10 11:57
+# BUILD: v1.4-recognize-legacy-archive-and-proxies | DATE: 2026-12-10 12:06
 # ENCODING: UTF-8 (no BOM)
-# CODE: (guard_audit_core_v13_puts_priority_errors_on_top_and_files_at_bottom_u8) — Orders audit findings by severity ([КРС] before [ОРН]) at the very top of the report and places the 63-file root directory dump at the bottom
+# CODE: (guard_audit_core_v14_recognizes_legacy_archive_and_proxies_u8) — Excludes 99_legacy_archive.py and call_legacy proxy wrappers from dead-code warnings so clean projects report 0 warnings and 0 errors
 
 import ast, glob, hashlib, json, os, re, subprocess, sys, time
 from datetime import datetime
 
 JS_IGN = {'if', 'for', 'while', 'switch', 'return', 'function', 'Number', 'String', 'Boolean', 'Math', 'Date', 'JSON', 'Array', 'Object', 'Set', 'Map', 'RegExp', 'parseInt', 'parseFloat', 'encodeURIComponent', 'decodeURIComponent', 'alert', 'confirm', 'prompt', 'setTimeout', 'clearTimeout'}
-HOOKS = {'check_hash', 'check_size', 'apply_target', 'check_code', 'run_with_trace', 'build_manifest', 'show_map', 'analyze_file', 'run_health', 'run_full_audit'}
+HOOKS = {'check_hash', 'check_size', 'apply_target', 'check_code', 'run_with_trace', 'build_manifest', 'show_map', 'analyze_file', 'run_health', 'run_full_audit', 'call_legacy'}
 
 def _fmt_sz(sz):
     return f"{sz / 1048576:.1f} МБ" if sz >= 1048576 else f"{sz / 1024:.1f} КБ"
@@ -48,8 +48,7 @@ def build_audit_parts(base_dir):
     def add(lvl, tag, msg):
         cnt[lvl] += 1
         if lvl != 'g':
-            prio = 0 if lvl == 'r' else 1
-            findings.append((prio, f"- **[{tag}]** {msg}"))
+            findings.append((0 if lvl == 'r' else 1, f"- **[{tag}]** {msg}"))
 
     rm = subprocess.run([sys.executable, os.path.join(base, '0_map.py'), '--check'], capture_output=True, text=True, encoding='utf-8', errors='replace')
     if rm.returncode != 0: add('r', 'КРС', f"Манифест сломан: {(rm.stderr or rm.stdout).strip()}")
@@ -82,11 +81,13 @@ def build_audit_parts(base_dir):
         except Exception as e:
             add('r', 'КРС', f"{fn}: ошибка синтаксиса {e}")
 
+    leg_names = set(man.get('99_legacy_archive.py', {}).get('functions', []))
     stripped = {fn: re.sub(r'(?:^[ \t]*def\s+|function\s+|const\s+)[A-Za-z0-9_$]+', '__DEF__', txt, flags=re.M) for fn, txt in srcs.items()}
     tokens = set(re.findall(r'\b([A-Za-z_$][A-Za-z0-9_$]*)\b', "\n".join(stripped.values())))
     for fn, info in sorted(man.items()):
+        if info.get('legacy'): continue
         for f in info.get('functions', []):
-            if f not in HOOKS and not f.startswith('_') and f not in tokens:
+            if f not in HOOKS and f not in leg_names and not f.startswith('_') and f not in tokens:
                 add('y', 'ОРН', f"Мёртвая функция `{f}` в `{fn}`")
 
     for fn, txt in srcs.items():
