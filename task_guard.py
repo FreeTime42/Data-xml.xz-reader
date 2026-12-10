@@ -1,13 +1,14 @@
-# BUILD: v2.2-replace-exit-snapshot-and-rotate-logs | DATE: 2026-12-10 11:48
+# BUILD: v2.3-priority-top-session-report | DATE: 2026-12-10 11:57
 # ENCODING: UTF-8 (no BOM)
-# CODE: (task_guard_v22_replaces_exit_snapshot_and_rotates_logs_u8) — Replaces previous exit audit snapshot block in session log instead of duplicating it across restarts, tags execv reloads cleanly, and keeps last 3 session logs
+# CODE: (task_guard_v23_places_audit_and_errors_at_top_of_session_log_u8) — Places Anti-Lie status, sorted errors, DB state, and last 10 updates at the top of the session report, moving session timeline and root file dump to the bottom
 
 import atexit, glob, json, msvcrt, os, re, subprocess, sys, threading, time
 from datetime import datetime
 from importlib.util import spec_from_file_location, module_from_spec
 
 _STATE = {'base': None, 'last_task': 'idle', 'closed': False}
-_SNAP_MARK = "### Последние 10 обновлений (last_update.json)"
+_TOP_MARK = "### Итог здоровья и Anti-Lie"
+_SES_MARK = "### Журнал сессии консоли"
 
 def fmt_ms(sec):
     ms = int(round(sec * 1000))
@@ -27,39 +28,45 @@ def _rotate_logs(log_dir):
         try: os.remove(fp)
         except OSError: pass
 
-def _write_exit_summary(base):
-    upds = _read_updates(base, 10)
-    lines = [f"\n{_SNAP_MARK}\n"]
-    if not upds:
-        lines.append("- *(нет записей)*")
-    else:
-        for u in upds:
-            st = "OK" if u.get('ok') else "ERR"
-            lines.append(f"- `[{u.get('ts', '-')}]` **[{st}]** `{u.get('lbl', '-')}` — {u.get('step', '')}")
+def _extract_events(raw):
+    if _SES_MARK in raw:
+        raw = raw.split(_SES_MARK, 1)[1]
+    return "\n".join(ln for ln in raw.splitlines() if ln.startswith("- `"))
+
+def _build_top_summary(base):
+    top_aud, bot_files = "", ""
     try:
         sp = spec_from_file_location("grd_aud", os.path.join(base, "guard_audit_core.py"))
         mod = module_from_spec(sp); sp.loader.exec_module(mod)
-        lines.append("\n" + mod.run_full_audit(base) + "\n")
+        top_aud, bot_files = mod.build_audit_parts(base)
     except Exception as e:
-        lines.append(f"\n- **[ERR_AUDIT]** Сбой авто-аудита: {e}\n")
-    return "\n".join(lines)
+        top_aud = f"{_TOP_MARK} ({datetime.now().strftime('%Y-%m-%d %H:%M:%S')})\n- **[ERR_AUDIT]** {e}"
+    upds = _read_updates(base, 10)
+    u_lines = ["\n### Последние 10 обновлений (last_update.json)\n"]
+    if not upds:
+        u_lines.append("- *(нет записей)*")
+    else:
+        for u in upds:
+            st = "OK" if u.get('ok') else "ERR"
+            u_lines.append(f"- `[{u.get('ts', '-')}]` **[{st}]** `{u.get('lbl', '-')}` — {u.get('step', '')}")
+    return top_aud + "\n" + "\n".join(u_lines), bot_files
 
-def log_event(base_dir, kind, detail, dur_sec=None, extra=''):
+def log_event(base_dir, kind, detail, dur_sec=None, is_exit=False):
     base = base_dir or _STATE.get('base') or os.path.dirname(os.path.abspath(__file__))
     log_dir = os.path.join(base, '000_Start_log')
     os.makedirs(log_dir, exist_ok=True)
     now = datetime.now()
     fp = os.path.join(log_dir, f"{now.strftime('%Y-%m-%d')}_console_session_log.md")
     dur_s = f" | время: {fmt_ms(dur_sec)}" if dur_sec is not None else ""
-    line = f"- `{now.strftime('%H:%M:%S')}` **[{kind}]** {detail}{dur_s}\n"
-    prev = open(fp, 'r', encoding='utf-8').read() if os.path.exists(fp) else f"### Журнал сессии консоли ({now.strftime('%Y-%m-%d')})\n\n"
-    if _SNAP_MARK in prev:
-        prev = prev.split(_SNAP_MARK, 1)[0].rstrip() + "\n"
-    body = prev + line + (extra or '')
-    if len(body.encode('utf-8')) > 44000 and not extra:
-        try: os.replace(fp, fp[:-3] + f"_{now.strftime('%H%M%S')}.md")
-        except OSError: pass
-        body = f"### Журнал сессии консоли ({now.strftime('%Y-%m-%d')})\n\n" + line
+    new_ev = f"- `{now.strftime('%H:%M:%S')}` **[{kind}]** {detail}{dur_s}"
+    prev_ev = _extract_events(open(fp, 'r', encoding='utf-8').read()) if os.path.exists(fp) else ""
+    evs = (prev_ev + "\n" + new_ev).strip() if prev_ev else new_ev
+    ses_blk = f"{_SES_MARK} ({now.strftime('%Y-%m-%d')})\n\n{evs}\n"
+    if is_exit:
+        top_blk, bot_blk = _build_top_summary(base)
+        body = f"{top_blk}\n\n{ses_blk}\n{bot_blk}\n"
+    else:
+        body = ses_blk
     with open(fp + '.tmp', 'w', encoding='utf-8', newline='\n') as f: f.write(body)
     os.replace(fp + '.tmp', fp)
     _rotate_logs(log_dir)
@@ -72,7 +79,7 @@ def init_session_guard(base_dir):
     def _on_exit():
         if not _STATE['closed']:
             _STATE['closed'] = True
-            log_event(base_dir, 'EXIT', f"Закрытие консоли (последнее: {_STATE['last_task']})", extra=_write_exit_summary(base_dir))
+            log_event(base_dir, 'EXIT', f"Закрытие консоли (последнее: {_STATE['last_task']})", is_exit=True)
     atexit.register(_on_exit)
 
 def mark_exit(base_dir, reason):
@@ -80,7 +87,7 @@ def mark_exit(base_dir, reason):
     _STATE['closed'] = True
     base = base_dir or _STATE.get('base')
     print("[GUARD] Формирую итоговый авто-отчёт сессии в 000_Start_log/...", flush=True)
-    log_event(base, 'EXIT', f"{reason} (последнее: {_STATE['last_task']})", extra=_write_exit_summary(base))
+    log_event(base, 'EXIT', f"{reason} (последнее: {_STATE['last_task']})", is_exit=True)
 
 def read_cmd_esc(get_clip_fn, max_len=5, esc_mode='double'):
     while msvcrt.kbhit(): msvcrt.getch()

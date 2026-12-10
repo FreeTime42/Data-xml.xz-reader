@@ -604,12 +604,13 @@
       ]
     },
     "guard_audit_core.py": {
-      "role": "Separates Python AST functions from embedded JS functions to eliminate false-positive manifest errors and adds Steam HP and cache summary to exit audit",
+      "role": "Orders audit findings by severity ([КРС] before [ОРН]) at the very top of the report and places the 63-file root directory dump at the bottom",
       "blocks": [],
       "functions": [
         "_fmt_sz",
         "_scan_funcs",
         "_steam_summary",
+        "build_audit_parts",
         "run_full_audit"
       ]
     },
@@ -646,13 +647,14 @@
       "functions": []
     },
     "task_guard.py": {
-      "role": "Replaces previous exit audit snapshot block in session log instead of duplicating it across restarts, tags execv reloads cleanly, and keeps last 3 session logs",
+      "role": "Places Anti-Lie status, sorted errors, DB state, and last 10 updates at the top of the session report, moving session timeline and root file dump to the bottom",
       "blocks": [],
       "functions": [
         "fmt_ms",
         "_read_updates",
         "_rotate_logs",
-        "_write_exit_summary",
+        "_extract_events",
+        "_build_top_summary",
         "log_event",
         "init_session_guard",
         "mark_exit",

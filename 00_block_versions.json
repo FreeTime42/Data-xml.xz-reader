@@ -486,16 +486,16 @@
   },
   "task_guard.py": {
     "full": {
-      "version": "v2.2-replace-exit-snapshot-and-rotate-logs",
-      "date": "2026-12-10 11:48",
-      "desc": "[Шаг 2/2] Дедупликация итогового слепка при перезапусках, метка RELOAD и ротация старых логов в task_guard.py"
+      "version": "v2.3-priority-top-session-report",
+      "date": "2026-12-10 11:57",
+      "desc": "[Шаг 2/2] Композиция сессионного лога в task_guard.py: ошибки и статус наверх, хронология и слепок файлов вниз"
     }
   },
   "guard_audit_core.py": {
     "full": {
-      "version": "v1.1-accurate-py-js-audit-and-steam-stats",
-      "date": "2026-12-10 11:48",
-      "desc": "[Шаг 1/2] Разделение Python/JS проверки (устранение ложных КРС) и добавление сводки Steam HP/кэша в guard_audit_core.py"
+      "version": "v1.3-priority-top-errors-and-bottom-file-dump",
+      "date": "2026-12-10 11:57",
+      "desc": "[Шаг 1/2] Поднятие ошибок/предупреждений на самый верх по приоритету ([КРС] -> [ОРН]) и перенос слепка файлов вниз в guard_audit_core.py"
     }
   },
   "97_health_check.py": {

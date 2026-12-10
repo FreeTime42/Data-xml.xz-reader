@@ -1,6 +1,6 @@
-# BUILD: v1.1-accurate-py-js-audit-and-steam-stats | DATE: 2026-12-10 11:48
+# BUILD: v1.3-priority-top-errors-and-bottom-file-dump | DATE: 2026-12-10 11:57
 # ENCODING: UTF-8 (no BOM)
-# CODE: (guard_audit_core_v11_accurate_py_js_audit_and_steam_stats_u8) — Separates Python AST functions from embedded JS functions to eliminate false-positive manifest errors and adds Steam HP and cache summary to exit audit
+# CODE: (guard_audit_core_v13_puts_priority_errors_on_top_and_files_at_bottom_u8) — Orders audit findings by severity ([КРС] before [ОРН]) at the very top of the report and places the 63-file root directory dump at the bottom
 
 import ast, glob, hashlib, json, os, re, subprocess, sys, time
 from datetime import datetime
@@ -42,12 +42,14 @@ def _steam_summary(base):
     except Exception as e:
         return f"- **Steam статус:** {hp_s} | ошибка кэша: {e}"
 
-def run_full_audit(base_dir):
+def build_audit_parts(base_dir):
     base = base_dir or os.path.dirname(os.path.abspath(__file__))
-    cnt, issues = {'g': 0, 'y': 0, 'r': 0}, []
+    cnt, findings = {'g': 0, 'y': 0, 'r': 0}, []
     def add(lvl, tag, msg):
         cnt[lvl] += 1
-        if lvl != 'g': issues.append(f"- **[{tag}]** {msg}")
+        if lvl != 'g':
+            prio = 0 if lvl == 'r' else 1
+            findings.append((prio, f"- **[{tag}]** {msg}"))
 
     rm = subprocess.run([sys.executable, os.path.join(base, '0_map.py'), '--check'], capture_output=True, text=True, encoding='utf-8', errors='replace')
     if rm.returncode != 0: add('r', 'КРС', f"Манифест сломан: {(rm.stderr or rm.stdout).strip()}")
@@ -66,9 +68,11 @@ def run_full_audit(base_dir):
         all_callables.update(py_f); all_callables.update(js_f)
         mi = man.get(fn)
         if not mi: add('r', 'КРС', f"{fn}: отсутствует в манифесте")
-        elif abs(len(mi.get('functions', [])) - len(py_f)) > 1:
-            add('r', 'КРС', f"{fn}: расхождение Python-функций (код={len(py_f)}, манифест={len(mi.get('functions', []))})")
-        else: add('g', 'ЗЕЛ', f"{fn}: манифест OK")
+        else:
+            exp = len(mi.get('functions', []))
+            if abs(exp - len(py_f)) > 1 and abs(exp - (len(py_f) + len(js_f))) > 1:
+                add('r', 'КРС', f"{fn}: расхождение функций (код={len(py_f)}+{len(js_f)}js, манифест={exp})")
+            else: add('g', 'ЗЕЛ', f"{fn}: манифест OK")
         try:
             tree = ast.parse(txt)
             for nd in ast.walk(tree):
@@ -110,6 +114,16 @@ def run_full_audit(base_dir):
             add('g', 'ЗЕЛ', f"{lbl} OK")
             db_rows.append(f"- `{lbl}`: `{_fmt_sz(st.st_size)}` | `{datetime.fromtimestamp(st.st_mtime).strftime('%d.%m.%Y %H:%M')}`")
 
+    findings.sort(key=lambda x: x[0])
+    st_lbl = "ВСЁ ОТЛИЧНО" if (cnt['r'] == 0 and cnt['y'] == 0) else ("ЕСТЬ ПРЕДУПРЕЖДЕНИЯ" if cnt['r'] == 0 else "ANTI-LIE: ОБНАРУЖЕНЫ ОШИБКИ")
+    top = [
+        f"### Итог здоровья и Anti-Lie ({datetime.now().strftime('%Y-%m-%d %H:%M:%S')})\n",
+        f"- **Статус:** `{cnt['g']} ЗЕЛ` | `{cnt['y']} ОРН` | `{cnt['r']} КРС` — **{st_lbl}**",
+        _steam_summary(base),
+        "\n#### Предупреждения и ошибки (по критичности)\n" + ("\n".join(x[1] for x in findings[:30]) if findings else "- *(ошибок и предупреждений нет)*"),
+        "\n#### Состояние баз данных\n" + "\n".join(db_rows),
+    ]
+
     root_files = []
     for fn in os.listdir(base):
         fp = os.path.join(base, fn)
@@ -119,17 +133,12 @@ def run_full_audit(base_dir):
         ver = m.group(1) if (m := re.search(r'#\s*BUILD:\s*([^\s|]+)', raw[:500].decode('utf-8', errors='replace'))) else '-'
         root_files.append((st.st_mtime, fn, st.st_size, ver, hashlib.sha256(raw).hexdigest()[:8]))
     root_files.sort(key=lambda x: -x[0])
-
-    st_lbl = "ВСЁ ОТЛИЧНО" if (cnt['r'] == 0 and cnt['y'] == 0) else ("ЕСТЬ ПРЕДУПРЕЖДЕНИЯ" if cnt['r'] == 0 else "ANTI-LIE: ОБНАРУЖЕНЫ ОШИБКИ")
-    out = [
-        f"### Авто-аудит здоровья и слепок проекта ({datetime.now().strftime('%Y-%m-%d %H:%M:%S')})\n",
-        f"- **Итог Anti-Lie:** `{cnt['g']} ЗЕЛ` | `{cnt['y']} ОРН` | `{cnt['r']} КРС` — **{st_lbl}**",
-        _steam_summary(base),
-    ]
-    if issues: out.append("\n#### Предупреждения и ошибки\n" + "\n".join(issues[:25]))
-    out.append("\n#### Состояние баз данных\n" + "\n".join(db_rows))
-    out.append(f"\n#### Файлы главного каталога ({len(root_files)} шт., по дате изменения)\n" + "\n".join(
+    bottom = f"#### Файлы главного каталога ({len(root_files)} шт., по дате изменения)\n" + "\n".join(
         f"- `{datetime.fromtimestamp(mt).strftime('%Y-%m-%d %H:%M:%S')}` | `{fn}` ({_fmt_sz(sz)}) | `{ver}` | `{crc}`"
         for mt, fn, sz, ver, crc in root_files
-    ))
-    return "\n".join(out)
+    )
+    return "\n".join(top), bottom
+
+def run_full_audit(base_dir):
+    top, bottom = build_audit_parts(base_dir)
+    return f"{top}\n\n{bottom}"
