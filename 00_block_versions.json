@@ -472,9 +472,9 @@
   },
   "red_digest_exporter.py": {
     "full": {
-      "version": "v2.3-uniform-font-no-headings-or-bold",
-      "date": "2026-12-10 13:10",
-      "desc": "[Шаг 2/2] Единый ровный размер шрифта (без # и **) в выжимках веток Steam в red_digest_exporter.py"
+      "version": "v2.4-merge-duplicate-release-lines-with-multi-sd",
+      "date": "2026-12-10 13:30",
+      "desc": "0.504 В red_digest_exporter.py (BLOCK: full) объединение одинаковых строк тем внутри ветки в одну запись с перечислением правых тегов (sd:X, sd:Y)"
     }
   },
   "steam_digest_core.py": {
@@ -520,6 +520,6 @@
     }
   },
   "_meta": {
-    "seq": 503
+    "seq": 504
   }
 }

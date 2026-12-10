@@ -1,6 +1,6 @@
-# BUILD: v2.3-uniform-font-no-headings-or-bold | DATE: 2026-12-10 13:11
+# BUILD: v2.4-merge-duplicate-release-lines-with-multi-sd | DATE: 2026-12-10 13:30
 # ENCODING: UTF-8 (no BOM)
-# CODE: (red_digest_exporter_v23_uniform_font_no_headings_or_bold_u8) — Renders digest groups, branches, and release rows in plain uniform text without # headings or ** bold markers
+# CODE: (red_digest_exporter_v24_merges_duplicate_release_lines_u8) — Groups identical (title | category) release entries inside a branch into one line listing all seed tags (sd:X, sd:Y)
 
 import msvcrt, os, time
 from datetime import datetime
@@ -64,6 +64,16 @@ def _ask_choice(prompt, default='1', valid=('1', '2', '3'), max_len=3):
             return val
         print(f"[!] Неверная команда '{val}'. Допустимо: {', '.join(valid)} (или Enter={default}).")
 
+def _merge_rel_lines(rels):
+    grouped, order = {}, []
+    for sd1, rn, fc in rels:
+        key = (rn, fc)
+        if key not in grouped:
+            grouped[key] = []
+            order.append(key)
+        grouped[key].append(f"sd:{sd1}")
+    return [f"  - {rn} | {fc} | {', '.join(grouped[(rn, fc)])}" for rn, fc in order]
+
 def export_steam_digest(color='1', mode='2', base_dir=None):
     base = base_dir or os.path.dirname(os.path.abspath(__file__))
     core = _load_core(base)
@@ -100,10 +110,10 @@ def export_steam_digest(color='1', mode='2', base_dir=None):
                 ls = [f"{i}. {d} (sd:{sd}, тем:{len(r)})"]
                 if info:
                     ls.append(f"  - {info}")
-                for sd1, rn, fc in r[:4]:
-                    ls.append(f"  - {rn} | {fc} | sd:{sd1}")
-                if len(r) > 4:
-                    ls.append(f"  - ...ещё {len(r) - 4}")
+                merged = _merge_rel_lines(r)
+                ls.extend(merged[:4])
+                if len(merged) > 4:
+                    ls.append(f"  - ...ещё {len(merged) - 4}")
                 b2.append("\n".join(ls))
         saved += core.save_volumes(out_dir, f"{iso_d}_audit_{slug}_v2_digest", f"Выжимка ({label}) v2 — ветки + темы", b2)
 
