@@ -62,9 +62,9 @@
   },
   "3_steam.py": {
     "cache": {
-      "version": "v1.5",
-      "date": "2026-12-08 10:35",
-      "desc": "Округляем дробное HP до 2 знаков после запятой в 3_steam.py (BLOCK: cache) 1/2"
+      "version": "v2.4-flush-cache-and-rate-every-15s-compact",
+      "date": "2026-12-10 15:47",
+      "desc": "0.544 В 3_steam.py (cache) уменьшение интервала автосохранения steam_cache.json и steam_rate.json до 15 секунд (компактный блок cache)"
     },
     "api": {
       "version": "v1.14",
@@ -547,9 +547,9 @@
   },
   "_meta": {
     "seq": {
-      "version": "0.543",
-      "date": "2026-12-10 15:44",
-      "desc": "0.543 В 3_steam_dict.py (worker) гарантированный запуск фонового поиска (Фон 1/2/3 при HP >= 170) сразу после завершения экрана (Вижу) и лог старта очереди"
+      "version": "0.544",
+      "date": "2026-12-10 15:47",
+      "desc": "0.544 В 3_steam.py (cache) уменьшение интервала автосохранения steam_cache.json и steam_rate.json до 15 секунд (компактный блок cache)"
     }
   }
 }

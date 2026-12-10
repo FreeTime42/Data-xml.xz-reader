@@ -3,6 +3,10 @@
 # CODE: (steam_3_v23_restores_v20_paths_and_main_game_card_with_bg_worker_u8) — Restores cache block and api block markers in 3_steam.py
 
 # === BLOCK: cache ===
+# BUILD: v2.4-flush-cache-and-rate-every-15s-compact | DATE: 2026-12-10 15:48
+# ENCODING: UTF-8 (no BOM)
+# CODE: (steam_3_v24_flushes_cache_and_rate_every_15s_compact_u8) — Lowers auto-flush interval for steam_cache.json and steam_rate.json to 15s with atomic .tmp writes while keeping 3_steam.py under 16.50 KB
+
 import atexit, ctypes, json, os, re, sys, threading, time
 from importlib.util import spec_from_file_location, module_from_spec
 from urllib.parse import quote
@@ -24,25 +28,22 @@ def _sd():
         m = module_from_spec(sp); sys.modules["sd3"] = m; sp.loader.exec_module(m); _SD_MOD = m
     return _SD_MOD
 
+def _write_atom(fp, obj, ascii_ok=False):
+    os.makedirs(os.path.dirname(fp), exist_ok=True)
+    tmp = fp + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f: json.dump(obj, f, ensure_ascii=ascii_ok)
+    os.replace(tmp, fp)
+
 def flush_all(force=False):
-    global _DIRTY, _LAST_FLUSH, _RATE_DIRTY
+    global _DIRTY, _LAST_FLUSH, _RATE_DIRTY, _LAST_RFLUSH
     with _LOCK:
         now = time.time()
-        if _DIRTY and _MEM is not None and (force or now - _LAST_FLUSH >= 45.0):
-            try:
-                os.makedirs(os.path.dirname(CACHE_FP), exist_ok=True)
-                tmp = CACHE_FP + '.tmp'
-                with open(tmp, 'w', encoding='utf-8') as f: json.dump(_MEM, f, ensure_ascii=False)
-                os.replace(tmp, CACHE_FP)
-                _DIRTY, _LAST_FLUSH = False, now
+        if _DIRTY and _MEM is not None and (force or now - _LAST_FLUSH >= 15.0):
+            try: _write_atom(CACHE_FP, _MEM, False); _DIRTY, _LAST_FLUSH = False, now
             except Exception as e: print(f"[ERR] flush_all: {e}")
-    global _LAST_RFLUSH
-    if _RATE_DIRTY and _RATE_ST is not None and (force or now - _LAST_RFLUSH >= 60.0):
-        try:
-            os.makedirs(os.path.dirname(RATE_FP), exist_ok=True)
-            with open(RATE_FP, 'w', encoding='utf-8') as f: json.dump(_RATE_ST, f)
-            _RATE_DIRTY, _LAST_RFLUSH = False, now
-        except Exception as e: print(f"[ERR] flush_all: {e}")
+        if _RATE_DIRTY and _RATE_ST is not None and (force or now - _LAST_RFLUSH >= 15.0):
+            try: _write_atom(RATE_FP, _RATE_ST, True); _RATE_DIRTY, _LAST_RFLUSH = False, now
+            except Exception as e: print(f"[ERR] flush_all rate: {e}")
 
 atexit.register(lambda: flush_all(True))
 try:
@@ -75,47 +76,33 @@ def rate_stat(add_hit=False):
     try: _sd()
     except Exception: pass
     with _LOCK:
-        now = time.time()
-        _c_get('_init')
+        now = time.time(); _c_get('_init')
         if _RATE_ST is None:
-            d = None
-            try:
-                if os.path.exists(RATE_FP):
-                    with open(RATE_FP, encoding='utf-8') as f: d = json.load(f)
-            except Exception as e: print(f"[ERR] rate_stat: {e}")
-            if isinstance(d, dict) and 'hp' in d:
-                _RATE_ST = {'hp': round(float(d.get('hp', 200.0)), 2), 'ts': round(float(d.get('ts', now)), 2)}
-            else:
-                _RATE_ST = {'hp': 200.0, 'ts': round(now, 2)}
+            d = json.load(open(RATE_FP, encoding='utf-8')) if os.path.exists(RATE_FP) else None
+            _RATE_ST = {'hp': round(float(d.get('hp', 200.0)), 2), 'ts': round(float(d.get('ts', now)), 2)} if isinstance(d, dict) and 'hp' in d else {'hp': 200.0, 'ts': round(now, 2)}
         dt = max(0.0, now - _RATE_ST['ts'])
         _RATE_ST['hp'] = round(min(200.0, max(15.0, _RATE_ST['hp'] + dt * (185.0 / 300.0))), 2)
         _RATE_ST['ts'] = round(now, 2)
         if add_hit:
             _RATE_ST['hp'] = round(max(15.0, _RATE_ST['hp'] - 1.0), 2)
-            _RATE_DIRTY = True
-            flush_all(False)
+            _RATE_DIRTY = True; flush_all(False)
         hp_int = int(round(_RATE_ST['hp']))
-        used = round(max(0.0, 200.0 - _RATE_ST['hp']), 2)
         saved = sum(1 for k, v in (_MEM or {}).items() if k.startswith('rv:') and isinstance(v, dict) and (v.get('val') or {}).get('ok'))
-        return {'used': used, 'rem': hp_int, 'hp': _RATE_ST['hp'], 'bg_cap': 10, 'max': 200, 'min': 15, 'saved': saved}
+        return {'used': round(max(0.0, 200.0 - _RATE_ST['hp']), 2), 'rem': hp_int, 'hp': _RATE_ST['hp'], 'bg_cap': 10, 'max': 200, 'min': 15, 'saved': saved}
 
 def _get_fx():
-    hit = _c_get('fx_rub', 86400)
-    if hit: return hit
+    if hit := _c_get('fx_rub', 86400): return hit
     rates = {'RUB': 1.0, 'KZT': 0.19, 'USD': 95.0, 'EUR': 102.0}
     try:
-        u = "https://" + "www.cbr-xml-daily.ru" + "/daily_json.js"
-        with urlopen(Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=5) as r:
-            val = json.loads(r.read().decode('utf-8')).get('Valute', {})
-            for cur in ('KZT', 'USD', 'EUR'):
-                if cur in val: rates[cur] = round(val[cur]['Value'] / val[cur]['Nominal'], 6)
-            _c_set('fx_rub', rates); flush_all(True); return rates
+        val = json.loads(urlopen(Request("https://cbr-xml-daily.ru", headers={'User-Agent': 'Mozilla/5.0'}), timeout=5).read().decode('utf-8')).get('Valute', {})
+        for cur in ('KZT', 'USD', 'EUR'):
+            if cur in val: rates[cur] = round(val[cur]['Value'] / val[cur]['Nominal'], 6)
+        _c_set('fx_rub', rates); flush_all(True); return rates
     except Exception: return (_MEM or {}).get('fx_rub', {}).get('val') or rates
 
 def _get_json(url, timeout=10):
     global _LAST_TS
-    w = 0.28 - (time.time() - _LAST_TS)
-    if w > 0: time.sleep(w)
+    if (w := 0.28 - (time.time() - _LAST_TS)) > 0: time.sleep(w)
     _LAST_TS = time.time()
     if DOM in url: rate_stat(True)
     with urlopen(Request(url, headers=_STM_HDR), timeout=timeout) as r:
