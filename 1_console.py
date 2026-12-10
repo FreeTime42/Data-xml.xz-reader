@@ -141,9 +141,9 @@ def run_py(fn, new_win=False):
 # === END BLOCK: helpers ===
 
 # === BLOCK: menu ===
-# BUILD: v6.5-connect-task-guard-and-session-log | DATE: 2026-12-10 10:55
+# BUILD: v6.6-remove-local-data-and-order-main-menu-1-to-6 | DATE: 2026-12-10 12:07
 # ENCODING: UTF-8 (no BOM)
-# CODE: (console_1_v65_connects_task_guard_and_session_log_u8) — Integrates task_guard.py for 1x/2x Esc menu navigation, 2x Esc task abort with ms timing, and event logging to 000_Start_log/
+# CODE: (console_1_v66_removes_local_data_and_orders_main_menu_u8) — Removes 'Open local_data/' item and renumbers main menu sequentially from 1 to 6 plus 0 while keeping quick shortcuts 94-99
 
 import msvcrt, time
 from importlib.util import spec_from_file_location, module_from_spec
@@ -153,16 +153,15 @@ _MAIN_ITEMS = [
     ("{line2}", ""),
     ("  [3] Сбор страниц с форума по Ctrl+A -> Ctrl+C", "2_grab.py"),
     ("  [4] Собрать / обновить базу из local_data/textData", "2_test_parse.py"),
-    ("  [6] Открыть папку local_data/", "базы, выгрузки, XML"),
-    ("  [8] Открыть инструкцию и заметки по обновлениям", "99_help.py"),
-    ("{line9}", ""),
+    ("  [5] Открыть инструкцию и заметки по обновлениям", "99_help.py"),
+    ("{line6}", ""),
     ("  [0] Выход (или 2x Esc)", "закрыть сервер и консоль"),
 ]
 
 _SVC1_RAW = f"{'  [1] Собрать стартовый отчёт для ИИ (000_Start_log)':<54}(project_report_generator)"
 _SVC1_RED = f"\033[91m{_SVC1_RAW}\033[0m"
-_LINE9_RAW = f"{'  [9] Служебные (отчёты ИИ, сводка, очистка, тесты)':<54}(подменю 1..9)"
-_LINE9_ORG = f"\033[38;5;214m{_LINE9_RAW}\033[0m"
+_LINE6_RAW = f"{'  [6] Служебные (отчёты ИИ, сводка, очистка, тесты)':<54}(подменю 1..9)"
+_LINE6_ORG = f"\033[38;5;214m{_LINE6_RAW}\033[0m"
 
 _SVC_ITEMS = [
     ("{svc1}", ""),
@@ -182,11 +181,11 @@ def _fmt_box(title, items):
         "=" * 78,
         f"{title:^78}",
         "=" * 78,
-        *[l if l in ("{line2}", "{line9}", "{svc1}") else f"{l:<54}({r})" for l, r in items],
+        *[l if l in ("{line2}", "{line6}", "{svc1}") else f"{l:<54}({r})" for l, r in items],
         "=" * 78,
     ])
 
-MENU_TPL = _fmt_box("АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ (v6.5)", _MAIN_ITEMS)
+MENU_TPL = _fmt_box("АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ (v6.6)", _MAIN_ITEMS)
 SVC_TPL = _fmt_box("СЛУЖЕБНЫЕ ИНСТРУМЕНТЫ И ДИАГНОСТИКА", _SVC_ITEMS).format(svc1=_SVC1_RED)
 
 _IO_MOD, _GRD_MOD = None, None
@@ -268,7 +267,7 @@ while True:
     raw2 = f"{'  [2] Запустить веб-оболочку в отдельном окне':<54}(3_viewer.py)"
     c2 = "\033[92m" if (hist and hist[0].get('ok')) else ("\033[91m" if (hist is None or hist) else "")
     line2 = f"{c2}{raw2}\033[0m" if c2 else raw2
-    os.system('cls'); print(MENU_TPL.format(line2=line2, line9=_LINE9_ORG)); print(db_status_line()); print(fmt_upd_and_task(hist)); print("-" * 78)
+    os.system('cls'); print(MENU_TPL.format(line2=line2, line6=_LINE6_ORG)); print(db_status_line()); print(fmt_upd_and_task(hist)); print("-" * 78)
     nc_fp = os.path.join(BASE, 'local_data', '_next_cmd.txt')
     if os.path.exists(nc_fp):
         cmd = open(nc_fp, encoding='utf-8').read().strip()
@@ -287,9 +286,8 @@ while True:
         print("\033[93m[INFO] Сервер остановлен перед пересборкой базы...\033[0m")
         run_py('2_test_parse.py', label='Пересборка базы database.json')
         pause()
-    elif cmd == '6': os.startfile(os.path.join(BASE, 'local_data'))
-    elif cmd == '8': run_py('99_help.py', label='Инструкция и заметки')
-    elif cmd == '9': _service_menu()
+    elif cmd in ('5', '8'): run_py('99_help.py', label='Инструкция и заметки')
+    elif cmd in ('6', '9'): _service_menu()
     elif cmd == '42': run_py('42_analyzer.py', new_win=True, label='Анализатор 42')
     elif cmd in ('94', '95', '96', '97', '98', '99'): _run_svc_cmd(cmd)
     elif cmd == '0':

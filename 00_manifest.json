@@ -1,5 +1,5 @@
 {
-  "version": "4.5",
+  "version": "4.6",
   "files": {
     "000_help.py": {
       "role": "Автономный аварийный спасатель: проверка синтаксиса, сброс блокировок и восстановление 1_console.py",
@@ -578,12 +578,12 @@
       "functions": []
     },
     "96_sys_info.py": {
-      "role": "Генератор компактного технического отчёта о состоянии модулей и баз проекта",
+      "role": "Обёртка системного отчёта: делегирует сборку в guard_audit_core.py",
       "blocks": [],
       "functions": []
     },
     "97_health_check.py": {
-      "role": "Трёхуровневый аудит целостности проекта: мёртвый код, манифест и связи HTML/JS/Python",
+      "role": "Цветной консольный аудит здоровья проекта: делегирует проверку в guard_audit_core.py",
       "blocks": [],
       "functions": [
         "_copy_clip",
@@ -603,8 +603,20 @@
         "show_help"
       ]
     },
+    "99_legacy_archive.py": {
+      "role": "[LEGACY ARCHIVE] Архив вынесенных функций с прозрачным прокси-диспетчером call_legacy()",
+      "blocks": [],
+      "functions": [
+        "delete_save",
+        "touch_ping",
+        "mark_bye",
+        "fetch_reviews",
+        "call_legacy"
+      ],
+      "legacy": true
+    },
     "guard_audit_core.py": {
-      "role": "Orders audit findings by severity ([КРС] before [ОРН]) at the very top of the report and places the 63-file root directory dump at the bottom",
+      "role": "[NEW MODULE] Единое ядро Anti-Lie аудита здоровья проекта и слепка файлов главного каталога",
       "blocks": [],
       "functions": [
         "_fmt_sz",
@@ -612,20 +624,22 @@
         "_steam_summary",
         "build_audit_parts",
         "run_full_audit"
-      ]
+      ],
+      "module_type": "standalone"
     },
     "red_digest_exporter.py": {
-      "role": "Uses H3 for file title, H2 for group sections, and H1 for branch items without redundant backticks or category prefixes",
+      "role": "[NEW MODULE] Интерактивный двухуровневый экспортёр выжимок веток Steam (красные/зелёные/все)",
       "blocks": [],
       "functions": [
         "_load_core",
         "_ask_choice",
         "export_steam_digest",
         "run_interactive"
-      ]
+      ],
+      "module_type": "standalone"
     },
     "steam_digest_core.py": {
-      "role": "Strips redundant 'Игры > Игры для Windows > ' category prefix and extracts full topic title for dense v2 digest output",
+      "role": "[NEW MODULE] Автономный движок классификации веток Steam и нарезки томов <=45 КБ",
       "blocks": [],
       "functions": [
         "_fold",
@@ -636,18 +650,20 @@
         "load_xz_keys",
         "save_volumes",
         "collect_branches"
-      ]
+      ],
+      "module_type": "standalone"
     },
     "steam_tags_filter.py": {
-      "role": "Splits steam_tags_filter.py into dict and ui blocks so each block patch stays strictly under 4.5 KB",
+      "role": "[NEW MODULE] Фильтрация веток по тегам Steam и трекера с подсчётом охвата",
       "blocks": [
         "dict",
         "ui"
       ],
-      "functions": []
+      "functions": [],
+      "module_type": "standalone"
     },
     "task_guard.py": {
-      "role": "Places Anti-Lie status, sorted errors, DB state, and last 10 updates at the top of the session report, moving session timeline and root file dump to the bottom",
+      "role": "[NEW MODULE] Независимый перехватчик 1x/2x Esc, таймер задач и генератор сессионных отчётов",
       "blocks": [],
       "functions": [
         "fmt_ms",
@@ -660,7 +676,8 @@
         "mark_exit",
         "read_cmd_esc",
         "run_guarded_py"
-      ]
+      ],
+      "module_type": "standalone"
     },
     "bootstrap/project_report_generator.py": {
       "role": "Генератор 3-уровневых отчётов чёрного ящика (basic/medium/large) в папку 000_Start_log/",

@@ -55,9 +55,9 @@
       "desc": "Подсвечиваем зелёным цветом все 4 строки файлов с данными при их наличии (и красным при отсутствии) в db_status_line() внутри 1_console.py (BLOCK: helpers)"
     },
     "menu": {
-      "version": "v6.5-connect-task-guard-and-session-log",
-      "date": "2026-12-10 10:53",
-      "desc": "[Шаг 2/2] Подключение task_guard.py в 1_console.py (BLOCK: menu)"
+      "version": "v6.6-remove-local-data-and-order-main-menu-1-to-6",
+      "date": "2026-12-10 12:06",
+      "desc": "Удаление пункта открытия local_data/ и упорядочивание номеров главного меню 1..6, 0 в 1_console.py (BLOCK: menu)"
     }
   },
   "3_steam.py": {
