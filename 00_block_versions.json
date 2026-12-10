@@ -519,7 +519,15 @@
       "desc": "[Шаг 3/4] Перевод архивной delete_save в 3_marks.py на прокси-ссылку 99_legacy_archive.py"
     }
   },
+  "0_update.py": {
+    "helpers": {
+      "version": "v6.5-append-last-commit-footer-in-block-versions",
+      "date": "2026-12-10 13:35",
+      "desc": "0.507 В 0_update.py (BLOCK: helpers) добавляем техническую строку // с последним изменением в самый низ 00_block_versions.json"
+    }
+  },
   "_meta": {
-    "seq": 504
-  }
+    "seq": 507
+  },
+  "_last_commit": "// 0.507 В 0_update.py (BLOCK: helpers) добавляем техническую строку // с последним изменением в самый низ 00_block_versions.json"
 }

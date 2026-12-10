@@ -11,9 +11,9 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 G, O, Y, R, B, D, Z = '\033[92m', '\033[38;5;208m', '\033[93m', '\033[91m', '\033[96m', '\033[90m', '\033[0m'
 
 # === BLOCK: helpers ===
-# BUILD: v6.4-standardize-commit-desc-format | DATE: 2026-12-10 13:14
+# BUILD: v6.5-append-last-commit-footer-in-block-versions | DATE: 2026-12-10 13:33
 # ENCODING: UTF-8 (no BOM)
-# CODE: (upd_helpers_v64_standardizes_commit_desc_format_u8) — Formats 00_block_versions.json desc entries strictly as '0.XXX В <file> [(BLOCK: <block>)] <action>' for direct Git commit reuse
+# CODE: (upd_helpers_v65_appends_last_commit_footer_u8) — Keeps _last_commit field with '// 0.XXX В ...' tag at the very bottom of 00_block_versions.json for instant visual copy in VS Code diff
 
 def step_msg(txt): print(f"{D}[В РАБОТЕ] {txt}...{Z}", flush=True)
 
@@ -24,8 +24,9 @@ def load_mod(fn):
 def log_ver_direct(fn, bn, desc, body=""):
     vf = os.path.join(BASE, '00_block_versions.json')
     data = json.load(open(vf, encoding='utf-8')) if os.path.exists(vf) else {}
-    meta = data.setdefault('_meta', {'seq': 502})
-    seq = int(meta.get('seq', 502)) + 1
+    meta = data.pop('_meta', {'seq': 504})
+    data.pop('_last_commit', None)
+    seq = int(meta.get('seq', 504)) + 1
     meta['seq'] = seq
     fe = data.setdefault(fn, {}); k = bn or 'full'; nv = ''
     for ln in (body or '').splitlines():
@@ -40,7 +41,10 @@ def log_ver_direct(fn, bn, desc, body=""):
     d = re.sub(rf'\s+в\s+{re.escape(fn)}(?:\s*\(BLOCK:\s*{re.escape(bn)}\))?$', '', d, flags=re.I).strip(' .')
     if d: d = d[0].lower() + d[1:]
     blk_s = f" (BLOCK: {bn})" if bn else ""
-    fe[k] = {'version': nv, 'date': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'), 'desc': f"0.{seq:03d} В {fn}{blk_s} {d}"}
+    full_d = f"0.{seq:03d} В {fn}{blk_s} {d}"
+    fe[k] = {'version': nv, 'date': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'), 'desc': full_d}
+    data['_meta'] = meta
+    data['_last_commit'] = f"// {full_d}"
     with open(vf + '.tmp', 'w', encoding='utf-8') as f: json.dump(data, f, ensure_ascii=False, indent=2)
     os.replace(vf + '.tmp', vf)
 
