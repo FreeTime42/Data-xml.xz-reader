@@ -5,9 +5,9 @@
 import json, os, re, sys, threading, time, urllib.parse, urllib.request
 
 # === BLOCK: match ===
-# BUILD: v4.8-match-bracket-tags-plus-packs-and-subtitles | DATE: 2026-12-10 14:06
+# BUILD: v4.9-match-per-word-junk-and-word-swap-compact | DATE: 2026-12-10 16:08
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_dict_3_v48_matches_bracket_tags_plus_packs_and_subtitles_u8) — Strips leading [Tag] and trailing | CJK subtitles from Steam item names, matches A + B classic re-releases, and improves multi-word subtitle matching
+# CODE: (steam_dict_3_v49_matches_per_word_junk_compact_u8) — Checks JUNK_RX per token, supports word swaps (Monopoly New == NEW MONOPOLY), and maps YOSE while preserving sc helper under 16.50 KB
 
 import unicodedata
 
@@ -35,6 +35,7 @@ def strip_ed(s):
     return t
 
 def norm_q(s):
+    s = re.sub(r'\byose\b', 'year one survival', str(s or ''), flags=re.I)
     s = re.sub(r'\bsim\b', 'simulator', strip_ed(s), flags=re.I)
     s = re.sub(r"([a-z])['’`´]([a-z])", r'\1\2', s.lower())
     s = re.sub(r'([a-z]{3,})(\d+)\b', r'\1 \2', s)
@@ -54,38 +55,33 @@ def _clean_bg_title(raw):
     return " ".join(s.split()).strip()
 
 def is_good_match(item_name, q):
-    if not JUNK_RX.search(q or '') and JUNK_RX.search(item_name or ''): return False
+    if {m.group(1).lower() for m in JUNK_RX.finditer(item_name or '')} - {m.group(1).lower() for m in JUNK_RX.finditer(q or '')}: return False
     raw_it = re.sub(r'^\s*\[[^\]]{2,35}\]\s*', '', str(item_name or '')).split('|', 1)[0].strip()
     qn, nn = norm_q(q), norm_q(raw_it)
     if not qn or not nn: return False
-    if '/' in raw_it and '/' not in (q or ''):
-        if norm_q(raw_it.split('/', 1)[0]) == qn: return True
-    if ' + ' in raw_it and '+' not in (q or ''):
-        if any(norm_q(p) == qn for p in raw_it.split(' + ')): return True
-    if qn.replace(' ', '') == nn.replace(' ', ''): return True
-    if ' - ' in raw_it and len(qn) >= 8:
-        pre = norm_q(raw_it.split(' - ', 1)[0])
-        if pre and pre.replace(' ', '') == qn.replace(' ', ''): return True
-    if re.sub(r'\bpart\s+(\d+)\b', r'\1', nn) == qn: return True
+    if ('/' in raw_it and '/' not in (q or '') and norm_q(raw_it.split('/', 1)[0]) == qn) or (' + ' in raw_it and '+' not in (q or '') and any(norm_q(p) == qn for p in raw_it.split(' + '))): return True
+    if qn.replace(' ', '') == nn.replace(' ', '') or re.sub(r'\bpart\s+(\d+)\b', r'\1', nn) == qn: return True
+    if ' - ' in raw_it and len(qn) >= 8 and norm_q(raw_it.split(' - ', 1)[0]).replace(' ', '') == qn.replace(' ', ''): return True
     if qn == nn or nn in (qn + ' vr', qn + ' 1', qn + '1', qn + ' 1 classic') or qn in (nn + ' vr', nn + ' 1'): return True
     if raw_it.lower().startswith(strip_ed(q).lower().strip() + ':'): return True
     if len(qn) >= 10 and (nn.endswith(' ' + qn) or (':' in raw_it and norm_q(raw_it.split(':', 1)[1]) == qn)): return True
-    has_num_or_sub = bool(re.search(r'\d', qn)) or bool(SUB_RX.search(strip_ed(q))) or len(qn) >= 8
-    if nn.startswith(qn + ' ') and has_num_or_sub: return True
-    if qn.startswith(nn + ' ') and len(nn) >= 4 and not re.search(r'\d', nn): return True
+    has_ns = bool(re.search(r'\d', qn)) or bool(SUB_RX.search(strip_ed(q))) or len(qn) >= 8
+    if (nn.startswith(qn + ' ') and has_ns) or (qn.startswith(nn + ' ') and len(nn) >= 4 and not re.search(r'\d', nn)): return True
     qt = [w for w in qn.split() if len(w) > 1 or w.isdigit()]
+    ntl = [w for w in nn.split() if len(w) > 1 or w.isdigit()]
+    if 2 <= len(qt) <= 4 and len(qt) == len(ntl) and set(qt) == set(ntl): return True
     nt = set(nn.split())
-    if bool(qt) and len(qt) >= 3 and all(w in nt for w in qt) and (has_num_or_sub or len(nt) <= len(qt) + 2): return True
-    alpha_q = [w for w in qt if not w.isdigit()]
-    return len(alpha_q) >= 4 and not re.search(r'\d', nn) and all(w in nt for w in alpha_q)
+    if len(qt) >= 3 and all(w in nt for w in qt) and (has_ns or len(nt) <= len(qt) + 2): return True
+    aq = [w for w in qt if not w.isdigit()]
+    return len(aq) >= 4 and not re.search(r'\d', nn) and all(w in nt for w in aq)
 
 def pick_main(items, q):
     apps = [it for it in (items or []) if it.get('type', 'app') == 'app']
     if not apps: return None
-    qn, wj = norm_q(q), bool(JUNK_RX.search(q or ''))
+    qn, qj = norm_q(q), {m.group(1).lower() for m in JUNK_RX.finditer(q or '')}
     def sc(it):
         nm = it.get('name', ''); nn = norm_q(nm)
-        return (0 if is_good_match(nm, q) else 1, 0 if wj else (1 if JUNK_RX.search(nm) else 0), 0 if nn == qn else (1 if nn.startswith(qn) else 2), 1 if SUB_RX.search(nm) and not SUB_RX.search(q or '') else 0, 0 if it.get('price') else 1, len(nm))
+        return (0 if is_good_match(nm, q) else 1, len({m.group(1).lower() for m in JUNK_RX.finditer(nm)} - qj), 0 if nn == qn else (1 if nn.startswith(qn) else 2), 1 if SUB_RX.search(nm) and not SUB_RX.search(q or '') else 0, 0 if it.get('price') else 1, len(nm))
     return sorted(apps, key=sc)[0]
 
 def tier_ru(tot, pct):

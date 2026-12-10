@@ -110,9 +110,9 @@ def _get_json(url, timeout=10):
 # === END BLOCK: cache ===
 
 # === BLOCK: api_core ===
-# BUILD: v2.5-roman-and-base-offline-steam-lookup | DATE: 2026-12-10 09:18
+# BUILD: v2.6-and-to-amp-and-short-prefix-fallback | DATE: 2026-12-10 16:05
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_3_v25_uses_norm_steam_key_from_3_steam_clean_u8) — Reuses norm_steam_key from 3_steam_clean.py for Roman numeral and pre-colon offline index lookup while keeping 3_steam.py under 16.50 KB
+# CODE: (steam_3_v26_and_to_amp_and_short_prefix_fallback_u8) — Adds & replacement for 'and' queries and 3-word prefix fallback for long colon-stripped titles in _find_app_cand while keeping 3_steam.py under 16.50 KB
 
 _cc = lambda c: c if c in ('RU', 'US', 'KZ') else 'RU'
 _regs = lambda c: [c] if c in ('US', 'KZ') else ['RU', 'US', 'KZ']
@@ -148,16 +148,23 @@ def _tr_ru(txt):
     return s
 
 def _find_app_cand(qn, cc, sd, force=False):
-    qs = [qn]
-    base_q = sd.strip_ed(qn)
-    if base_q and base_q.lower() != qn.lower(): qs.append(base_q)
+    qs, seen_l = [], set()
+    def _add_q(v):
+        v = " ".join((v or '').split()).strip()
+        if len(v) >= 2 and v.lower() not in seen_l:
+            seen_l.add(v.lower()); qs.append(v)
+    _add_q(qn)
+    _add_q(sd.strip_ed(qn))
     for qx in list(qs):
         if ':' in qx and len(qx.split(':', 1)[0].strip()) >= 5:
-            pre = qx.split(':', 1)[0].strip()
-            if pre.lower() not in [x.lower() for x in qs]: qs.append(pre)
+            _add_q(qx.split(':', 1)[0])
+        if re.search(r'\band\b', qx, re.I):
+            _add_q(re.sub(r'\band\b', '&', qx, flags=re.I))
         if re.search(r'(?:\band\b|&)', qx, re.I):
-            no_and = " ".join(re.sub(r'(?:\band\b|&)', ' ', qx, flags=re.I).split()).strip()
-            if no_and and no_and.lower() not in [x.lower() for x in qs]: qs.append(no_and)
+            _add_q(re.sub(r'(?:\band\b|&)', ' ', qx, flags=re.I))
+    wds = [w for w in sd.strip_ed(qn).split() if w.lower() not in ('the', 'a', 'an', 'of', 'for', 'in', 'to', 'and', '&')]
+    if len(wds) >= 4:
+        _add_q(" ".join(wds[:3]))
     if not force and (lidx := _local_stm_idx()):
         for sq in qs:
             if (sk := _STM_NORM_FN(sq)) in lidx:
@@ -167,8 +174,8 @@ def _find_app_cand(qn, cc, sd, force=False):
         for reg in _regs(cc):
             sr = search_raw(sq, reg, force)
             if not sr.get('ok'): continue
-            cand = sd.pick_main(json.loads(sr.get('raw', '{}')).get('items', []), sq)
-            if cand and sd.is_good_match(cand.get('name', ''), sq): return cand, sr.get('cc', reg), bool(sr.get('fallback'))
+            cand = sd.pick_main(json.loads(sr.get('raw', '{}')).get('items', []), qn)
+            if cand and sd.is_good_match(cand.get('name', ''), qn): return cand, sr.get('cc', reg), bool(sr.get('fallback'))
     return None, cc, False
 
 def get_all_cached_revs():

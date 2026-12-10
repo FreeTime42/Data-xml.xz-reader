@@ -77,9 +77,9 @@
       "desc": "Записываем 1-ю половину 3_steam.py (блок cache + маркеры api) 1/2"
     },
     "api_core": {
-      "version": "v2.5-roman-and-base-offline-steam-lookup",
-      "date": "2026-12-10 09:17",
-      "desc": "[Шаг 3/3] Использование norm_steam_key из 3_steam_clean.py в 3_steam.py (BLOCK: api_core) без превышения лимита 16.50 КБ"
+      "version": "v2.6-and-to-amp-and-short-prefix-fallback",
+      "date": "2026-12-10 16:05",
+      "desc": "0.551 В 3_steam.py (api_core) добавление варианта запроса с & вместо and и запасного укороченного поиска по первым словам для длинных названий"
     },
     "api_cards": {
       "version": "v2.6-notify-priority-p1-p2-compact",
@@ -247,9 +247,9 @@
       "desc": "0.543 В 3_steam_dict.py (worker) гарантированный запуск фонового поиска (Фон 1/2/3 при HP >= 170) сразу после завершения экрана (Вижу) и лог старта очереди"
     },
     "match": {
-      "version": "v4.8-match-bracket-tags-plus-packs-and-subtitles",
-      "date": "2026-12-10 14:03",
-      "desc": "0.519 В 3_steam_dict.py (match) -> 'match'"
+      "version": "v4.9-match-per-word-junk-and-word-swap-compact",
+      "date": "2026-12-10 16:04",
+      "desc": "0.549 В 3_steam_dict.py (match) улучшение is_good_match в 3_steam_dict.py (BLOCK: match) с сохранением sc и лимита 16.5 КБ"
     }
   },
   "0_chk_meta.py": {
@@ -547,9 +547,9 @@
   },
   "_meta": {
     "seq": {
-      "version": "0.548",
-      "date": "2026-12-10 16:01",
-      "desc": "0.548 В steam_digest_core.py нарезка томов выжимки по 50 КБ строго по границам целых веток без обрезки и разрывов"
+      "version": "0.551",
+      "date": "2026-12-10 16:05",
+      "desc": "0.551 В 3_steam.py (api_core) добавление варианта запроса с & вместо and и запасного укороченного поиска по первым словам для длинных названий"
     }
   }
 }
