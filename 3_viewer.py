@@ -48,9 +48,9 @@ def print_diag():
 # === END BLOCK: diag ===
 
 # === BLOCK: routes ===
-# BUILD: v3.6-post-preview-multi-items | DATE: 2026-12-09 09:58
+# BUILD: v3.7-post-steam-bg-queue | DATE: 2026-12-10 11:30
 # ENCODING: UTF-8 (no BOM)
-# CODE: (viewer_3_v36_adds_post_api_preview_for_multi_releases_u8) — Adds POST /api/preview route passing candidate branch items to 3_preview.get_preview()
+# CODE: (viewer_3_v37_adds_post_steam_bg_queue_route_u8) — Adds POST /api/steam_bg_q endpoint forwarding user screen queue and sort parameters to 3_steam_dict.set_bg_queue()
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -97,6 +97,9 @@ class Handler(BaseHTTPRequestHandler):
             elif u.path == '/api/save_as': mrk3.save_named(d.get('name', ''), d.get('data', {})); self._json({'ok': True})
             elif u.path == '/api/load_save': self._json({'ok': True, 'data': mrk3.load_named(d.get('name', ''))})
             elif u.path == '/api/preview': self._json(_ld_sub("prv3", "3_preview.py").get_preview(_ld_sub("stm3_live", "3_steam.py"), _ld_sub("brg3", "3_bridge.py"), d.get('q', ''), items=d.get('items')))
+            elif u.path == '/api/steam_bg_q':
+                sd3 = _ld_sub("sd3_bg", "3_steam_dict.py")
+                self._json(sd3.set_bg_queue(d.get('items'), d.get('sort_by', 'seeds'), d.get('sort_dir', -1)))
             elif u.path == '/api/steam_purge':
                 stm = _ld_sub("stm3_live", "3_steam.py"); nks = set(d.get('nks') or [])
                 with stm._LOCK:

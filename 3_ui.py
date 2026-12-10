@@ -1,6 +1,6 @@
-# BUILD: v4.32-mount-steam-tags-filter | DATE: 2026-12-09 22:57
+# BUILD: v4.33-two-stage-client-preload-from-scroll | DATE: 2026-12-10 11:40
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_3_v432_mounts_steam_tags_filter_u8) — Loads steam_tags_filter.py into 3_ui.py right after 3_steam_idle.py for normalized Steam and tracker tag filtering
+# CODE: (ui_3_v433_two_stage_client_preload_from_scroll_u8) — Replaces static _BG_POOL3 in 3_ui.py with two-stage preload: Stage 1 preloads active filtered/sorted GPS3 starting from current scroll index WS3; Stage 2 preloads full RAW sorted by active sort column and direction
 
 import os
 from importlib.util import spec_from_file_location, module_from_spec
@@ -49,23 +49,52 @@ HTML = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>А�
 <script>
 const _sw0=sw,TN={{3:'1: Игры',1:'2: Тест 1',5:'3: Тест 2',4:'4: Поиск',2:'5: База XML / Настройки'}};
 sw=function(n){{const t0=performance.now();_sw0(n);const stw=document.getElementById('stmTopWrap');if(stw)stw.style.display=(n===3?'flex':'none');if(n===3&&typeof bootCachedRevs==='function'&&typeof REV_BOOT!=='undefined'&&REV_BOOT)bootCachedRevs();requestAnimationFrame(()=>fetch('/api/perf',{{method:'POST',body:JSON.stringify({{tab:TN[n]||n,ms:Math.round(performance.now()-t0)}})}}));}};
-function _bindHpTip(id){{const e=document.getElementById(id);if(!e||e.dataset.hpTip)return;e.dataset.hpTip='1';e.style.cursor='help';e.onmouseenter=function(){{const u=(typeof STM_USED!=='undefined'?STM_USED:0),cur=Math.floor(Math.max(15,200-u));showStmTip(e,'<b style="color:#68d391">Запас запросов к Steam ('+cur+' / 200)</b><br>Пороги работы <b>15 / 80 / 190</b>:<br>• <b>190–200:</b> работает глубокий фон и предзагрузка.<br>• <b>80–190:</b> грузятся только видимые на экране игры.<br>• <b>15–80:</b> авто-очередь на паузе, резерв только для ваших кликов.<br>• <b>Восстановление:</b> +0.62/с');const tip=document.getElementById('stm_hover_tip');if(tip){{tip.style.setProperty('max-width','none','important');tip.style.whiteSpace='nowrap';const r=e.getBoundingClientRect(),w=tip.offsetWidth||480;tip.style.left=Math.max(8,Math.min(window.innerWidth-w-8,r.left+(r.width-w)/2))+'px';}}}};e.onmouseleave=function(){{const tip=document.getElementById('stm_hover_tip');if(tip){{tip.style.setProperty('max-width','340px','important');tip.style.whiteSpace='';}}hideStmTip();}};}}
+function _bindHpTip(id){{const e=document.getElementById(id);if(!e||e.dataset.hpTip)return;e.dataset.hpTip='1';e.style.cursor='help';e.onmouseenter=function(){{const u=(typeof STM_USED!=='undefined'?STM_USED:0),cur=Math.floor(Math.max(15,200-u));showStmTip(e,'<b style="color:#68d391">Запас запросов к Steam ('+cur+' / 200)</b><br>Пороги работы <b>15 / 80 / 190</b>:<br>• <b>190–200:</b> работает глубокий фон всей базы.<br>• <b>80–190:</b> грузятся экран и предзагрузка по вашей сортировке.<br>• <b>15–80:</b> авто-очередь на паузе, резерв только для ваших кликов.<br>• <b>Восстановление:</b> +0.62/с');const tip=document.getElementById('stm_hover_tip');if(tip){{tip.style.setProperty('max-width','none','important');tip.style.whiteSpace='nowrap';const r=e.getBoundingClientRect(),w=tip.offsetWidth||480;tip.style.left=Math.max(8,Math.min(window.innerWidth-w-8,r.left+(r.width-w)/2))+'px';}}}};e.onmouseleave=function(){{const tip=document.getElementById('stm_hover_tip');if(tip){{tip.style.setProperty('max-width','340px','important');tip.style.whiteSpace='';}}hideStmTip();}};}}
 function _syncStmBox(){{const ub=document.getElementById('stm_upd_box'),tt=document.getElementById('stmTopTools');if(ub&&tt&&ub.parentElement!==tt)tt.appendChild(ub);_bindHpTip('stmLoad');_bindHpTip('stm_tbl_hp');}}
 setInterval(_syncStmBox,250);
 setInterval(()=>{{if(typeof STM_USED!=='undefined'&&STM_USED>0){{STM_USED=Math.round(Math.max(0,STM_USED-0.308)*100)/100;if(typeof updStmGauge==='function')updStmGauge();}}}},500);
-let _BG_POOL3=null;
-function _pumpOffscreen3(){{
-  if(!REV_BOOT||REV_Q.length||REV_W>0||STM_USED>=10||document.getElementById('stm_pop_box'))return;
-  if(!_BG_POOL3&&typeof RAW!=='undefined'&&Array.isArray(RAW)&&RAW.length){{
-    const mp=new Map();
-    for(let i=0;i<RAW.length;i++){{const it=RAW[i];if(!isGameCat(it.folder_cat||''))continue;const q=cleanStm((it.branches&&it.branches[0])||it.name||it.title||''),nk=normStmK(q);if(q.length<3||!nk)continue;const sd=Number(it.seeds)||0;if(!mp.has(nk)||sd>mp.get(nk).sd)mp.set(nk,{{q:q,nk:nk,sd:sd}});}}
-    _BG_POOL3=[...mp.values()].sort((a,b)=>b.sd-a.sd);
+let _BG_POOL3=null,_BG_PSIG3='';
+function _getSortedAllPool3(){{
+  const sk=(document.getElementById('s3')||{{}}).value||'seeds',dr=(typeof SDIR3!=='undefined'?SDIR3:-1);
+  const sig=sk+':'+dr+':'+(typeof RAW!=='undefined'?RAW.length:0);
+  if(_BG_POOL3&&_BG_PSIG3===sig)return _BG_POOL3;
+  _BG_PSIG3=sig;
+  const mp=new Map();
+  if(typeof RAW!=='undefined'&&Array.isArray(RAW)){{
+    for(let i=0;i<RAW.length;i++){{
+      const it=RAW[i];if(!isGameCat(it.folder_cat||''))continue;
+      const q=cleanStm((it.branches&&it.branches[0])||it.name||it.title||''),nk=normStmK(q);
+      if(q.length<2||!nk)continue;
+      const val=sk==='name'?q.toLowerCase():(Number(it[sk])||0);
+      if(!mp.has(nk)||(dr<0?val>mp.get(nk).v:val<mp.get(nk).v))mp.set(nk,{{q:q,nk:nk,v:val}});
+    }}
   }}
-  const src=_BG_POOL3||[];
-  for(let i=0;i<src.length&&REV_Q.length<3;i++){{const x=src[i];if(!REV_M.has(x.q)&&!REV_M.has(x.nk)&&!REV_IN.has(x.nk)){{REV_IN.add(x.nk);REV_Q.push(x);}}}}
-  if(REV_Q.length)pumpRevQ();
+  _BG_POOL3=[...mp.values()].sort((a,b)=>sk==='name'?dr*b.v.localeCompare(a.v):(a.v-b.v)*dr);
+  return _BG_POOL3;
 }}
-setInterval(_pumpOffscreen3,900);
+function _pumpOffscreen3(){{
+  if(!REV_BOOT||REV_Q.length||REV_W>0||document.getElementById('stm_pop_box'))return;
+  const v3=document.getElementById('v3');if(!v3||v3.style.display==='none')return;
+  if(STM_USED<115&&typeof GPS3!=='undefined'&&Array.isArray(GPS3)&&GPS3.length){{
+    const st=Math.max(0,(typeof WS3!=='undefined'?WS3:0)),n=GPS3.length;
+    for(let off=0;off<n&&REV_Q.length<4;off++){{
+      const g=GPS3[(st+off)%n];
+      if(!g||!isGameCat(g.folders||''))continue;
+      const q=cleanStm(g.title),nk=normStmK(q);
+      if(q.length>=2&&nk&&!REV_M.has(q)&&!REV_M.has(nk)&&!REV_IN.has(nk)){{REV_IN.add(nk);REV_Q.push({{q:q,nk:nk}});}}
+    }}
+    if(REV_Q.length){{pumpRevQ();return;}}
+  }}
+  if(STM_USED<15){{
+    const src=_getSortedAllPool3();
+    for(let i=0;i<src.length&&REV_Q.length<3;i++){{
+      const x=src[i];
+      if(!REV_M.has(x.q)&&!REV_M.has(x.nk)&&!REV_IN.has(x.nk)){{REV_IN.add(x.nk);REV_Q.push(x);}}
+    }}
+    if(REV_Q.length)pumpRevQ();
+  }}
+}}
+setInterval(_pumpOffscreen3,450);
 initColResize();sw(3);loadMain();
 </script>
 </body></html>"""

@@ -1,11 +1,31 @@
-# BUILD: v1.2-smart-title-case-selection-in-groups | DATE: 2026-12-09 16:45
+# BUILD: v1.3-sync-screen-queue-and-sort-to-bg-worker | DATE: 2026-12-10 11:30
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_tab3_5_3_v12_prefers_proper_title_case_in_groups_u8) — Selects the best-capitalized branch title when merging case-insensitive duplicate groups in buildGroups3()
+# CODE: (ui_tab3_5_3_v13_syncs_screen_queue_and_sort_to_bg_worker_u8) — Debounces screen branch list and active sort key/direction from render3() to POST /api/steam_bg_q for two-stage background Steam lookup
 # CHAIN: 3_ui_tab3.py [6/6] | PREV: 3_ui_tab3_4.py | NEXT: none
-# REQUIRES: ORD3, OPEN_UI3, GPS3, TM3, WS3, WE3, SCR_T3, SDIR3, RX_IVX3, normNumStr3, baseBr3, normKey3, paintColHdr3, ak3, makeTr3, MRK, M3, TF3, OPEN3, key3, SUM_SD3, SUM_DL3, SUM_SZ3, getStmStat3, STM_ONLY3, passStmFlt3, RAW, schedRevVis | PROVIDES: paintWin3, jumpWin3, checkScroll3, filterItems3, buildGroups3, render3
+# REQUIRES: ORD3, OPEN_UI3, GPS3, TM3, WS3, WE3, SCR_T3, SDIR3, RX_IVX3, normNumStr3, baseBr3, normKey3, paintColHdr3, ak3, makeTr3, MRK, M3, TF3, OPEN3, key3, SUM_SD3, SUM_DL3, SUM_SZ3, getStmStat3, STM_ONLY3, passStmFlt3, RAW, schedRevVis, isGameCat, cleanStm, normStmK, REV_M | PROVIDES: paintWin3, jumpWin3, checkScroll3, filterItems3, buildGroups3, render3
 
 JS_PART = r"""
+let _BGQ_T3=null,_BGQ_SIG3='';
 const capScore3=s=>{const t=String(s||'').trim();if(!t)return -999;const up=(t.match(/[A-ZА-ЯЁ]/g)||[]).length,lo=(t.match(/[a-zа-яё]/g)||[]).length;if(up>3&&lo===0)return -50;return (t[0]>='A'&&t[0]<='Z'||t[0]>='А'&&t[0]<='Я'?10:0)+up*2+(RX_IVX3.test(t)?5:0);};
+function syncBgQueue3(sk){
+  if(_BGQ_T3)clearTimeout(_BGQ_T3);
+  _BGQ_T3=setTimeout(()=>{
+    const cand=[];
+    for(const g of GPS3){
+      if(!isGameCat(g.folders))continue;
+      const sq=cleanStm(g.title),nk=normStmK(sq);
+      if(!sq||!nk)continue;
+      if(typeof REV_M!=='undefined'&&(REV_M.has(sq)||REV_M.has(nk)))continue;
+      cand.push(g.title);
+      if(cand.length>=600)break;
+    }
+    const sig=sk+':'+SDIR3+':'+cand.length+':'+(cand[0]||'')+':'+(cand[cand.length-1]||'');
+    if(sig===_BGQ_SIG3)return;
+    _BGQ_SIG3=sig;
+    const u=['','api','steam_bg_q'].join(String.fromCharCode(47));
+    fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:cand,sort_by:sk,sort_dir:SDIR3})}).catch(()=>{});
+  },350);
+}
 function paintWin3(s,e,keepPos){
   const tb=document.getElementById('tb3');if(!tb)return;
   let ai=-1,at=0;
@@ -77,6 +97,7 @@ function render3(rst){
   else{GPS3.sort((a,b)=>(ORD3.has(a.key)?ORD3.get(a.key):999999)-(ORD3.has(b.key)?ORD3.get(b.key):999999));}
   $3('st3').textContent='Веток: '+GPS3.length+' (сборок: '+res.flt.length+')';
   paintWin3(WS3,Math.max(WS3+300,WE3),false);
+  syncBgQueue3(sk);
   if(rst)window.scrollTo(0,0);else window.scrollTo(0,sy);
 }
 """

@@ -101,9 +101,9 @@
   },
   "3_ui.py": {
     "full": {
-      "version": "v4.32-mount-steam-tags-filter",
-      "date": "2026-12-09 22:46",
-      "desc": "[Шаг 2/3] Подключение модуля steam_tags_filter.py в сборщик 3_ui.py"
+      "version": "v4.33-two-stage-client-preload-from-scroll",
+      "date": "2026-12-10 11:37",
+      "desc": "[Шаг 1/2] Двухступенчатая предзагрузка в 3_ui.py (Очередь 1: от текущей позиции скролла по отфильтрованному GPS3 -> Очередь 2: вся база по выбранной сортировке)"
     }
   },
   "0_upd_io.py": {
@@ -237,9 +237,9 @@
       "desc": "[Шаг 2/3] Разбиение 3_steam_dict.py на блоки match и worker + заливка BLOCK: match (< 3.5 КБ)"
     },
     "worker": {
-      "version": "v4.5-worker-block-and-store-fetch",
-      "date": "2026-12-10 09:32",
-      "desc": "[Шаг 3/3] Наполнение BLOCK: worker в 3_steam_dict.py (< 2.5 КБ)"
+      "version": "v4.9-lower-hp-threshold-for-screen-queue-q1",
+      "date": "2026-12-10 11:37",
+      "desc": "[Шаг 2/2] Снижение порога HP до 155 для активной очереди экрана Q1 (и 175 для Q2) в 3_steam_dict.py (BLOCK: worker)"
     },
     "match": {
       "version": "v4.7-fold-diacritics-split-word-digits-and-dash-prefix",
@@ -326,9 +326,9 @@
   },
   "3_viewer.py": {
     "routes": {
-      "version": "v1.3",
-      "date": "2026-12-09 09:57",
-      "desc": "Добавляем POST /api/preview в 3_viewer.py (BLOCK: routes) для приёма списка основных раздач ветки в 3_preview.py"
+      "version": "v3.7-post-steam-bg-queue",
+      "date": "2026-12-10 11:29",
+      "desc": "[Шаг 2/3] Добавление POST /api/steam_bg_q в 3_viewer.py (BLOCK: routes) для передачи очереди экрана и сортировки в фоновый загрузчик"
     }
   },
   "3_preview.py": {
@@ -427,9 +427,9 @@
   },
   "3_ui_tab3_5.py": {
     "full": {
-      "version": "v1.2-smart-title-case-selection-in-groups",
-      "date": "2026-12-09 16:44",
-      "desc": "[Шаг 3/3] В 3_ui_tab3_5.py (buildGroups3) выбираем самый аккуратный регистр заголовка группы при объединении веток с разным написанием заглавных букв"
+      "version": "v1.3-sync-screen-queue-and-sort-to-bg-worker",
+      "date": "2026-12-10 11:29",
+      "desc": "[Шаг 3/3] Отправка видимой очереди экрана (Очередь 1) и параметров сортировки (Очередь 2) из render3() в 3_ui_tab3_5.py"
     }
   },
   "2_test_parse.py": {

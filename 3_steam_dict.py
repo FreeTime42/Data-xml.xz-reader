@@ -92,12 +92,56 @@ def tier_ru(tot, pct):
 # === END BLOCK: match ===
 
 # === BLOCK: worker ===
-# BUILD: v4.5-worker-block-and-store-fetch | DATE: 2026-12-10 09:34
+# BUILD: v4.9-lower-hp-threshold-for-screen-queue-q1 | DATE: 2026-12-10 11:42
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_dict_3_v45_populates_worker_block_u8) — Implements _get_tag_map, fetch_store_page, fetch_reviews, and _bg_worker daemon in 3_steam_dict.py worker block
+# CODE: (steam_dict_3_v49_lowers_hp_threshold_for_screen_queue_q1_u8) — Lowers HP gate to 155 for priority user screen queue Q1 (and 175 for Q2) so background preloading runs immediately on sort/filter changes
 
 _TAG_LOCK, _TAG_MAP = threading.Lock(), None
 _API_HOST = "api" + "." + "steampowered" + "." + "com"
+_BG_LOCK = threading.Lock()
+_BG_STATE = {'user_q': [], 'sort_by': 'seeds', 'sort_dir': -1, 'global_q': [], 'g_sig': None}
+
+def set_bg_queue(items=None, sort_by='seeds', sort_dir=-1):
+    sb = str(sort_by or 'seeds')
+    sd = 1 if int(sort_dir or -1) > 0 else -1
+    uq = [str(x).strip() for x in (items or []) if str(x).strip()]
+    with _BG_LOCK:
+        _BG_STATE['user_q'] = uq
+        if _BG_STATE['sort_by'] != sb or _BG_STATE['sort_dir'] != sd:
+            _BG_STATE['sort_by'], _BG_STATE['sort_dir'] = sb, sd
+            _BG_STATE['global_q'], _BG_STATE['g_sig'] = [], None
+    return {'ok': True, 'user_q': len(uq), 'sort_by': sb, 'sort_dir': sd}
+
+def _build_global_q(db_fp, mem, sort_by, sort_dir):
+    if not os.path.exists(db_fp):
+        return []
+    items = json.load(open(db_fp, encoding='utf-8')).get('items') or []
+    br_map = {}
+    rev = (sort_dir < 0)
+    for it in items:
+        fc = str(it.get('folder_cat', '')).lower()
+        if not fc.startswith('игры >') or 'антологии и сборники' in fc or 'прочее для windows-игр' in fc:
+            continue
+        b0 = (it.get('branches') or [it.get('name') or it.get('title') or ''])[0]
+        s = _clean_bg_title(b0)
+        nk = norm_q(s)
+        if len(s) < 2 or not nk or f"rv:{nk}" in mem or f"pin:{nk}" in mem:
+            continue
+        sd_cnt = int(it.get('seeds') or 0)
+        dl_cnt = int(it.get('downloads') or 0)
+        sz_mb = float(it.get('size_mb') or 0)
+        if sort_by == 'name':
+            met = s.lower()
+        elif sort_by == 'size_mb':
+            met = (sz_mb, sd_cnt)
+        elif sort_by == 'downloads':
+            met = (dl_cnt, sd_cnt)
+        else:
+            met = (sd_cnt, dl_cnt)
+        if nk not in br_map or (met > br_map[nk][0] if rev else met < br_map[nk][0]):
+            br_map[nk] = (met, s)
+    ranked = sorted(br_map.values(), key=lambda x: x[0], reverse=rev)
+    return [entry[1] for entry in ranked]
 
 def _get_tag_map():
     global _TAG_MAP
@@ -133,34 +177,49 @@ def fetch_reviews(aid, dom, get_json, spy_pn=None, rec=0, only_all=True):
 def _bg_worker():
     base = os.path.dirname(os.path.abspath(__file__))
     db_fp = os.path.join(base, 'local_data', 'data', 'database.json')
-    q, step, lw = [], 0, 0.0
+    step, lw = 0, 0.0
     while True:
         try:
             st3 = next((m for m in list(sys.modules.values()) if getattr(m, '__file__', '') and os.path.basename(m.__file__) == '3_steam.py' and hasattr(m, 'quick_rev')), None)
             if st3 is None: time.sleep(0.5); continue
             st = st3.rate_stat()
-            if st['rem'] < 191:
-                if time.time() - lw >= 5.0: lw = time.time(); print(f"[BG WAIT] HP {st['rem']}/200 < 191 | база: {st['saved']}", flush=True)
+            with _BG_LOCK:
+                has_q1 = bool(_BG_STATE['user_q'])
+            min_hp = 155 if has_q1 else 175
+            if st['rem'] < min_hp:
+                if time.time() - lw >= 5.0: lw = time.time(); print(f"[BG WAIT] HP {st['rem']}/200 < {min_hp} | база: {st['saved']}", flush=True)
                 time.sleep(1.0); continue
-            if not q:
-                if not os.path.exists(db_fp): time.sleep(10.0); continue
-                items = json.load(open(db_fp, encoding='utf-8')).get('items') or []
-                st3._c_get('_init'); mem = st3._MEM or {}; br_map = {}
-                for it in items:
-                    fc = str(it.get('folder_cat', '')).lower()
-                    if not fc.startswith('игры >') or 'антологии и сборники' in fc or 'прочее для windows-игр' in fc: continue
-                    b0 = (it.get('branches') or [it.get('name') or it.get('title') or ''])[0]
-                    s = _clean_bg_title(b0); nk = norm_q(s)
-                    if len(s) < 2 or not nk or f"rv:{nk}" in mem or f"pin:{nk}" in mem: continue
-                    sd_cnt, dl_cnt = int(it.get('seeds') or 0), int(it.get('downloads') or 0)
-                    if nk not in br_map or (sd_cnt, dl_cnt) > br_map[nk][0]: br_map[nk] = ((sd_cnt, dl_cnt), s)
-                q = [v[1] for v in sorted(br_map.values(), key=lambda x: x[0], reverse=True)]
-                if not q: time.sleep(15.0); continue
-            cand = q.pop(0); t0 = time.time(); res = st3.quick_rev(cand, 'US', mode='vis')
+            st3._c_get('_init'); mem = st3._MEM or {}
+            cand, stage, left = '', 'Q1', 0
+            with _BG_LOCK:
+                while _BG_STATE['user_q']:
+                    raw_c = _BG_STATE['user_q'].pop(0)
+                    sc = _clean_bg_title(raw_c) or raw_c
+                    nk = norm_q(sc)
+                    if len(sc) >= 2 and nk and f"rv:{nk}" not in mem and f"pin:{nk}" not in mem:
+                        cand, stage, left = sc, 'Q1', len(_BG_STATE['user_q'])
+                        break
+                sb, sd = _BG_STATE['sort_by'], _BG_STATE['sort_dir']
+            if not cand:
+                sig = (sb, sd, os.path.getmtime(db_fp) if os.path.exists(db_fp) else 0)
+                with _BG_LOCK:
+                    if _BG_STATE['g_sig'] != sig or not _BG_STATE['global_q']:
+                        _BG_STATE['global_q'] = _build_global_q(db_fp, mem, sb, sd)
+                        _BG_STATE['g_sig'] = sig
+                    while _BG_STATE['global_q']:
+                        sc = _BG_STATE['global_q'].pop(0)
+                        nk = norm_q(sc)
+                        if nk and f"rv:{nk}" not in mem and f"pin:{nk}" not in mem:
+                            cand, stage, left = sc, 'Q2', len(_BG_STATE['global_q'])
+                            break
+            if not cand:
+                time.sleep(5.0); continue
+            t0 = time.time(); res = st3.quick_rev(cand, 'US', mode='vis')
             if res.get('cached') and not res.get('cap'): continue
             step += 1; st2 = st3.rate_stat()
-            print(f"[BG #{step}] {'CAP' if res.get('cap') else ('OK' if res.get('ok') else 'MISS')} '{cand}' {int((time.time()-t0)*1000)}ms | HP:{st2['rem']} | база:{st2['saved']} | ост:{len(q)}", flush=True)
-            time.sleep(0.4)
+            tag = 'CAP' if res.get('cap') else ('OK' if res.get('ok') else 'MISS')
+            print(f"[BG #{step} {stage}] {tag} '{cand}' {int((time.time()-t0)*1000)}ms | HP:{st2['rem']} | база:{st2['saved']} | ост:{left}", flush=True)
+            time.sleep(0.25 if stage == 'Q1' else 0.45)
         except Exception as e: print(f"[BG ERR] {e}", flush=True); time.sleep(3.0)
 
 if not getattr(sys, '_rt_bg_steam_on', False):
