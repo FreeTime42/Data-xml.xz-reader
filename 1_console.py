@@ -141,9 +141,9 @@ def run_py(fn, new_win=False):
 # === END BLOCK: helpers ===
 
 # === BLOCK: menu ===
-# BUILD: v6.2-mount-red-digest-exporter-in-submenu-9 | DATE: 2026-12-10 10:14
+# BUILD: v6.3-update-submenu-9-digest-label | DATE: 2026-12-10 10:17
 # ENCODING: UTF-8 (no BOM)
-# CODE: (console_1_v62_mounts_red_digest_exporter_in_submenu_9_u8) — Adds option [9] in service submenu [9] (and quick shortcut 99) to invoke standalone red_digest_exporter.py for v1/v2 red branch digests
+# CODE: (console_1_v63_updates_submenu_9_digest_label_u8) — Updates option [9] label in service submenu [9] to reflect red/green/all Steam branch digest export
 
 import msvcrt, time
 from importlib.util import spec_from_file_location, module_from_spec
@@ -173,7 +173,7 @@ _SVC_ITEMS = [
     ("  [6] Проверить здоровье проекта (базы и связи)", "97_health_check.py"),
     ("  [7] Убрать личные файлы и подготовить к GitHub", "98_github_prep.py"),
     ("  [8] Скачать и сжать справочник игр Steam (.xz)", "3_steam_fetch/clean"),
-    ("  [9] Выжимка красных веток Steam (v1 / v2)", "red_digest_exporter.py"),
+    ("  [9] Выжимка веток Steam (красные/зелёные/все)", "red_digest_exporter.py"),
     ("  [0] Назад", "в главное меню"),
 ]
 
@@ -186,7 +186,7 @@ def _fmt_box(title, items):
         "=" * 78,
     ])
 
-MENU_TPL = _fmt_box("АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ (v6.2)", _MAIN_ITEMS)
+MENU_TPL = _fmt_box("АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ (v6.3)", _MAIN_ITEMS)
 SVC_TPL = _fmt_box("СЛУЖЕБНЫЕ ИНСТРУМЕНТЫ И ДИАГНОСТИКА", _SVC_ITEMS).format(svc1=_SVC1_RED)
 
 _IO_MOD = None

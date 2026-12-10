@@ -1,6 +1,6 @@
-# BUILD: v3.7-clean-unspaced-slash-semicolon-and-num-stub | DATE: 2026-12-10 09:57
+# BUILD: v3.8-strip-list-item-numbers-and-author-stub | DATE: 2026-12-10 10:15
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_clean_2_v37_cleans_unspaced_slash_semicolon_and_num_stub_u8) — Splits unspaced slash pairs (excluding 1/1 and 4K/HD), truncates multi-item semicolon lists, and discards leading digit edition stubs
+# CODE: (br_clean_2_v38_strips_list_item_numbers_and_author_stub_u8) — Discards standalone author release stubs and strips leading list item indices before capitalized titles without affecting numeric game titles
 
 import re, unicodedata
 
@@ -51,6 +51,7 @@ _ABBR_RULES = (
 
 def pick_prim(head):
     head = re.sub(r'^[!\s/\\|]+', '', head or '')
+    head = re.sub(r'^(?:[1-9]\d?)\.(?=\s*[A-Za-zА-Яа-яЁё])', '', head).strip()
     if head.count(';') >= 2:
         head = head.split(';', 1)[0].strip()
     pts = [p.strip() for p in re.split(r'\s+(?:/|\|)\s+', head) if p.strip()]
@@ -85,7 +86,7 @@ def _dedup_tail_num(s):
 def clean_b(s):
     s = unicodedata.normalize('NFKC', s or '')
     s = re.sub(r'[`’´]', "'", pick_prim(s)).lstrip('\\/! ')
-    if re.match(r'^\d{1,2}\s+(?:special|edition|remastered|collection)\b', s, re.I): return ''
+    if re.match(r'^(?:авторская(?:\s+раздача)?|\d{1,2}\s+(?:special|edition|remastered|collection))$', s, re.I): return ''
     s = RE_ED.sub('', re.sub(r'[®™©]+', '', s))
     if RE_CJK.search(s) and re.search(r'[A-Za-z]{3,}', s): s = RE_CJK.sub(' ', s)
     if re.search(r'[A-Za-z]{5,}', s) and re.search(r'[А-Яа-яЁё]{4,}', s): s = re.sub(r'[А-Яа-яЁё]+', ' ', s)
