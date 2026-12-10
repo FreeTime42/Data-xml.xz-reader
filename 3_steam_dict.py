@@ -96,9 +96,9 @@ def tier_ru(tot, pct):
 # === END BLOCK: match ===
 
 # === BLOCK: worker ===
-# BUILD: v5.9-exact-delays-030-060-090-120-see-and-bg | DATE: 2026-12-10 15:33
+# BUILD: v6.0-exact-delays-030-045-060-090-see-and-bg | DATE: 2026-12-10 15:35
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_dict_3_v59_exact_delays_030_060_090_120_u8) — Sets exact worker delays: 0.30s for Вижу (80+ HP), 0.60s for Фон 3 (190+ HP), 0.90s for Фон 2 (180+ HP), and 1.20s for Фон 1 (170+ HP)
+# CODE: (steam_dict_3_v60_exact_delays_030_045_060_090_u8) — Sets exact worker delays: 0.30s for Вижу (80+ HP), 0.45s for Фон 3 (190+ HP), 0.60s for Фон 2 (180+ HP), and 0.90s for Фон 1 (170+ HP)
 
 _TAG_LOCK, _TAG_MAP = threading.Lock(), None
 _API_HOST = "api" + "." + "steampowered" + "." + "com"
@@ -242,9 +242,9 @@ def _bg_worker():
             if res.get('cached') and not res.get('cap'): continue
             step += 1; st2 = st3.rate_stat(); r2 = float(st2.get('rem', 0))
             if stage == 'Вижу': gear, delay = 'Вижу (0.30с)', 0.30
-            elif r2 >= 190: gear, delay = '3 (0.60с)', 0.60
-            elif r2 >= 180: gear, delay = '2 (0.90с)', 0.90
-            else: gear, delay = '1 (1.20с)', 1.20
+            elif r2 >= 190: gear, delay = '3 (0.45с)', 0.45
+            elif r2 >= 180: gear, delay = '2 (0.60с)', 0.60
+            else: gear, delay = '1 (0.90с)', 0.90
             _BG_STATE['cur_speed'] = gear
             tag = 'CAP' if res.get('cap') else ('OK' if res.get('ok') else 'MISS')
             print(f"[BG #{step} | Скорость: {gear}] {tag} '{cand}' {int((time.time()-t0)*1000)}ms | HP:{r2:.1f} | база:{st2['saved']} | ост:{left}", flush=True)
