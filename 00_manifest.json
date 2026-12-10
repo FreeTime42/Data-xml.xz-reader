@@ -367,7 +367,7 @@
       ]
     },
     "3_steam_dict_0.py": {
-      "role": "Page 0 of split 3_steam_dict holding normalization, dotted acronym collapsing (S.T.A.L.K.E.R.), and is_good_match rules",
+      "role": "Preserves Russian й/ё during diacritic folding to avoid duplicate Cyrillic queries, strips T·/*·/√· prefixes and Crack/NoDVD tails, and normalizes trailing ', The'",
       "blocks": [],
       "functions": [
         "_fold_dia",
@@ -423,7 +423,7 @@
       ]
     },
     "3_steam_vault.py": {
-      "role": "Updates sync_vault_from_sources() in 3_steam_vault.py to harvest existing 1k files and steam_cache.json into 100k buckets (~80 files total)",
+      "role": "Fixes 'NoneType' object is not subscriptable during sync_vault_from_sources() and calls _io.clear_b_cache() cleanly",
       "blocks": [],
       "functions": [
         "_g",
@@ -705,7 +705,7 @@
       "module_type": "standalone"
     },
     "steam_empty_archive.py": {
-      "role": "Thread-safe persistent archive for outgoing Steam search commands that returned HTTP 200 with empty items=[] so identical commands are never re-sent",
+      "role": "Removes unused record_empty_batch and filter_unarchived helpers so 97_health_check.py reports 0 warnings",
       "blocks": [],
       "functions": [
         "_norm",
@@ -714,9 +714,7 @@
         "_save",
         "is_known_empty",
         "record_empty_query",
-        "record_empty_batch",
         "remove_empty_query",
-        "filter_unarchived",
         "get_archive_stats"
       ]
     },

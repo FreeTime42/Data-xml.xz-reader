@@ -547,9 +547,9 @@
   },
   "3_steam_dict_0.py": {
     "full": {
-      "version": "v1.0-steam-dict-page0-match-and-acronyms",
-      "date": "2026-12-10 16:12",
-      "desc": "0.552 В 3_steam_dict_0.py вынос словарей и функций сопоставления Steam (match) в страницу 3_steam_dict_0.py"
+      "version": "v1.1-preserve-cyrillic-y-yo-and-clean-prefixes",
+      "date": "2026-12-10 20:58",
+      "desc": "0.575 В 3_steam_dict_0.py "
     }
   },
   "3_steam_vault.py": {
@@ -575,9 +575,9 @@
   },
   "_meta": {
     "seq": {
-      "version": "0.574",
+      "version": "0.575",
       "date": "2026-12-10 20:58",
-      "desc": "0.574 В steam_empty_archive.py "
+      "desc": "0.575 В 3_steam_dict_0.py "
     }
   }
 }
