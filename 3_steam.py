@@ -110,15 +110,15 @@ def _get_json(url, timeout=10):
 # === END BLOCK: cache ===
 
 # === BLOCK: api_core ===
-# BUILD: v2.6-and-to-amp-and-short-prefix-fallback | DATE: 2026-12-10 16:05
+# BUILD: v2.9-preload-vault-revs-on-get-all-cached | DATE: 2026-12-10 19:05
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_3_v26_and_to_amp_and_short_prefix_fallback_u8) — Adds & replacement for 'and' queries and 3-word prefix fallback for long colon-stripped titles in _find_app_cand while keeping 3_steam.py under 16.50 KB
+# CODE: (steam_3_v29_preloads_vault_revs_on_get_all_cached_u8) — Calls vault_preload_all_revs() inside get_all_cached_revs() and indexes steam_clean.txt.xz with both normalizers for instant 0-HP AppID vault lookup
 
 _cc = lambda c: c if c in ('RU', 'US', 'KZ') else 'RU'
 _regs = lambda c: [c] if c in ('US', 'KZ') else ['RU', 'US', 'KZ']
 _has_cyr = lambda s: any('а' <= c <= 'я' or 'А' <= c <= 'Я' or c in 'ёЁ' for c in (s or ''))
 _good_ru_desc = lambda d: _has_cyr(d.get('short_description', '')) and len((d.get('short_description') or '').strip()) >= 25
-_STM_XZ_IDX, _STM_NORM_FN = None, None
+_STM_XZ_IDX, _STM_NORM_FN, _VAULT_HYDRATED = None, None, False
 
 def _local_stm_idx():
     global _STM_XZ_IDX, _STM_NORM_FN
@@ -129,6 +129,10 @@ def _local_stm_idx():
             mc = module_from_spec(sp); sp.loader.exec_module(mc)
             nfn = getattr(mc, 'norm_steam_key', None)
             if os.path.exists(xz_fp): idx = mc.load_steam_index(xz_fp) or {}
+            sd = _sd()
+            for aid_i, snm in list(idx.values()):
+                nk2 = sd.norm_q(snm)
+                if nk2 and nk2 not in idx: idx[nk2] = (aid_i, snm)
         except Exception as e:
             print(f"[DEBUG] _local_stm_idx: {e}")
         _STM_XZ_IDX, _STM_NORM_FN = idx, nfn or (lambda s: re.sub(r'[^a-zа-яё0-9]+', '', (s or '').lower()))
@@ -153,23 +157,19 @@ def _find_app_cand(qn, cc, sd, force=False):
         v = " ".join((v or '').split()).strip()
         if len(v) >= 2 and v.lower() not in seen_l:
             seen_l.add(v.lower()); qs.append(v)
-    _add_q(qn)
-    _add_q(sd.strip_ed(qn))
+    _add_q(qn); _add_q(sd.strip_ed(qn))
     for qx in list(qs):
-        if ':' in qx and len(qx.split(':', 1)[0].strip()) >= 5:
-            _add_q(qx.split(':', 1)[0])
-        if re.search(r'\band\b', qx, re.I):
-            _add_q(re.sub(r'\band\b', '&', qx, flags=re.I))
-        if re.search(r'(?:\band\b|&)', qx, re.I):
-            _add_q(re.sub(r'(?:\band\b|&)', ' ', qx, flags=re.I))
+        if ':' in qx and len(qx.split(':', 1)[0].strip()) >= 5: _add_q(qx.split(':', 1)[0])
+        if re.search(r'\band\b', qx, re.I): _add_q(re.sub(r'\band\b', '&', qx, flags=re.I))
+        if re.search(r'(?:\band\b|&)', qx, re.I): _add_q(re.sub(r'(?:\band\b|&)', ' ', qx, flags=re.I))
     wds = [w for w in sd.strip_ed(qn).split() if w.lower() not in ('the', 'a', 'an', 'of', 'for', 'in', 'to', 'and', '&')]
-    if len(wds) >= 4:
-        _add_q(" ".join(wds[:3]))
+    if len(wds) >= 4: _add_q(" ".join(wds[:3]))
     if not force and (lidx := _local_stm_idx()):
         for sq in qs:
-            if (sk := _STM_NORM_FN(sq)) in lidx:
-                aid, snm = lidx[sk]
-                return {'id': int(aid), 'name': snm}, cc, False
+            for fn in (_STM_NORM_FN, sd.norm_q):
+                if (sk := fn(sq)) in lidx:
+                    aid, snm = lidx[sk]
+                    return {'id': int(aid), 'name': snm}, cc, False
     for sq in qs:
         for reg in _regs(cc):
             sr = search_raw(sq, reg, force)
@@ -179,6 +179,11 @@ def _find_app_cand(qn, cc, sd, force=False):
     return None, cc, False
 
 def get_all_cached_revs():
+    global _VAULT_HYDRATED
+    if not _VAULT_HYDRATED:
+        _VAULT_HYDRATED = True
+        try: _sv().vault_preload_all_revs(sys.modules[__name__])
+        except Exception as e: print(f"[DEBUG] vault_preload: {e}")
     with _LOCK:
         _c_get('_init'); now, out = time.time(), {}
         for k, v in (_MEM or {}).items():
@@ -193,7 +198,7 @@ def get_all_cached_revs():
         return {'revs': out, 'fx': _get_fx()}
 
 def purge_revs(kind='red'):
-    global _BG_Q
+    global _BG_Q, _VAULT_HYDRATED
     with _LOCK:
         _BG_Q = None; _c_get('_init')
         if not isinstance(_MEM, dict): return {'ok': True, 'cnt': 0}
@@ -218,14 +223,23 @@ def purge_revs(kind='red'):
             if kind == 'red':
                 nk = k[3:]
                 for sk in [x for x in _MEM if x.startswith('s:') and x.endswith(':' + nk)]: _MEM.pop(sk, None)
+        if kind == 'blue': _VAULT_HYDRATED = False
         if del_k: flush_all(True)
         return {'ok': True, 'cnt': len(del_k)}
 # === END BLOCK: api_core ===
 
 # === BLOCK: api_cards ===
-# BUILD: v2.6-notify-priority-p1-p2-compact | DATE: 2026-12-10 15:33
+# BUILD: v2.9-fix-stm3-live-keyerror-pass-globals | DATE: 2026-12-10 19:15
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_3_v26_notifies_priority_p1_p2_compact_u8) — Signals Priority 1 on main_game_card and Priority 2 on quick_rev while preserving _build_bg_queue stub under 16.50 KB
+# CODE: (steam_3_v29_fixes_stm3_live_keyerror_pass_globals_u8) — Passes globals() instead of sys.modules[__name__] to 3_steam_vault.py so dynamically loaded stm3_live module never raises KeyError
+
+_SV_MOD = None
+def _sv():
+    global _SV_MOD
+    if _SV_MOD is None:
+        sp = spec_from_file_location("sv3", os.path.join(BASE, "3_steam_vault.py"))
+        m = module_from_spec(sp); sys.modules["sv3"] = m; sp.loader.exec_module(m); _SV_MOD = m
+    return _SV_MOD
 
 def search_raw(q, cc='RU', force=False):
     qn, cc = q.strip(), _cc(cc); lng = 'russian' if _has_cyr(qn) else 'english'; ck = f"s:{cc}:{lng}:{qn.lower()}"
@@ -270,57 +284,10 @@ def app_details(appid, cc='RU', force=False):
     return {'ok': False, 'error': 'Нет данных'}
 
 def quick_rev(q, cc='RU', mode='vis'):
-    qn, sd = q.strip(), _sd(); nk = sd.norm_q(qn)
-    if not nk: return {'ok': False, 'cached': True}
-    with _LOCK:
-        pin = _c_get(f"pin:{nk}", 31536000)
-        hit = _c_get(f"rv:{nk}", 1209600)
-        if not pin and hit is not None and (not hit.get('ok') or 'tags' in hit): return {**hit, 'cached': True}
-    if hasattr(sd, 'notify_user_activity'): sd.notify_user_activity(2, 2.5)
-    if rate_stat()['used'] >= (5 if mode == 'idle' else 120):
-        return {**hit, 'cached': True} if hit else {'ok': False, 'cached': True, 'cap': True}
-    aid = (pin.get('id') if isinstance(pin, dict) else None) or (hit.get('id') if isinstance(hit, dict) else None)
-    if not aid:
-        cand, _, _ = _find_app_cand(qn, 'US', sd, False)
-        if not cand:
-            with _LOCK: _c_set(f"rv:{nk}", {'ok': False})
-            return {'ok': False, 'cached': False}
-        aid = cand['id']
-    sp = sd.fetch_store_page(aid, DOM)
-    val = {'ok': True, 'id': aid, 'all': sp.get('rev') or (hit or {}).get('all'), 'tags': (sp.get('tags') or [])[:10], 'soon': bool(sp.get('soon')), 'pinned': bool(pin)}
-    with _LOCK: _c_set(f"rv:{nk}", val)
-    return {**val, 'cached': False}
+    return _sv().vault_quick_rev(globals(), q, cc, mode)
 
 def main_game_card(q, cc='RU', force=False, pin_id=''):
-    qn, cc, sd = q.strip(), _cc(cc), _sd(); nk = sd.norm_q(qn); ck = f"m:{cc}:{nk}"
-    if not qn: return {'ok': False, 'error': 'Пустой запрос'}
-    if hasattr(sd, 'notify_user_activity'): sd.notify_user_activity(1, 5.0)
-    new_pid = ''.join(c for c in str(pin_id or '') if c.isdigit())
-    if new_pid:
-        with _LOCK: _c_set(f"pin:{nk}", {'id': int(new_pid)})
-    if not force and not new_pid:
-        with _LOCK:
-            if hit := _c_get(ck): return {**hit, 'fx': _get_fx(), 'ms': 0, 'cached': True}
-    pid = new_pid
-    if not pid:
-        with _LOCK:
-            pin = _c_get(f"pin:{nk}", 31536000)
-            if isinstance(pin, dict) and pin.get('id'): pid = str(pin['id'])
-    t0, pick, used_cc, is_fb = time.time(), None, cc, False
-    if pid: pick, used_cc = {'id': int(pid)}, cc
-    else: pick, used_cc, is_fb = _find_app_cand(qn, cc, sd, force)
-    if not pick:
-        with _LOCK: _c_set(f"rv:{nk}", {'ok': False})
-        return {'ok': False, 'error': f"Игра «{qn}» не найдена в Steam"}
-    det = app_details(pick['id'], used_cc, force)
-    if not det.get('ok'): return {'ok': False, 'error': det.get('error', 'Нет карточки')}
-    sp = sd.fetch_store_page(pick['id'], DOM)
-    revs = {'all': sp['rev']} if sp.get('rev') else {}
-    tags = sp.get('tags') or [g.get('description', '') for g in (det['data'].get('genres') or []) if g.get('description')][:6]
-    res = {'ok': True, 'cc': det['cc'], 'fallback': is_fb or det.get('fallback', False), 'pinned': bool(pid), 'soon': bool(sp.get('soon')), 'data': det['data'], 'reviews': revs, 'tags': tags}
-    with _LOCK:
-        _c_set(ck, res); _c_set(f"rv:{nk}", {'ok': True, 'id': pick['id'], 'all': revs.get('all'), 'tags': tags[:10], 'soon': bool(sp.get('soon')), 'pinned': bool(pid)})
-    return {**res, 'fx': _get_fx(), 'ms': int((time.time()-t0)*1000), 'cached': False}
+    return _sv().vault_main_card(globals(), q, cc, force, pin_id)
 
 def _build_bg_queue():
     return []

@@ -77,14 +77,14 @@
       "desc": "Записываем 1-ю половину 3_steam.py (блок cache + маркеры api) 1/2"
     },
     "api_core": {
-      "version": "v2.6-and-to-amp-and-short-prefix-fallback",
-      "date": "2026-12-10 16:05",
-      "desc": "0.551 В 3_steam.py (api_core) добавление варианта запроса с & вместо and и запасного укороченного поиска по первым словам для длинных названий"
+      "version": "v2.9-preload-vault-revs-on-get-all-cached",
+      "date": "2026-12-10 19:02",
+      "desc": "0.559 В 3_steam.py (api_core) мгновенный подхват оценок из steam_vault при старте страницы и двойная индексация AppID"
     },
     "api_cards": {
-      "version": "v2.6-notify-priority-p1-p2-compact",
-      "date": "2026-12-10 15:21",
-      "desc": "0.533 В 3_steam.py (api_cards) сигналы приоритетов P1 (ручные клики) и P2 (экран)"
+      "version": "v2.9-fix-stm3-live-keyerror-pass-globals",
+      "date": "2026-12-10 19:11",
+      "desc": "0.561 В 3_steam.py (api_cards) исправление KeyError 'stm3_live' в 3_steam.py (передача globals() вместо sys.modules[__name__])"
     }
   },
   "3_steam_idle.py": {
@@ -458,9 +458,9 @@
   },
   "3_steam_clean.py": {
     "full": {
-      "version": "v1.1-roman-numerals-and-base-keys-index",
-      "date": "2026-12-10 09:16",
-      "desc": "[Шаг 1/3] Добавление нормализации римских/арабских цифр и базовых ключей в 3_steam_clean.py"
+      "version": "v1.3-auto-sync-steam-vault-on-dict-update",
+      "date": "2026-12-10 19:00",
+      "desc": "0.557 В 3_steam_clean.py автоматическая синхронизация новых растущих AppID в бакетах steam_vault при обновлении справочника Steam"
     }
   },
   "steam_tags_filter.py": {
@@ -552,11 +552,18 @@
       "desc": "0.552 В 3_steam_dict_0.py вынос словарей и функций сопоставления Steam (match) в страницу 3_steam_dict_0.py"
     }
   },
+  "3_steam_vault.py": {
+    "full": {
+      "version": "v1.4-support-globals-dict-in-steam-vault",
+      "date": "2026-12-10 19:11",
+      "desc": "0.562 В 3_steam_vault.py универсальное чтение globals() в 3_steam_vault.py (v1.4) для устранения KeyError 'stm3_live' при открытии и выборе карточки"
+    }
+  },
   "_meta": {
     "seq": {
-      "version": "0.554",
-      "date": "2026-12-10 16:15",
-      "desc": "0.554 В 1_console.py (helpers) проверка уже запущенной консоли при старте и закрытие дубликата с фокусом на первую"
+      "version": "0.562",
+      "date": "2026-12-10 19:11",
+      "desc": "0.562 В 3_steam_vault.py универсальное чтение globals() в 3_steam_vault.py (v1.4) для устранения KeyError 'stm3_live' при открытии и выборе карточки"
     }
   }
 }

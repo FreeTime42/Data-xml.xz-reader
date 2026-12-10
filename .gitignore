@@ -13,3 +13,6 @@ __pycache__/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Постоянное хранилище карточек и оценок Steam по AppID
+local_data/steam_vault/
