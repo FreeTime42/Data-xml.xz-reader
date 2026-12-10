@@ -5,9 +5,11 @@
 import json, os, re, sys, threading, time, urllib.parse, urllib.request
 
 # === BLOCK: match ===
-# BUILD: v4.6-match-sim-pack-slash-and-first-part | DATE: 2026-12-10 09:50
+# BUILD: v4.7-fold-diacritics-split-word-digits-and-dash-prefix | DATE: 2026-12-10 11:06
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_dict_3_v46_matches_sim_pack_slash_and_first_part_u8) — Adds Sim/Simulator equivalence, first-part '1' matching, slash-split Steam title matching, and relaxes Pack/Expansion filtering in is_good_match
+# CODE: (steam_dict_3_v47_folds_diacritics_and_splits_word_digits_u8) — Folds Unicode diacritics, separates trailing digits from words in norm_q, and matches pre-dash titles in is_good_match
+
+import unicodedata
 
 REV_RU = dict(x.split(':') for x in "Overwhelmingly Positive:Крайне положительные,Very Positive:Очень положительные,Positive:Положительные,Mostly Positive:В основном положительные,Mixed:Смешанные,Mostly Negative:В основном отрицательные,Negative:Отрицательные,Very Negative:Очень отрицательные".split(','))
 JUNK_RX = re.compile(r'\b(demo|prologue|playtest|soundtrack|ost|artbook|dlc|season pass|bundle|stuff|kit|trial|benchmark|skin|costume|creations|creation club|демо|пролог)\b', re.I)
@@ -16,8 +18,11 @@ TAIL_RX = re.compile(r'\b(v\d+[\.\d\w-]*|ver\.?\s*\d+[\.\d\w-]*|build\s*\d+|repa
 SUB_RX = re.compile(r'(:|\s[-–—]\s)')
 ROM_MAP = {'ii': '2', 'iii': '3', 'iv': '4', 'v': '5', 'vi': '6', 'vii': '7', 'viii': '8', 'ix': '9', 'x': '10'}
 
+def _fold_dia(s):
+    return ''.join(c for c in unicodedata.normalize('NFKD', str(s or '')) if not unicodedata.combining(c))
+
 def strip_ed(s):
-    t = re.sub(r'[®™©]+', '', (s or ''))
+    t = re.sub(r'[®™©]+', '', _fold_dia(s))
     t = re.sub(r'(?<=[A-Za-zА-Яа-яЁё0-9])TM(?=\s|$|:)', '', t)
     t = re.sub(r'\s*\((?:антология|\d{4}|[^)]{8,40})\)\s*$', '', t, flags=re.I)
     t = re.sub(r'\s+ver\.?\s*\d+[\.\d]*\s*$', '', t, flags=re.I)
@@ -30,9 +35,9 @@ def strip_ed(s):
     return t
 
 def norm_q(s):
-    s = re.sub(r'\bTrepang\s+2\b', 'Trepang2', strip_ed(s), flags=re.I)
-    s = re.sub(r'\bsim\b', 'simulator', s, flags=re.I)
+    s = re.sub(r'\bsim\b', 'simulator', strip_ed(s), flags=re.I)
     s = re.sub(r"([a-z])['’`´]([a-z])", r'\1\2', s.lower())
+    s = re.sub(r'([a-z]{3,})(\d+)\b', r'\1 \2', s)
     s = re.sub(r'\bthe\s*$', '', s).strip()
     return ' '.join(ROM_MAP.get(t, t) for t in re.sub(r'[^a-zа-яё0-9]+', ' ', s).split() if t != 'and')
 
@@ -56,6 +61,9 @@ def is_good_match(item_name, q):
         p0 = norm_q((item_name or '').split('/', 1)[0])
         if p0 and p0 == qn: return True
     if qn.replace(' ', '') == nn.replace(' ', ''): return True
+    if ' - ' in (item_name or '') and len(qn) >= 8:
+        pre = norm_q((item_name or '').split(' - ', 1)[0])
+        if pre and pre.replace(' ', '') == qn.replace(' ', ''): return True
     if re.sub(r'\bpart\s+(\d+)\b', r'\1', nn) == qn: return True
     if qn == nn or nn in (qn + ' vr', qn + ' 1', qn + '1', qn + ' 1 classic') or qn in (nn + ' vr', nn + ' 1'): return True
     if (item_name or '').lower().startswith(strip_ed(q).lower().strip() + ':'): return True

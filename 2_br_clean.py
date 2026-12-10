@@ -1,6 +1,6 @@
-# BUILD: v3.9-strip-unpunctuated-list-nums-and-ru-stubs | DATE: 2026-12-10 10:23
+# BUILD: v4.0-reject-letterless-and-digit-edition-stubs | DATE: 2026-12-10 11:05
 # ENCODING: UTF-8 (no BOM)
-# CODE: (br_clean_2_v39_strips_unpunctuated_list_nums_and_ru_stubs_u8) — Strips unpunctuated leading list item digits before capitalized multi-letter words and filters short Russian descriptive fragment stubs
+# CODE: (br_clean_2_v40_rejects_letterless_and_digit_edition_stubs_u8) — Rejects letterless numeric stubs and leading digit edition fragments after cleaning
 
 import re, unicodedata
 
@@ -87,6 +87,7 @@ def _dedup_tail_num(s):
 def clean_b(s):
     s = unicodedata.normalize('NFKC', s or '')
     s = re.sub(r'[`’´]', "'", pick_prim(s)).lstrip('\\/! ')
+    if not re.search(r'[A-Za-zА-Яа-яЁё]', s): return ''
     if re.match(r'^(?:авторская(?:\s+раздача)?|горячая|игр\s+о\s+мафии|занимательных\s+головоломок|\d{1,2}\s+(?:special|edition|remastered|collection))$', s, re.I): return ''
     s = RE_ED.sub('', re.sub(r'[®™©]+', '', s))
     if RE_CJK.search(s) and re.search(r'[A-Za-z]{3,}', s): s = RE_CJK.sub(' ', s)
@@ -99,6 +100,7 @@ def clean_b(s):
     s = re.sub(r'\b(I{1,3}|IV|V|VI{0,3}|IX|X)\.(?=\s|$)', r'\1', s)
     s = re.sub(r'^([A-Z]{2,5})([2-9])\b', r'\1 \2', s)
     out = _dedup_tail_num(_norm_abbr(re.sub(r'\s{2,}', ' ', s).strip(' -–—:,+.*?/#•·\\!')))
+    if not re.search(r'[A-Za-zА-Яа-яЁё]', out): return ''
     return out + '.' if re.search(r'(?:\.[A-Za-zА-Яа-яЁё]){2,}$', out) else out
 
 def get_franchise(p0):

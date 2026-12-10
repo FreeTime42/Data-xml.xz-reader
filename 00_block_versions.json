@@ -242,9 +242,9 @@
       "desc": "[Шаг 3/3] Наполнение BLOCK: worker в 3_steam_dict.py (< 2.5 КБ)"
     },
     "match": {
-      "version": "v4.6-match-sim-pack-slash-and-first-part",
-      "date": "2026-12-10 09:45",
-      "desc": "Расширение правил сопоставления в 3_steam_dict.py (BLOCK: match) для суффиксов Pack/Expansion, Sim/Simulator, первой части с цифрой 1 и слэша в заголовке Steam"
+      "version": "v4.7-fold-diacritics-split-word-digits-and-dash-prefix",
+      "date": "2026-12-10 11:00",
+      "desc": "[Шаг 2/2] Нормализация диакритики, разделение слитных букв с цифрами и совпадение по префиксу до дефиса в 3_steam_dict.py (BLOCK: match)"
     }
   },
   "0_chk_meta.py": {
@@ -347,9 +347,9 @@
   },
   "2_br_clean.py": {
     "full": {
-      "version": "v3.9-strip-unpunctuated-list-nums-and-ru-stubs",
-      "date": "2026-12-10 10:23",
-      "desc": "[Шаг 2/2] Очистка одиночных цифр нумерации списков без точки и обрывков описательных фраз в 2_br_clean.py"
+      "version": "v4.0-reject-letterless-and-digit-edition-stubs",
+      "date": "2026-12-10 11:00",
+      "desc": "[Шаг 1/2] Отсечка чисто числовых обрывков без букв и обрывков изданий в 2_br_clean.py"
     }
   },
   "3_q_hist.py": {
