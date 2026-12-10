@@ -1,10 +1,9 @@
-# BUILD: v1.1-compact-cat-and-full-topic-title | DATE: 2026-12-10 10:46
+# BUILD: v1.2-uniform-font-size-no-markdown-headings | DATE: 2026-12-10 13:10
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_digest_core_v11_compacts_cat_and_extracts_full_topic_title_u8) — Strips redundant 'Игры > Игры для Windows > ' category prefix and extracts full topic title for dense v2 digest output
+# CODE: (steam_digest_core_v12_uniform_font_size_no_headings_u8) — Removes Markdown heading prefixes (#) from volume headers so digest files render in a uniform font size without bloat
 
 import glob, json, lzma, os, re, unicodedata
 from collections import defaultdict
-from datetime import datetime
 
 MAX_PART_BYTES = 44000
 ROM_MAP = {'ii': '2', 'iii': '3', 'iv': '4', 'v': '5', 'vi': '6', 'vii': '7', 'viii': '8', 'ix': '9', 'x': '10'}
@@ -69,7 +68,7 @@ def save_volumes(out_dir, prefix, title, blocks):
     for idx, body in enumerate(parts, 1):
         fn = f"{prefix}-part-{idx}-of-{tot}.md"
         fp = os.path.join(out_dir, fn)
-        full = f"### {title} | Часть {idx}/{tot}\n\n{body}\n\n[END OF PART {idx}/{tot}]\n"
+        full = f"[{title} | Часть {idx}/{tot}]\n\n{body}\n\n[END OF PART {idx}/{tot}]\n"
         with open(fp + '.tmp', 'w', encoding='utf-8', newline='\n') as f: f.write(full)
         os.replace(fp + '.tmp', fp)
         saved.append(fn)

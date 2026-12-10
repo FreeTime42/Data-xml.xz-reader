@@ -11,9 +11,9 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 G, O, Y, R, B, D, Z = '\033[92m', '\033[38;5;208m', '\033[93m', '\033[91m', '\033[96m', '\033[90m', '\033[0m'
 
 # === BLOCK: helpers ===
-# BUILD: v6.2-helpers-build-sync-and-regex | DATE: 2026-12-09 14:28
+# BUILD: v6.4-standardize-commit-desc-format | DATE: 2026-12-10 13:14
 # ENCODING: UTF-8 (no BOM)
-# CODE: (upd_helpers_v62_extracts_body_build_and_parses_next_u8) — Extracts # BUILD: version from patch body in log_ver_direct and parses # NEXT: via strict ^\[(ЗАПУСТИТЬ|ПРОВЕРИТЬ)(?::\d+)?\] regex
+# CODE: (upd_helpers_v64_standardizes_commit_desc_format_u8) — Formats 00_block_versions.json desc entries strictly as '0.XXX В <file> [(BLOCK: <block>)] <action>' for direct Git commit reuse
 
 def step_msg(txt): print(f"{D}[В РАБОТЕ] {txt}...{Z}", flush=True)
 
@@ -24,6 +24,9 @@ def load_mod(fn):
 def log_ver_direct(fn, bn, desc, body=""):
     vf = os.path.join(BASE, '00_block_versions.json')
     data = json.load(open(vf, encoding='utf-8')) if os.path.exists(vf) else {}
+    meta = data.setdefault('_meta', {'seq': 502})
+    seq = int(meta.get('seq', 502)) + 1
+    meta['seq'] = seq
     fe = data.setdefault(fn, {}); k = bn or 'full'; nv = ''
     for ln in (body or '').splitlines():
         if ln.strip():
@@ -32,7 +35,12 @@ def log_ver_direct(fn, bn, desc, body=""):
     if not nv:
         pv = fe.get(k, {}).get('version', ''); nv = 'v1.0'
         if m_v := re.match(r'^v(\d+)\.(\d+)', pv): nv = f"v{int(m_v.group(1))}.{int(m_v.group(2))+1}"
-    fe[k] = {'version': nv, 'date': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'), 'desc': (desc or 'Обновление').strip()}
+    d = re.sub(r'^(?:\[Шаг\s*\d+/\d+\]\s*|0\.\d+\s*(?:\|\s*|В\s+)?)', '', (desc or 'обновление').strip())
+    d = re.sub(rf'^(?:В\s+)?{re.escape(fn)}(?:\s*\(BLOCK:\s*{re.escape(bn)}\))?\s*', '', d, flags=re.I)
+    d = re.sub(rf'\s+в\s+{re.escape(fn)}(?:\s*\(BLOCK:\s*{re.escape(bn)}\))?$', '', d, flags=re.I).strip(' .')
+    if d: d = d[0].lower() + d[1:]
+    blk_s = f" (BLOCK: {bn})" if bn else ""
+    fe[k] = {'version': nv, 'date': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'), 'desc': f"0.{seq:03d} В {fn}{blk_s} {d}"}
     with open(vf + '.tmp', 'w', encoding='utf-8') as f: json.dump(data, f, ensure_ascii=False, indent=2)
     os.replace(vf + '.tmp', vf)
 

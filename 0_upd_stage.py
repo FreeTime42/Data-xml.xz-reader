@@ -1,12 +1,12 @@
-# BUILD: v1.0-atomic-staging-and-rollback | DATE: 2026-12-09 14:26
+# BUILD: v1.1-track-updater-and-map-in-block-versions | DATE: 2026-12-10 13:16
 # ENCODING: UTF-8 (no BOM)
-# CODE: (upd_stage_0_v10_provides_atomic_twopass_staging_u8) — Implements two-pass in-memory validation, sequential per-file staging, backup/rollback commit, and post-commit 42_analyzer execution
+# CODE: (upd_stage_0_v11_tracks_updater_and_map_in_block_versions_u8) — Removes 0_update.py and 0_map.py from SKIP_LOG so all project modules receive sequential event numbers in 00_block_versions.json
 
 import contextlib, hashlib, io as pyio, os, re, runpy, sys
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 G, R, D, Z = '\033[92m', '\033[91m', '\033[90m', '\033[0m'
-SKIP_LOG = {'0_update.py', '42_analyzer.py', '0_map.py', '00_manifest.json'}
+SKIP_LOG = {'42_analyzer.py', '00_manifest.json'}
 
 def write_atomic(p, txt):
     os.makedirs(os.path.dirname(p), exist_ok=True)
