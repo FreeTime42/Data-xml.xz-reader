@@ -141,9 +141,9 @@ def run_py(fn, new_win=False):
 # === END BLOCK: helpers ===
 
 # === BLOCK: menu ===
-# BUILD: v6.1-add-steam-applist-update-item-to-submenu-9 | DATE: 2026-12-09 20:21
+# BUILD: v6.2-mount-red-digest-exporter-in-submenu-9 | DATE: 2026-12-10 10:14
 # ENCODING: UTF-8 (no BOM)
-# CODE: (console_1_v61_adds_steam_applist_update_to_submenu_9_u8) — Adds option [8] in service submenu [9] to fetch and pack Steam app list into local_data/data/steam_clean.txt.xz
+# CODE: (console_1_v62_mounts_red_digest_exporter_in_submenu_9_u8) — Adds option [9] in service submenu [9] (and quick shortcut 99) to invoke standalone red_digest_exporter.py for v1/v2 red branch digests
 
 import msvcrt, time
 from importlib.util import spec_from_file_location, module_from_spec
@@ -161,7 +161,7 @@ _MAIN_ITEMS = [
 
 _SVC1_RAW = f"{'  [1] Собрать стартовый отчёт для ИИ (000_Start_log)':<54}(project_report_generator)"
 _SVC1_RED = f"\033[91m{_SVC1_RAW}\033[0m"
-_LINE9_RAW = f"{'  [9] Служебные (отчёты ИИ, сводка, очистка, тесты)':<54}(подменю 1..8)"
+_LINE9_RAW = f"{'  [9] Служебные (отчёты ИИ, сводка, очистка, тесты)':<54}(подменю 1..9)"
 _LINE9_ORG = f"\033[38;5;214m{_LINE9_RAW}\033[0m"
 
 _SVC_ITEMS = [
@@ -173,6 +173,7 @@ _SVC_ITEMS = [
     ("  [6] Проверить здоровье проекта (базы и связи)", "97_health_check.py"),
     ("  [7] Убрать личные файлы и подготовить к GitHub", "98_github_prep.py"),
     ("  [8] Скачать и сжать справочник игр Steam (.xz)", "3_steam_fetch/clean"),
+    ("  [9] Выжимка красных веток Steam (v1 / v2)", "red_digest_exporter.py"),
     ("  [0] Назад", "в главное меню"),
 ]
 
@@ -185,7 +186,7 @@ def _fmt_box(title, items):
         "=" * 78,
     ])
 
-MENU_TPL = _fmt_box("АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ (v6.1)", _MAIN_ITEMS)
+MENU_TPL = _fmt_box("АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ (v6.2)", _MAIN_ITEMS)
 SVC_TPL = _fmt_box("СЛУЖЕБНЫЕ ИНСТРУМЕНТЫ И ДИАГНОСТИКА", _SVC_ITEMS).format(svc1=_SVC1_RED)
 
 _IO_MOD = None
@@ -260,6 +261,9 @@ def _run_svc_cmd(cmd):
         run_py('3_steam_fetch.py')
         run_py('3_steam_clean.py')
         pause(); return True
+    if cmd in ('9', '99'):
+        run_py('red_digest_exporter.py')
+        pause(); return True
     return False
 
 def _service_menu():
@@ -300,7 +304,7 @@ while True:
     elif cmd == '8': run_py('99_help.py')
     elif cmd == '9': _service_menu()
     elif cmd == '42': run_py('42_analyzer.py', new_win=True)
-    elif cmd in ('94', '95', '96', '97', '98'): _run_svc_cmd(cmd)
+    elif cmd in ('94', '95', '96', '97', '98', '99'): _run_svc_cmd(cmd)
     elif cmd == '0': stop_server(); break
 # === END BLOCK: menu ===
 # === END BLOCK: menu ===

@@ -55,9 +55,9 @@
       "desc": "Подсвечиваем зелёным цветом все 4 строки файлов с данными при их наличии (и красным при отсутствии) в db_status_line() внутри 1_console.py (BLOCK: helpers)"
     },
     "menu": {
-      "version": "v6.1-add-steam-applist-update-item-to-submenu-9",
-      "date": "2026-12-09 20:20",
-      "desc": "Добавляем пункт [8] Скачать и сжать справочник игр Steam (3_steam_fetch.py + 3_steam_clean.py) в подменю [9] консоли 1_console.py (BLOCK: menu)"
+      "version": "v6.2-mount-red-digest-exporter-in-submenu-9",
+      "date": "2026-12-10 10:10",
+      "desc": "[Шаг 2/2] Встраивание независимого модуля red_digest_exporter.py в пункт [9] служебного подменю 1_console.py (BLOCK: menu)"
     }
   },
   "3_steam.py": {
@@ -468,6 +468,13 @@
       "version": "v1.3-unified-tag-counts-and-filter-ui",
       "date": "2026-12-09 22:57",
       "desc": "[Шаг 2/2] Наполнение блока ui в steam_tags_filter.py (объединённый подсчёт и фильтрация)"
+    }
+  },
+  "red_digest_exporter.py": {
+    "full": {
+      "version": "v1.0-standalone-red-digest-exporter",
+      "date": "2026-12-10 10:09",
+      "desc": "[Шаг 1/2] Создание независимого встраиваемого модуля red_digest_exporter.py (v1 ветки / v2 ветки+темы)"
     }
   }
 }
