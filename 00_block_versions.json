@@ -472,16 +472,16 @@
   },
   "red_digest_exporter.py": {
     "full": {
-      "version": "v2.1-safe-3char-input-guard",
-      "date": "2026-12-10 10:22",
-      "desc": "[Шаг 1/2] Защита от случайного ввода и вставки кода (лимит 3 символа через msvcrt) в red_digest_exporter.py"
+      "version": "v2.2-inverted-heading-hierarchy-compact-v2",
+      "date": "2026-12-10 10:46",
+      "desc": "[Шаг 2/2] Компактная иерархия заголовков (### файл -> ## группа -> # ветка) в red_digest_exporter.py"
     }
   },
   "steam_digest_core.py": {
     "full": {
-      "version": "v1.0-steam-digest-core-red-green-all",
-      "date": "2026-12-10 10:17",
-      "desc": "[Шаг 1/3] Создание автономного движка steam_digest_core.py для выгрузки красных/зелёных/всех веток в 000_Start_log/"
+      "version": "v1.1-compact-cat-and-full-topic-title",
+      "date": "2026-12-10 10:46",
+      "desc": "[Шаг 1/2] Сокращение путей разделов и извлечение полного заголовка темы в steam_digest_core.py"
     }
   }
 }

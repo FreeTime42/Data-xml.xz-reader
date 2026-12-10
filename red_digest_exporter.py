@@ -1,6 +1,6 @@
-# BUILD: v2.1-safe-3char-input-guard | DATE: 2026-12-10 10:22
+# BUILD: v2.2-inverted-heading-hierarchy-compact-v2 | DATE: 2026-12-10 10:48
 # ENCODING: UTF-8 (no BOM)
-# CODE: (red_digest_exporter_v21_safe_3char_input_guard_u8) — Replaces raw input() with a 3-char bounded msvcrt reader that flushes paste bursts and rejects non-menu inputs safely
+# CODE: (red_digest_exporter_v22_inverted_heading_hierarchy_compact_v2_u8) — Uses H3 for file title, H2 for group sections, and H1 for branch items without redundant backticks or category prefixes
 
 import msvcrt, os, time
 from datetime import datetime
@@ -78,8 +78,8 @@ def export_steam_digest(color='1', mode='2', base_dir=None):
 
     head = [
         f"## Сводка: {label} ({datetime.now().strftime('%Y-%m-%d %H:%M')})\n"
-        f"- Всего в кэше: зелёных **{res['ok_tot']}** | красных **{res['bad_tot']}** | выбрано в БД: **{res['matched']}**\n"
-        + "\n".join(f"- **{g}**: `{len(arr)}` веток" for g, arr in sorted(groups.items()))
+        f"- В кэше: зелёных **{res['ok_tot']}** | красных **{res['bad_tot']}** | в БД: **{res['matched']}**\n"
+        + "\n".join(f"- **{g}**: {len(arr)}" for g, arr in sorted(groups.items()))
     ]
     saved = []
     if mode in ('1', '3'):
@@ -87,23 +87,23 @@ def export_steam_digest(color='1', mode='2', base_dir=None):
         for g in sorted(groups.keys()):
             arr = sorted(groups[g], key=lambda x: -x[0])
             b1.append(
-                f"## {g} ({len(arr)} веток)\n"
-                + "\n".join(f"{i}. `{d}` (сидов: {sd}, тем: {len(r)})" for i, (sd, d, r, _) in enumerate(arr, 1))
+                f"## {g} ({len(arr)})\n"
+                + "\n".join(f"# {i}. {d} (sd:{sd}, тем:{len(r)})" for i, (sd, d, r, _) in enumerate(arr, 1))
             )
-        saved += core.save_volumes(out_dir, f"{iso_d}_audit_{slug}_v1_digest", f"Выжимка ({label}) v1 — только ветки", b1)
+        saved += core.save_volumes(out_dir, f"{iso_d}_audit_{slug}_v1_digest", f"Выжимка ({label}) v1 — ветки", b1)
     if mode in ('2', '3'):
         b2 = list(head)
         for g in sorted(groups.keys()):
             arr = sorted(groups[g], key=lambda x: -x[0])
-            b2.append(f"## {g} ({len(arr)} веток)")
+            b2.append(f"## {g} ({len(arr)})")
             for i, (sd, d, r, info) in enumerate(arr, 1):
-                ls = [f"### {i}. `{d}` (сидов: {sd}, тем: {len(r)})"]
+                ls = [f"# {i}. {d} (sd:{sd}, тем:{len(r)})"]
                 if info:
-                    ls.append(f"- *{info}*")
+                    ls.append(f"- {info}")
                 for sd1, rn, fc in r[:4]:
-                    ls.append(f"- `{rn}` | *{fc}* | sd:{sd1}")
+                    ls.append(f"- {rn} | {fc} | sd:{sd1}")
                 if len(r) > 4:
-                    ls.append(f"- *...и ещё {len(r) - 4} тем*")
+                    ls.append(f"- ...ещё {len(r) - 4}")
                 b2.append("\n".join(ls))
         saved += core.save_volumes(out_dir, f"{iso_d}_audit_{slug}_v2_digest", f"Выжимка ({label}) v2 — ветки + темы", b2)
 

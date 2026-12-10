@@ -1,6 +1,6 @@
-# BUILD: v1.0-steam-digest-core-red-green-all | DATE: 2026-12-10 10:18
+# BUILD: v1.1-compact-cat-and-full-topic-title | DATE: 2026-12-10 10:46
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_digest_core_v10_extracts_red_green_all_branches_u8) — Self-contained core module that filters red, green, or all Steam cache branches with inner releases and writes <=45KB volumes into 000_Start_log/
+# CODE: (steam_digest_core_v11_compacts_cat_and_extracts_full_topic_title_u8) — Strips redundant 'Игры > Игры для Windows > ' category prefix and extracts full topic title for dense v2 digest output
 
 import glob, json, lzma, os, re, unicodedata
 from collections import defaultdict
@@ -33,6 +33,11 @@ def norm_key(s):
     s = re.sub(r'\b(ii|iii|iv|v|vi|vii|viii|ix|x)\b', lambda m: ROM_MAP[m.group(1)], _fold(s).lower())
     return re.sub(r'[^a-zа-яё0-9]+', '', s)
 
+def short_cat(raw):
+    s = str(raw or '').strip()
+    s = re.sub(r'^Игры\s*>\s*Игры для Windows\s*>\s*', '', s, flags=re.I)
+    return re.sub(r'^Игры\s*>\s*', '', s, flags=re.I)
+
 def load_xz_keys(xz_path):
     keys = set()
     if os.path.exists(xz_path):
@@ -64,7 +69,7 @@ def save_volumes(out_dir, prefix, title, blocks):
     for idx, body in enumerate(parts, 1):
         fn = f"{prefix}-part-{idx}-of-{tot}.md"
         fp = os.path.join(out_dir, fn)
-        full = f"# {title} | Часть {idx}/{tot}\n\n{body}\n\n[END OF PART {idx}/{tot}]\n"
+        full = f"### {title} | Часть {idx}/{tot}\n\n{body}\n\n[END OF PART {idx}/{tot}]\n"
         with open(fp + '.tmp', 'w', encoding='utf-8', newline='\n') as f: f.write(full)
         os.replace(fp + '.tmp', fp)
         saved.append(fn)
@@ -104,14 +109,14 @@ def collect_branches(base, color='1'):
 
     br_rels, br_disp = defaultdict(list), {}
     for it in items:
-        r_name = str(it.get('name') or it.get('title') or '').strip()
+        r_name = str(it.get('raw_title') or it.get('orig_title') or it.get('title') or it.get('name') or '').strip()
         for b in (it.get('branches') or [r_name]):
             bs = str(b or '').strip()
             if not bs: continue
             nk = norm_q(bs)
             if nk in rv_map:
                 br_disp.setdefault(nk, bs)
-                br_rels[nk].append((int(it.get('seeds') or 0), r_name, str(it.get('folder_cat') or '').strip()))
+                br_rels[nk].append((int(it.get('seeds') or 0), r_name, short_cat(it.get('folder_cat'))))
 
     groups = defaultdict(list)
     for nk, disp in br_disp.items():
