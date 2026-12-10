@@ -311,6 +311,7 @@
       ],
       "functions": [
         "_sd",
+        "_write_atom",
         "flush_all",
         "_c_get",
         "_c_set",
@@ -352,6 +353,7 @@
         "is_good_match",
         "pick_main",
         "tier_ru",
+        "notify_user_activity",
         "set_bg_queue",
         "_build_global_q",
         "_get_tag_map",
@@ -480,7 +482,7 @@
       "functions": []
     },
     "3_ui_tab3_5.py": {
-      "role": "Debounces screen branch list and active sort key/direction from render3() to POST /api/steam_bg_q for two-stage background Steam lookup",
+      "role": "Limits syncBgQueue3() payload from 600 items down to the top 15 visible screen items so P2 screen queue never floods background budget",
       "blocks": [],
       "functions": []
     },

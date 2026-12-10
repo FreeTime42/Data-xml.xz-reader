@@ -1,6 +1,6 @@
-# BUILD: v2.6-three-digest-modes-base-analysis-full-raw | DATE: 2026-12-10 15:18
+# BUILD: v2.7-verbatim-full-title-without-exceptions | DATE: 2026-12-10 16:02
 # ENCODING: UTF-8 (no BOM)
-# CODE: (red_digest_exporter_v26_three_digest_modes_base_analysis_full_raw_u8) — Implements 3 digest modes (1=Base branch names, 2=Branch analysis with Steam responses, 3=Full verbatim original release titles) across Red, Green, or All DB games
+# CODE: (red_digest_exporter_v27_verbatim_full_title_without_exceptions_u8) — Renders complete verbatim full_title, metadata, and full category path for every single release without truncation in Mode 3 digest
 
 import msvcrt, os, time
 from datetime import datetime
@@ -70,7 +70,7 @@ def _fmt_sd_list(sds):
 
 def _merge_analysis_lines(rels):
     grouped, order = {}, []
-    for sd1, clean_nm, _orig, short_fc, _full_fc in rels:
+    for sd1, clean_nm, _orig, short_fc, _full_fc, _meta in rels:
         key = (clean_nm, short_fc)
         if key not in grouped:
             grouped[key] = []
@@ -78,7 +78,7 @@ def _merge_analysis_lines(rels):
         grouped[key].append(sd1)
     return [f"  - {nm} | {fc} | {_fmt_sd_list(grouped[(nm, fc)])}" for nm, fc in order]
 
-def export_steam_digest(color='1', mode='2', base_dir=None):
+def export_steam_digest(color='1', mode='3', base_dir=None):
     base = base_dir or os.path.dirname(os.path.abspath(__file__))
     core = _load_core(base)
     res = core.collect_branches(base, color=color)
@@ -112,10 +112,7 @@ def export_steam_digest(color='1', mode='2', base_dir=None):
             b2.append(f"=== {g} ({len(arr)}) ===")
             for i, (sd, d, r, info) in enumerate(arr, 1):
                 ls = [f"{i}. {d} | sd:{sd} | тем:{len(r)}", f"  - {info}"]
-                merged = _merge_analysis_lines(r)
-                ls.extend(merged[:5])
-                if len(merged) > 5:
-                    ls.append(f"  - ...ещё {len(merged) - 5} групп")
+                ls.extend(_merge_analysis_lines(r))
                 b2.append("\n".join(ls))
         saved += core.save_volumes(out_dir, f"{iso_d}_audit_{slug}_analysis_digest", f"Выжимка ({label}) — Анализ-Веток", b2)
     elif mode == '3':
@@ -125,10 +122,10 @@ def export_steam_digest(color='1', mode='2', base_dir=None):
             b3.append(f"=== {g} ({len(arr)}) ===")
             for i, (sd, d, r, info) in enumerate(arr, 1):
                 ls = [f"{i}. {d} | sd:{sd} | тем:{len(r)}", f"  - {info}"]
-                for sd1, _cn, orig_full, _sfc, full_fc in r:
-                    ls.append(f"  * [sd:{sd1}] {orig_full} || Раздел: {full_fc}")
+                for sd1, _cn, orig_full, _sfc, full_fc, meta_s in r:
+                    ls.append(f"  * [sd:{sd1}] {orig_full}\n    Раздел: {full_fc} | {meta_s}")
                 b3.append("\n".join(ls))
-        saved += core.save_volumes(out_dir, f"{iso_d}_audit_{slug}_full_digest", f"Выжимка ({label}) — Полный (оригиналы от и до)", b3)
+        saved += core.save_volumes(out_dir, f"{iso_d}_audit_{slug}_full_digest", f"Выжимка ({label}) — Полный (оригиналы от и до без исключений)", b3)
 
     for fn in saved:
         print(f"[SAVED] 000_Start_log/{fn}")
@@ -146,8 +143,8 @@ def run_interactive(base_dir=None):
     print("\n--- УРОВЕНЬ 2: ТИП ВЫЖИМКИ -> 000_Start_log/ ---")
     print("  [1] Базовый (только чистые имена веток)")
     print("  [2] Анализ-Веток (ветка + Steam + сгруппированные имена)")
-    print("  [3] Полный (оригинальные названия раздач от и до)")
-    m = _ask_choice("Выберите тип выжимки [1/2/3, Enter=2]: ", default='2')
+    print("  [3] Полный (оригинальные названия раздач от и до без исключений)")
+    m = _ask_choice("Выберите тип выжимки [1/2/3, Enter=3]: ", default='3')
     if not m or m == '__RETRY__':
         return
     export_steam_digest(color=c, mode=m, base_dir=base_dir)

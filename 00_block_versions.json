@@ -477,16 +477,16 @@
   },
   "red_digest_exporter.py": {
     "full": {
-      "version": "v2.6-three-digest-modes-base-analysis-full-raw",
-      "date": "2026-12-10 15:14",
-      "desc": "0.531 В red_digest_exporter.py три типа выжимки (Базовый / Анализ-Веток / Полный оригинал от и до)"
+      "version": "v2.7-verbatim-full-title-without-exceptions",
+      "date": "2026-12-10 16:00",
+      "desc": "0.546 В red_digest_exporter.py вывод полного оригинала full_title без исключений в 3-м режиме выжимки red_digest_exporter.py"
     }
   },
   "steam_digest_core.py": {
     "full": {
-      "version": "v1.3-collect-all-db-games-and-full-raw-titles",
-      "date": "2026-12-10 15:14",
-      "desc": "0.530 В steam_digest_core.py поддержка всех игр из БД (включая серые непроверенные) и полных оригинальных заголовков"
+      "version": "v1.6-split-50kb-strictly-by-whole-branches",
+      "date": "2026-12-10 16:01",
+      "desc": "0.548 В steam_digest_core.py нарезка томов выжимки по 50 КБ строго по границам целых веток без обрезки и разрывов"
     }
   },
   "task_guard.py": {
@@ -547,9 +547,9 @@
   },
   "_meta": {
     "seq": {
-      "version": "0.544",
-      "date": "2026-12-10 15:47",
-      "desc": "0.544 В 3_steam.py (cache) уменьшение интервала автосохранения steam_cache.json и steam_rate.json до 15 секунд (компактный блок cache)"
+      "version": "0.548",
+      "date": "2026-12-10 16:01",
+      "desc": "0.548 В steam_digest_core.py нарезка томов выжимки по 50 КБ строго по границам целых веток без обрезки и разрывов"
     }
   }
 }

@@ -1,11 +1,11 @@
-# BUILD: v1.3-collect-all-db-games-and-full-raw-titles | DATE: 2026-12-10 15:16
+# BUILD: v1.6-split-50kb-strictly-by-whole-branches | DATE: 2026-12-10 16:04
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_digest_core_v13_collects_all_db_games_and_full_raw_titles_u8) — Adds color='3' mode covering all games in database.json (including unchecked gray branches) and preserves full original release titles
+# CODE: (steam_digest_core_v16_splits_50kb_strictly_by_whole_branches_u8) — Splits digest volumes at ~50 KB strictly between whole branch blocks so no branch is ever truncated or split mid-entry
 
 import glob, json, lzma, os, re, unicodedata
 from collections import defaultdict
 
-MAX_PART_BYTES = 44000
+MAX_PART_BYTES = 50000
 ROM_MAP = {'ii': '2', 'iii': '3', 'iv': '4', 'v': '5', 'vi': '6', 'vii': '7', 'viii': '8', 'ix': '9', 'x': '10'}
 ED_RX = re.compile(r'(?:[:\-–—.]\s*)?\b(4k/hd|hd edition|hd|remastered|definitive edition|goty|complete edition|enhanced edition|ultimate edition|gold edition|deluxe edition|special edition|collectors? edition|ultimate|complete|definitive|deluxe|special|pack|expansion|gold|enhanced|plus|edition|for\s+pc|full|dlc|mod)\b\s*$', re.I)
 
@@ -59,10 +59,13 @@ def save_volumes(out_dir, prefix, title, blocks):
     for blk in blocks:
         bsz = len(blk.encode('utf-8')) + 2
         if cur and cur_sz + bsz > MAX_PART_BYTES:
-            parts.append("\n\n".join(cur)); cur, cur_sz = [blk], bsz
+            parts.append("\n\n".join(cur))
+            cur, cur_sz = [blk], bsz
         else:
-            cur.append(blk); cur_sz += bsz
-    if cur: parts.append("\n\n".join(cur))
+            cur.append(blk)
+            cur_sz += bsz
+    if cur:
+        parts.append("\n\n".join(cur))
     tot = len(parts)
     saved = []
     for idx, body in enumerate(parts, 1):
@@ -108,8 +111,9 @@ def collect_branches(base, color='1'):
     for it in items:
         fc_full = str(it.get('folder_cat') or '').strip()
         if not fc_full.lower().startswith('игры >'): continue
-        orig_full = str(it.get('raw_title') or it.get('orig_title') or it.get('title') or it.get('name') or '').strip()
-        clean_nm = str(it.get('name') or it.get('title') or orig_full).strip()
+        orig_full = str(it.get('full_title') or it.get('raw_title') or it.get('orig_title') or it.get('title') or it.get('name') or '').strip()
+        clean_nm = str(it.get('title') or it.get('name') or orig_full).strip()
+        meta_s = f"tid:{it.get('topic_id') or it.get('id') or '-'} | авт:{it.get('author') or '-'} | {it.get('size_mb') or 0}MB | dl:{it.get('downloads') or 0}"
         for b in (it.get('branches') or [clean_nm]):
             bs = str(b or '').strip()
             if not bs: continue
@@ -119,7 +123,7 @@ def collect_branches(base, color='1'):
             if color == '1' and (not val or val.get('ok')): continue
             if color == '2' and (not val or not val.get('ok')): continue
             br_disp.setdefault(nk, bs)
-            br_rels[nk].append((int(it.get('seeds') or 0), clean_nm, orig_full, short_cat(fc_full), fc_full))
+            br_rels[nk].append((int(it.get('seeds') or 0), clean_nm, orig_full, short_cat(fc_full), fc_full, meta_s))
 
     groups, gray_tot = defaultdict(list), 0
     for nk, disp in br_disp.items():
