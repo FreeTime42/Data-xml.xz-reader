@@ -1,6 +1,6 @@
-# BUILD: v1.1-steam-paused-by-default | DATE: 2026-12-11 11:08
+# BUILD: v1.2-block-client-pump-rev-when-paused | DATE: 2026-12-11 11:17
 # ENCODING: UTF-8 (no BOM)
-# CODE: (sys_modules_steam_hp_toggle_v11_paused_default_u8) — Sets _PAUSED = True by default on server startup so Steam background and screen polling stay off until manually started
+# CODE: (sys_modules_steam_hp_toggle_v12_block_client_pump_u8) — Wraps window.pumpRevQ and window.schedRevVis so zero Steam requests fire from browser while STM_BG_PAUSED is true
 
 import threading
 
@@ -22,7 +22,20 @@ JS_PLUGIN = r"""
   if(window._stmHpToggleInit)return;window._stmHpToggleInit=true;
   window.STM_BG_PAUSED=true;
   const sl=String.fromCharCode(47),uTgl=['','api','steam_bg_toggle'].join(sl);
+  function wrapClientPump(){
+    ['pumpRevQ','schedRevVis'].forEach(fn=>{
+      const orig=window[fn];
+      if(typeof orig==='function'&&!orig._hpWrapped){
+        const w=function(){
+          if(window.STM_BG_PAUSED){if(typeof REV_Q!=='undefined')REV_Q.length=0;return;}
+          return orig.apply(this,arguments);
+        };
+        w._hpWrapped=true;window[fn]=w;
+      }
+    });
+  }
   function paintBtn(){
+    wrapClientPump();
     const tEl=document.getElementById('stm_tbl_hp');if(!tEl)return;
     let btn=document.getElementById('stm_hp_tgl_btn');
     if(!btn){
@@ -55,8 +68,9 @@ JS_PLUGIN = r"""
       if(d&&d.ok){window.STM_BG_PAUSED=Boolean(d.paused);paintBtn();}
     }catch(e){void 0;}
   }
-  setInterval(paintBtn,450);
+  wrapClientPump();
+  setInterval(paintBtn,250);
   setInterval(syncState,2500);
-  setTimeout(syncState,120);
+  setTimeout(syncState,80);
 })();
 """

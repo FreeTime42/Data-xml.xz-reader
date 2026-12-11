@@ -638,9 +638,9 @@
   },
   "sys-modules/steam/hp_toggle.py": {
     "full": {
-      "version": "v1.1-steam-paused-by-default",
-      "date": "2026-12-11 11:09",
-      "desc": "0.616 В sys-modules/steam/hp_toggle.py шаг 1 — установка паузы опроса Steam по умолчанию (_PAUSED = True)"
+      "version": "v1.2-block-client-pump-rev-when-paused",
+      "date": "2026-12-11 11:17",
+      "desc": "0.621 В sys-modules/steam/hp_toggle.py блокировка клиентской очереди pumpRevQ/schedRevVis в sys-modules/steam/hp_toggle.py при включённой паузе Steam"
     }
   },
   "sys-modules/updater/tail_guard.py": {
@@ -701,9 +701,9 @@
   },
   "_meta": {
     "seq": {
-      "version": "0.620",
-      "date": "2026-12-11 11:14",
-      "desc": "0.620 В sys-modules/parser/raw_branches.py создание недостающего модуля sys-modules/parser/raw_branches.py (1 раздача = 1 голая ветка без автосклеек) для работы пункта [5] и 2_branches.py"
+      "version": "0.621",
+      "date": "2026-12-11 11:17",
+      "desc": "0.621 В sys-modules/steam/hp_toggle.py блокировка клиентской очереди pumpRevQ/schedRevVis в sys-modules/steam/hp_toggle.py при включённой паузе Steam"
     }
   }
 }
