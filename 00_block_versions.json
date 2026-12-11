@@ -711,11 +711,18 @@
       "desc": "0.635 В sys-modules/parser/game_core.py шаг 2а-1 — создание модуля sys-modules/parser/game_core.py (стандартный срез технического хвоста [P]/[L]/(Год) без трогания изданий)"
     }
   },
+  "sys-modules/console/input_guard.py": {
+    "full": {
+      "version": "v1.0-flush-console-input-on-paste",
+      "date": "2026-12-11 12:30",
+      "desc": "0.638 В sys-modules/console/input_guard.py шаг 1/2 — создание модуля sys-modules/console/input_guard.py с аппаратным сбросом буфера ввода (FlushConsoleInputBuffer) при вставке"
+    }
+  },
   "_meta": {
     "seq": {
-      "version": "0.637",
-      "date": "2026-12-11 12:24",
-      "desc": "0.637 В 3_ui_tab3_5.py шаг 2б — включение стандартной группировки веток по ядру игры (с нормализацией II (2) == 2 и двуязычных имён, без трогания изданий)"
+      "version": "0.638",
+      "date": "2026-12-11 12:30",
+      "desc": "0.638 В sys-modules/console/input_guard.py шаг 1/2 — создание модуля sys-modules/console/input_guard.py с аппаратным сбросом буфера ввода (FlushConsoleInputBuffer) при вставке"
     }
   }
 }

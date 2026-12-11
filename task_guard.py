@@ -78,6 +78,8 @@ def log_event(base_dir, kind, detail, dur_sec=None, is_exit=False):
 
 def init_session_guard(base_dir):
     _STATE['base'] = base_dir; _STATE['closed'] = False
+    try: _get_inp_guard().flush_win_input()
+    except Exception: pass
     is_reload = os.environ.pop('RT_CONSOLE_RELOAD', '') == '1'
     log_event(base_dir, 'RELOAD' if is_reload else 'START', 'Перезапуск консоли после обновления' if is_reload else 'Запуск главной консоли')
     def _on_exit():
@@ -93,36 +95,15 @@ def mark_exit(base_dir, reason):
     print("[GUARD] Формирую итоговый авто-отчёт сессии в 000_Start_log/...", flush=True)
     log_event(base, 'EXIT', f"{reason} (последнее: {_STATE['last_task']})", is_exit=True)
 
+def _get_inp_guard():
+    b = _STATE.get('base') or os.path.dirname(os.path.abspath(__file__))
+    sp = spec_from_file_location('inp_grd_m', os.path.join(b, 'sys-modules', 'console', 'input_guard.py'))
+    m = module_from_spec(sp); sp.loader.exec_module(m); return m
+
 def read_cmd_esc(get_clip_fn, max_len=5, esc_mode='double'):
-    while msvcrt.kbhit(): msvcrt.getch()
-    print("Введите команду или нажмите Ctrl+V для обновления: ", end='', flush=True)
-    buf, last_esc = [], 0.0
-    while True:
-        ch = msvcrt.getwch()
-        if ch == '\x1b':
-            if esc_mode == 'single': print("\n[ESC] Возврат в главное меню..."); return '0'
-            now = time.perf_counter()
-            if now - last_esc <= 1.5:
-                print("\n[ESC x2] Выход из консоли...")
-                mark_exit(_STATE['base'], 'Выход по двойному Esc из главного меню'); return '0'
-            last_esc = now
-            print("\n\033[93m[ESC] Нажмите Esc ещё раз для выхода из консоли (или введите команду): \033[0m", end='', flush=True)
-            buf.clear(); continue
-        if ch == '\x16' or msvcrt.kbhit():
-            time.sleep(0.05)
-            while msvcrt.kbhit(): msvcrt.getch()
-            clip = get_clip_fn() if callable(get_clip_fn) else ''
-            if re.search(r'(?m)^#\s*TARGET:', clip):
-                print("\n\033[92m[⚡] Обнаружен патч в буфере — запускаю [1] Обновление...\033[0m")
-                os.environ['RT_CONSOLE_RELOAD'] = '1'; return '1_auto'
-            print("\n\033[93m[INFO] В буфере нет патча (# TARGET:) — вставка отклонена.\033[0m"); return ''
-        if ch in ('\r', '\n') or len(buf) >= max_len:
-            if ch not in ('\r', '\n'): buf.append(ch); print(ch, end='', flush=True)
-            print(); return ''.join(buf).strip()
-        if ch == '\x03': mark_exit(_STATE['base'], 'Прерывание по Ctrl+C'); return '0'
-        if ch == '\b':
-            if buf: buf.pop(); print('\b \b', end='', flush=True)
-        elif ch.isprintable(): buf.append(ch); print(ch, end='', flush=True)
+    b = _STATE.get('base') or os.path.dirname(os.path.abspath(__file__))
+    return _get_inp_guard().read_cmd_safe(get_clip_fn, mark_exit, b, max_len=max_len, esc_mode=esc_mode)
+
 
 def run_guarded_py(base_dir, fn, new_win=False, label=None, args=None):
     fp = os.path.join(base_dir, fn); tname = label or fn
