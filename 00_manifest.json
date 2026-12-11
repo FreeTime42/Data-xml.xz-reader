@@ -423,12 +423,16 @@
       ]
     },
     "3_steam_vault.py": {
-      "role": "Fixes 'NoneType' object is not subscriptable during sync_vault_from_sources() and calls _io.clear_b_cache() cleanly",
-      "blocks": [],
+      "role": "Marks core and sync blocks in 3_steam_vault.py and skips writing empty records when fetch_store_page returns err=True",
+      "blocks": [
+        "core",
+        "sync"
+      ],
       "functions": [
         "_g",
         "_safe_fx",
         "_resolve_aid",
+        "_is_empty_blue",
         "vault_preload_all_revs",
         "vault_quick_rev",
         "vault_main_card",
@@ -614,7 +618,10 @@
     "42_analyzer.py": {
       "role": "Исполнитель одноразовых диагностических и сервисных скриптов через 0_update.py",
       "blocks": [],
-      "functions": []
+      "functions": [
+        "_dir_stat",
+        "_fmt"
+      ]
     },
     "4_clean.py": {
       "role": "Очистка кэша, временных отчётов и баз с защитой пользовательских меток и сохранений",

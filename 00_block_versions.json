@@ -50,9 +50,9 @@
   },
   "1_console.py": {
     "helpers": {
-      "version": "v5.5-single-instance-console-guard-close-duplicate",
-      "date": "2026-12-10 16:15",
-      "desc": "0.554 В 1_console.py (helpers) проверка уже запущенной консоли при старте и закрытие дубликата с фокусом на первую"
+      "version": "v5.6-auto-move-root-xml-xz-to-local-data",
+      "date": "2026-12-11 08:58",
+      "desc": "0.583 В 1_console.py (helpers) авто-перенос архивов *.xml.xz из корня проекта в local_data/xml/ при проверке статуса баз"
     },
     "menu": {
       "version": "v6.6-remove-local-data-and-order-main-menu-1-to-6",
@@ -77,9 +77,9 @@
       "desc": "Записываем 1-ю половину 3_steam.py (блок cache + маркеры api) 1/2"
     },
     "api_core": {
-      "version": "v2.9-preload-vault-revs-on-get-all-cached",
-      "date": "2026-12-10 19:02",
-      "desc": "0.559 В 3_steam.py (api_core) мгновенный подхват оценок из steam_vault при старте страницы и двойная индексация AppID"
+      "version": "v3.0-propagate-search-net-err-flag",
+      "date": "2026-12-11 08:46",
+      "desc": "0.580 В 3_steam.py (api_core) шаг 1/3 — проброс флага сетевой ошибки net_err из _find_app_cand"
     },
     "api_cards": {
       "version": "v3.0-intercept-outgoing-empty-search-command",
@@ -242,9 +242,9 @@
       "desc": "[Шаг 2/3] Разбиение 3_steam_dict.py на блоки match и worker + заливка BLOCK: match (< 3.5 КБ)"
     },
     "worker": {
-      "version": "v6.3-log-empty-commands-archive-stats",
-      "date": "2026-12-10 20:15",
-      "desc": "0.571 В 3_steam_dict.py (worker) [Шаг 3/3 ч.1] Вывод счётчика архива пустых команд (пуст:N) в лог воркера 3_steam_dict.py (BLOCK: worker)"
+      "version": "v6.4-net-error-flag-and-worker-backoff",
+      "date": "2026-12-11 08:37",
+      "desc": "0.576 В 3_steam_dict.py (worker) шаг 1/3 — флаг сетевой ошибки err в fetch_store_page и пауза воркера _bg_worker при обрыве сети"
     },
     "match": {
       "version": "v6.2-delegate-match-to-steam-dict-page0",
@@ -310,9 +310,9 @@
   },
   "000_start_ai.py": {
     "full": {
-      "version": "v7.3-add-steam-fetch-and-clean-modules-to-bootstrap",
-      "date": "2026-12-09 20:09",
-      "desc": "[Шаг 3/3] Добавляем автономные модули 3_steam_fetch.py и 3_steam_clean.py и справочник steam_clean.txt.xz в карту тихого старта 000_start_ai.py"
+      "version": "v7.4-raw-bootstrap-string-fix-syntax-warning",
+      "date": "2026-12-11 08:42",
+      "desc": "0.579 В 000_start_ai.py перевод AI_BOOTSTRAP на raw-строку r\"\"\"...\"\"\" в 000_start_ai.py для устранения SyntaxWarning '\\s' на 41-й строке"
     }
   },
   "tests/test_parsers.py": {
@@ -554,9 +554,19 @@
   },
   "3_steam_vault.py": {
     "full": {
-      "version": "v2.1-fix-sync-vault-none-and-use-clear-cache",
-      "date": "2026-12-10 20:57",
-      "desc": "0.573 В 3_steam_vault.py "
+      "version": "v2.2-split-blocks-and-guard-network-error",
+      "date": "2026-12-11 08:38",
+      "desc": "0.577 В 3_steam_vault.py шаг 2а/3 — разметка 3_steam_vault.py на блоки core и sync + защита vault_quick_rev от записи при сетевом сбое"
+    },
+    "sync": {
+      "version": "v2.5-unpack-search-net-err-in-main-card",
+      "date": "2026-12-11 08:47",
+      "desc": "0.582 В 3_steam_vault.py (sync) шаг 3а/3 — распаковка 4-кортежа _find_app_cand в vault_main_card (3_steam_vault.py, BLOCK: sync) без записи красной метки в офлайне"
+    },
+    "core": {
+      "version": "v2.4-guard-quick-rev-on-search-net-err",
+      "date": "2026-12-11 08:46",
+      "desc": "0.581 В 3_steam_vault.py (core) шаг 2/3 — защита vault_quick_rev и vault_main_card от записи красной метки при сетевой ошибке поиска _find_app_cand"
     }
   },
   "3_steam_vault_io.py": {
@@ -575,9 +585,9 @@
   },
   "_meta": {
     "seq": {
-      "version": "0.575",
-      "date": "2026-12-10 20:58",
-      "desc": "0.575 В 3_steam_dict_0.py "
+      "version": "0.583",
+      "date": "2026-12-11 08:58",
+      "desc": "0.583 В 1_console.py (helpers) авто-перенос архивов *.xml.xz из корня проекта в local_data/xml/ при проверке статуса баз"
     }
   }
 }

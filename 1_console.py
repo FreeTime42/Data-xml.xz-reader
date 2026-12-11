@@ -11,9 +11,9 @@ DATA_DIR = os.path.join(BASE, 'local_data', 'data')
 STATE_F = os.path.join(DATA_DIR, '_viewer.json')
 
 # === BLOCK: helpers ===
-# BUILD: v5.5-single-instance-console-guard-close-duplicate | DATE: 2026-12-10 16:18
+# BUILD: v5.6-auto-move-root-xml-xz-to-local-data | DATE: 2026-12-11 08:58
 # ENCODING: UTF-8 (no BOM)
-# CODE: (console_1_v55_single_instance_console_guard_closes_duplicate_u8) — Uses Windows named mutex and window title lookup in 1_console.py to focus an existing console instance and immediately close any duplicate window
+# CODE: (console_1_v56_auto_moves_root_xml_xz_to_local_data_u8) — Automatically moves any *.xml.xz placed in the project root into local_data/xml/ inside db_status_line()
 
 import ctypes, datetime, glob, re, time
 from urllib.request import Request, urlopen
@@ -108,6 +108,14 @@ def fmt_upd_and_task(hist):
 def db_status_line():
     G, R, X = '\033[92m', '\033[91m', '\033[0m'
     xd = os.path.join(BASE, 'local_data', 'xml')
+    for rx in glob.glob(os.path.join(glob.escape(BASE), '*.xml.xz')):
+        try:
+            os.makedirs(xd, exist_ok=True)
+            dst = os.path.join(xd, os.path.basename(rx))
+            if not os.path.exists(dst):
+                os.replace(rx, dst)
+        except OSError:
+            pass
     xzs = glob.glob(os.path.join(glob.escape(xd), '*.xml.xz'))
     dbs = glob.glob(os.path.join(glob.escape(xd), '*.db'))
     jp = os.path.join(DATA_DIR, 'database.json')

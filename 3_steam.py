@@ -110,9 +110,9 @@ def _get_json(url, timeout=10):
 # === END BLOCK: cache ===
 
 # === BLOCK: api_core ===
-# BUILD: v2.9-preload-vault-revs-on-get-all-cached | DATE: 2026-12-10 19:05
+# BUILD: v3.0-propagate-search-net-err-flag | DATE: 2026-12-11 08:47
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_3_v29_preloads_vault_revs_on_get_all_cached_u8) — Calls vault_preload_all_revs() inside get_all_cached_revs() and indexes steam_clean.txt.xz with both normalizers for instant 0-HP AppID vault lookup
+# CODE: (steam_3_v30_propagates_search_net_err_flag_u8) — Returns 4-tuple (cand, cc, fallback, net_err) from _find_app_cand when all storesearch attempts fail due to network errors
 
 _cc = lambda c: c if c in ('RU', 'US', 'KZ') else 'RU'
 _regs = lambda c: [c] if c in ('US', 'KZ') else ['RU', 'US', 'KZ']
@@ -169,14 +169,17 @@ def _find_app_cand(qn, cc, sd, force=False):
             for fn in (_STM_NORM_FN, sd.norm_q):
                 if (sk := fn(sq)) in lidx:
                     aid, snm = lidx[sk]
-                    return {'id': int(aid), 'name': snm}, cc, False
+                    return {'id': int(aid), 'name': snm}, cc, False, False
+    any_http_ok = False
     for sq in qs:
         for reg in _regs(cc):
             sr = search_raw(sq, reg, force)
             if not sr.get('ok'): continue
+            any_http_ok = True
             cand = sd.pick_main(json.loads(sr.get('raw', '{}')).get('items', []), qn)
-            if cand and sd.is_good_match(cand.get('name', ''), qn): return cand, sr.get('cc', reg), bool(sr.get('fallback'))
-    return None, cc, False
+            if cand and sd.is_good_match(cand.get('name', ''), qn):
+                return cand, sr.get('cc', reg), bool(sr.get('fallback')), False
+    return None, cc, False, bool(qs) and not any_http_ok
 
 def get_all_cached_revs():
     global _VAULT_HYDRATED
