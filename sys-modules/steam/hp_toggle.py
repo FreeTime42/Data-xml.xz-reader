@@ -1,6 +1,6 @@
-# BUILD: v1.2-block-client-pump-rev-when-paused | DATE: 2026-12-11 11:17
+# BUILD: v1.3-reset-blue-steam-buttons-on-paused-boot | DATE: 2026-12-11 11:22
 # ENCODING: UTF-8 (no BOM)
-# CODE: (sys_modules_steam_hp_toggle_v12_block_client_pump_u8) — Wraps window.pumpRevQ and window.schedRevVis so zero Steam requests fire from browser while STM_BG_PAUSED is true
+# CODE: (sys_modules_steam_hp_toggle_v13_resets_blue_buttons_u8) — Clears REV_IN/REV_Q and resets blue Steam buttons to neutral gray while STM_BG_PAUSED is true
 
 import threading
 
@@ -27,15 +27,32 @@ JS_PLUGIN = r"""
       const orig=window[fn];
       if(typeof orig==='function'&&!orig._hpWrapped){
         const w=function(){
-          if(window.STM_BG_PAUSED){if(typeof REV_Q!=='undefined')REV_Q.length=0;return;}
+          if(window.STM_BG_PAUSED){
+            if(typeof REV_Q!=='undefined')REV_Q.length=0;
+            if(typeof REV_IN!=='undefined')REV_IN.clear();
+            return;
+          }
           return orig.apply(this,arguments);
         };
         w._hpWrapped=true;window[fn]=w;
       }
     });
   }
+  function resetIdleButtons(){
+    if(!window.STM_BG_PAUSED)return;
+    if(typeof REV_Q!=='undefined')REV_Q.length=0;
+    if(typeof REV_IN!=='undefined')REV_IN.clear();
+    document.querySelectorAll('button[data-sq]').forEach(b=>{
+      const sq=b.dataset.sq||'',nk=typeof normStmK==='function'?normStmK(sq):sq;
+      const v=typeof REV_M!=='undefined'?(REV_M.get(sq)||REV_M.get(nk)):null;
+      if(!v){
+        b.style.background='#181c22';b.style.color='#718096';b.style.border='1px solid #2d3748';
+      }
+    });
+  }
   function paintBtn(){
     wrapClientPump();
+    resetIdleButtons();
     const tEl=document.getElementById('stm_tbl_hp');if(!tEl)return;
     let btn=document.getElementById('stm_hp_tgl_btn');
     if(!btn){
@@ -47,7 +64,7 @@ JS_PLUGIN = r"""
           const r=await fetch(uTgl),d=await r.json();
           if(d&&d.ok){
             window.STM_BG_PAUSED=Boolean(d.paused);
-            if(window.STM_BG_PAUSED&&typeof REV_Q!=='undefined'){REV_Q.length=0;if(typeof REV_IN!=='undefined')REV_IN.clear();}
+            if(window.STM_BG_PAUSED)resetIdleButtons();
             else if(typeof schedRevVis==='function')schedRevVis();
             paintBtn();
           }

@@ -638,9 +638,9 @@
   },
   "sys-modules/steam/hp_toggle.py": {
     "full": {
-      "version": "v1.2-block-client-pump-rev-when-paused",
-      "date": "2026-12-11 11:17",
-      "desc": "0.621 В sys-modules/steam/hp_toggle.py блокировка клиентской очереди pumpRevQ/schedRevVis в sys-modules/steam/hp_toggle.py при включённой паузе Steam"
+      "version": "v1.3-reset-blue-steam-buttons-on-paused-boot",
+      "date": "2026-12-11 11:20",
+      "desc": "0.622 В sys-modules/steam/hp_toggle.py сброс синей подсветки кнопок Steam (REV_M/REV_IN) на клиенте при старте на паузе"
     }
   },
   "sys-modules/updater/tail_guard.py": {
@@ -666,9 +666,9 @@
   },
   "sys-modules/parser/hybrid_merger.py": {
     "full": {
-      "version": "v1.2-exact-title-merge-and-raw-branches",
-      "date": "2026-12-11 11:12",
-      "desc": "0.617 В sys-modules/parser/hybrid_merger.py шаг 2б/3 — обновление sys-modules/parser/hybrid_merger.py: слияние двух баз строго по полному названию и 1 раздача = 1 голая ветка"
+      "version": "v1.3-smart-two-db-dedup-merge",
+      "date": "2026-12-11 11:22",
+      "desc": "0.623 В sys-modules/parser/hybrid_merger.py исправление слияния games_info.json + database.json в sys-modules/parser/hybrid_merger.py (HTML unescape, срез префиксов и сопоставление обновлённых версий)"
     }
   },
   "sys-modules/bridge/bridge_core.py": {
@@ -701,9 +701,9 @@
   },
   "_meta": {
     "seq": {
-      "version": "0.621",
-      "date": "2026-12-11 11:17",
-      "desc": "0.621 В sys-modules/steam/hp_toggle.py блокировка клиентской очереди pumpRevQ/schedRevVis в sys-modules/steam/hp_toggle.py при включённой паузе Steam"
+      "version": "0.623",
+      "date": "2026-12-11 11:22",
+      "desc": "0.623 В sys-modules/parser/hybrid_merger.py исправление слияния games_info.json + database.json в sys-modules/parser/hybrid_merger.py (HTML unescape, срез префиксов и сопоставление обновлённых версий)"
     }
   }
 }
