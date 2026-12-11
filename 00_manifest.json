@@ -64,9 +64,10 @@
       ]
     },
     "0_upd_stage.py": {
-      "role": "Removes 0_update.py and 0_map.py from SKIP_LOG so all project modules receive sequential event numbers in 00_block_versions.json",
+      "role": "Integrates sys-modules/updater/tail_guard.py into run_pass1 to validate # END_CHUNK checksums and log exact truncated tail lines on SyntaxError",
       "blocks": [],
       "functions": [
+        "_load_tail_guard",
         "write_atomic",
         "run_pass1",
         "run_pass2"
@@ -87,27 +88,9 @@
     },
     "1_console.py": {
       "role": "Главная консоль управления: меню команд, статус баз, управление сервером и авто-вставка Ctrl+V",
-      "blocks": [
-        "helpers",
-        "menu"
-      ],
+      "blocks": [],
       "functions": [
-        "_ensure_single_console",
-        "_fdate",
-        "_cut80",
-        "get_upd_hist",
-        "fmt_upd_and_task",
-        "db_status_line",
-        "stop_server",
-        "run_py",
-        "_fmt_box",
-        "_get_io",
-        "_get_guard",
-        "pause",
-        "read_cmd",
-        "_line4_status",
-        "_run_svc_cmd",
-        "_service_menu"
+        "_load_sub"
       ]
     },
     "2_br_clean.py": {
@@ -135,14 +118,9 @@
     },
     "2_branches.py": {
       "role": "Нормализация названий раздач, выделение базовых игр, франшиз и объединение антологий в ветки",
-      "blocks": [
-        "addon",
-        "main"
-      ],
+      "blocks": [],
       "functions": [
-        "_imp",
-        "_clean_br",
-        "_extract_addon_game",
+        "_ld_raw",
         "extract_branches"
       ]
     },
@@ -171,57 +149,17 @@
     },
     "2_test_parse.py": {
       "role": "Парсер сохранённых страниц textData в структурированную базу database.json",
-      "blocks": [
-        "parser",
-        "builder"
-      ],
+      "blocks": [],
       "functions": [
-        "p_int",
-        "to_mb",
-        "guess_group",
-        "is_author",
-        "parse_file",
-        "_nk_info",
-        "_cap_rank",
-        "_get_steam_canon_map",
-        "_unify_branch_names",
-        "_match_steam_matryoshka",
-        "_enrich_basket_from_info"
+        "_load_mod",
+        "parse_file"
       ]
     },
     "3_bridge.py": {
       "role": "Мост данных сервера: поиск по SQLite/XML, обогащение карточек, генерация Magnet и слайдов",
-      "blocks": [
-        "helpers",
-        "enrich",
-        "slide",
-        "slide_meta",
-        "slide_css",
-        "slide_view",
-        "search"
-      ],
+      "blocks": [],
       "functions": [
-        "get_db_path",
-        "norm_core",
-        "norm_words",
-        "cfn",
-        "arc_path_for",
-        "get_forum_rows",
-        "get_enriched_payload",
-        "linkify",
-        "extract_all_images",
-        "get_live_and_peers",
-        "parse_meta_and_spoilers",
-        "_lookup_db_by_title",
-        "find_arc_info",
-        "_peers_html",
-        "render_slide_page",
-        "_read_cats_snap",
-        "_write_cats_snap",
-        "_mod_dbs_for",
-        "_fmt_read_vol",
-        "api_cats",
-        "api_search"
+        "_ld_brg"
       ]
     },
     "3_marks.py": {
@@ -347,7 +285,9 @@
       "role": "Фоновый воркер Steam Store, нормализация названий и парсинг обзоров/жанров",
       "blocks": [
         "match",
-        "worker"
+        "worker",
+        "worker_api",
+        "worker_loop"
       ],
       "functions": [
         "_fold_dia",
@@ -357,6 +297,7 @@
         "is_good_match",
         "pick_main",
         "tier_ru",
+        "_hp_paused",
         "_ea_cnt",
         "notify_user_activity",
         "set_bg_queue",
@@ -534,7 +475,7 @@
       "functions": []
     },
     "3_ui_tab3_5.py": {
-      "role": "Limits syncBgQueue3() payload from 600 items down to the top 15 visible screen items so P2 screen queue never floods background budget",
+      "role": "Groups each torrent strictly by its own key3(x) in buildGroups3() so every item renders as a separate raw branch",
       "blocks": [],
       "functions": []
     },
@@ -761,6 +702,123 @@
         "_module_entries",
         "_header_sections",
         "generate_start_reports"
+      ]
+    },
+    "sys-modules/bridge/bridge_core.py": {
+      "role": "Extracts database helpers and hybrid get_enriched_payload() into sys-modules/bridge/bridge_core.py",
+      "blocks": [],
+      "functions": [
+        "get_db_path",
+        "norm_core",
+        "norm_words",
+        "cfn",
+        "arc_path_for",
+        "get_forum_rows",
+        "_load_merged",
+        "get_enriched_payload"
+      ]
+    },
+    "sys-modules/bridge/bridge_search.py": {
+      "role": "Extracts api_cats() and api_search() SQLite category tree and search queries into sys-modules/bridge/bridge_search.py",
+      "blocks": [],
+      "functions": [
+        "read_cats_snap",
+        "write_cats_snap",
+        "mod_dbs_for",
+        "fmt_read_vol",
+        "api_cats",
+        "api_search"
+      ]
+    },
+    "sys-modules/bridge/bridge_slide.py": {
+      "role": "Extracts BB-code meta/spoilers/images parser, .xml.xz lookup, and /slide HTML renderer into sys-modules/bridge/bridge_slide.py",
+      "blocks": [],
+      "functions": [
+        "linkify",
+        "extract_all_images",
+        "get_live_and_peers",
+        "parse_meta_and_spoilers",
+        "lookup_db_by_title",
+        "find_arc_info",
+        "peers_html",
+        "render_slide_page"
+      ]
+    },
+    "sys-modules/console/1_console_1.py": {
+      "role": "Adds Сборка (Info) status row for games_info.json in db_status_line()",
+      "blocks": [],
+      "functions": [
+        "load_mod",
+        "ensure_single_console",
+        "fdate",
+        "cut80",
+        "age_col",
+        "get_upd_hist",
+        "fmt_upd_and_task",
+        "_fmt_json_row",
+        "db_status_line",
+        "stop_server"
+      ]
+    },
+    "sys-modules/console/1_console_2.py": {
+      "role": "Adds main menu item [5] for building games_info.json with 3-tier status color and moves help to [8]",
+      "blocks": [],
+      "functions": [
+        "_c1",
+        "_fmt_box",
+        "run_py",
+        "pause",
+        "read_cmd",
+        "_src_line_status",
+        "_run_svc_cmd",
+        "service_menu",
+        "main_loop"
+      ]
+    },
+    "sys-modules/parser/clean_builder.py": {
+      "role": "Pure read-only textData scanner and database.json builder without file deletion, XML enrichment, or CSV export",
+      "blocks": [],
+      "functions": [
+        "_p_int",
+        "_to_mb",
+        "_guess_group",
+        "_is_author",
+        "parse_text_file",
+        "build_clean_db"
+      ]
+    },
+    "sys-modules/parser/hybrid_merger.py": {
+      "role": "Merges games_info.json and database.json strictly by normalized full title and assigns raw 1-to-1 branches",
+      "blocks": [],
+      "functions": [
+        "_exact_key",
+        "_load_raw_branch_fn",
+        "load_merged_items"
+      ]
+    },
+    "sys-modules/parser/info_builder.py": {
+      "role": "Streams local_data/xml/archives/Игры/**/*.xml.xz, skips <del />, extracts branches, and builds local_data/data/games_info.json",
+      "blocks": [],
+      "functions": [
+        "_fmt_size",
+        "_iter_torrents",
+        "build_games_info"
+      ]
+    },
+    "sys-modules/steam/hp_toggle.py": {
+      "role": "Sets _PAUSED = True by default on server startup so Steam background and screen polling stay off until manually started",
+      "blocks": [],
+      "functions": [
+        "is_paused",
+        "set_paused"
+      ]
+    },
+    "sys-modules/updater/tail_guard.py": {
+      "role": "Validates # END_CHUNK marker/checksum and extracts exact truncated tail lines when SyntaxError occurs during update staging",
+      "blocks": [],
+      "functions": [
+        "check_and_strip",
+        "format_syntax_err"
       ]
     },
     "tests/test_parsers.py": {
