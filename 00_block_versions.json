@@ -221,6 +221,11 @@
       "version": "v1.4",
       "date": "2026-12-07 22:58",
       "desc": "Отключаем серверный слепок в 3_bridge.py (с сохранением сигнатур) и записываем 3_ui_tab4.py"
+    },
+    "full": {
+      "version": "v2.1-modular-bridge-router-in-sys-modules",
+      "date": "2026-12-11 10:52",
+      "desc": "0.611 В 3_bridge.py шаг 4/4 — облегчение 3_bridge.py до тонкого роутера (~1.5 КБ) с делегированием в sys-modules/bridge/"
     }
   },
   "2_branches.py": {
@@ -614,16 +619,16 @@
   },
   "sys-modules/console/1_console_1.py": {
     "full": {
-      "version": "v1.1-move-console-helpers-to-sys-modules",
-      "date": "2026-12-11 09:45",
-      "desc": "0.592 В sys-modules/console/1_console_1.py шаг 1/3 — создание sys-modules/console/1_console_1.py (палитра PAL, статусы баз и автоперенос xml.xz)"
+      "version": "v1.2-add-games-info-status-line",
+      "date": "2026-12-11 10:31",
+      "desc": "0.605 В sys-modules/console/1_console_1.py шаг 2/4 — добавление строки статуса Сборка (Info) для games_info.json"
     }
   },
   "sys-modules/console/1_console_2.py": {
     "full": {
-      "version": "v1.1-move-console-menu-to-sys-modules",
-      "date": "2026-12-11 09:46",
-      "desc": "0.593 В sys-modules/console/1_console_2.py шаг 2/3 — создание sys-modules/console/1_console_2.py (шаблоны меню, диспетчер команд и main_loop)"
+      "version": "v1.2-add-menu5-info-builder-and-menu8-help",
+      "date": "2026-12-11 10:31",
+      "desc": "0.606 В sys-modules/console/1_console_2.py шаг 3/4 — добавление пункта [5] (сборка games_info.json из archives) и перенос инструкции на [8]"
     }
   },
   "sys-modules/steam/hp_toggle.py": {
@@ -647,11 +652,46 @@
       "desc": "0.602 В sys-modules/parser/clean_builder.py шаг 1/2 — создание чистого read-only сборщика sys-modules/parser/clean_builder.py (без удаления файлов, без XML-матрёшек и CSV)"
     }
   },
+  "sys-modules/parser/info_builder.py": {
+    "full": {
+      "version": "v1.0-stream-games-info-archive-builder",
+      "date": "2026-12-11 10:31",
+      "desc": "0.604 В sys-modules/parser/info_builder.py шаг 1/4 — создание потокового сборщика sys-modules/parser/info_builder.py из local_data/xml/archives/Игры/*.xml.xz в games_info.json"
+    }
+  },
+  "sys-modules/parser/hybrid_merger.py": {
+    "full": {
+      "version": "v1.0-hybrid-games-info-and-forum-merger",
+      "date": "2026-12-11 10:32",
+      "desc": "0.607 В sys-modules/parser/hybrid_merger.py шаг 4а/4 — создание модуля гибридного слияния sys-modules/parser/hybrid_merger.py (games_info.json + database.json)"
+    }
+  },
+  "sys-modules/bridge/bridge_core.py": {
+    "full": {
+      "version": "v1.0-bridge-core-and-hybrid-enrich",
+      "date": "2026-12-11 10:50",
+      "desc": "0.608 В sys-modules/bridge/bridge_core.py шаг 1/3 — создание модуля sys-modules/bridge/bridge_core.py (хелперы БД и гибридный get_enriched_payload с hybrid_merger.py)"
+    }
+  },
+  "sys-modules/bridge/bridge_slide.py": {
+    "full": {
+      "version": "v1.0-bridge-slide-renderer",
+      "date": "2026-12-11 10:51",
+      "desc": "0.609 В sys-modules/bridge/bridge_slide.py шаг 2/4 — создание модуля sys-modules/bridge/bridge_slide.py (парсинг BB-описаний, поиск в .xml.xz и рендер /slide)"
+    }
+  },
+  "sys-modules/bridge/bridge_search.py": {
+    "full": {
+      "version": "v1.0-bridge-cats-and-search",
+      "date": "2026-12-11 10:51",
+      "desc": "0.610 В sys-modules/bridge/bridge_search.py шаг 3/4 — создание модуля sys-modules/bridge/bridge_search.py (дерево категорий api_cats и поиск api_search по SQLite)"
+    }
+  },
   "_meta": {
     "seq": {
-      "version": "0.603",
-      "date": "2026-12-11 10:18",
-      "desc": "0.603 В 2_test_parse.py шаг 2/2 — облегчение 2_test_parse.py до тонкого роутера (~1.2 КБ) с вызовом sys-modules/parser/clean_builder.py и сохранением parse_file для автотестов"
+      "version": "0.611",
+      "date": "2026-12-11 10:52",
+      "desc": "0.611 В 3_bridge.py шаг 4/4 — облегчение 3_bridge.py до тонкого роутера (~1.5 КБ) с делегированием в sys-modules/bridge/"
     }
   }
 }
