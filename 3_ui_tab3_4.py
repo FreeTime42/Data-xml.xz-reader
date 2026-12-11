@@ -1,6 +1,6 @@
-# BUILD: v1.5-default-mod-badge-for-single-misc-branch | DATE: 2026-12-11 12:00
+# BUILD: v1.6-add-nek-r-and-demo-badges-on-single-branch | DATE: 2026-12-11 12:19
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_tab3_4_3_v15_default_mod_badge_single_misc_u8) — Renders 'МОД' badge on single-item branches from misc/add-on folders when specific add-on type is unrecognized
+# CODE: (ui_tab3_4_3_v16_adds_nek_r_and_demo_badges_u8) — Renders НЕК.Р., ДЕМО, and В РАЗРАБОТКЕ badges on single-item branches (!mlt) while keeping multi-release branches clean
 # CHAIN: 3_ui_tab3.py [5/6] | PREV: 3_ui_tab3_3.py | NEXT: 3_ui_tab3_5.py
 # REQUIRES: MRK, M3, OPEN3, key3, isGameCat, cleanStm, normStmK, REV_M, fmtRevInline, actPair3, stCell3, SUM_SZ3, fmtSz3, setGrpStyle3, mkSub3, addonKind3, esc, norm, render3 | PROVIDES: ORD3, OPEN_UI3, GPS3, TM3, WS3, WE3, SCR_T3, SDIR3, RX_IVX3, normNumStr3, baseBr3, normKey3, paintColHdr3, onSelSort3, togColSort3, ak3, makeTr3
 
@@ -11,8 +11,14 @@ const RX_RM3=new RegExp('\\b(viii|vii|vi|iv|iii|ii|ix|x|v)\\b','g'),RX_IVX3=new 
 const normNumStr3=s=>String(s||'').toLowerCase().replace(RX_RM3,m=>_RM3[m]||m);
 const baseBr3=b=>String(b||'').split(' | ')[0].split(' / ')[0].trim();
 const normKey3=s=>norm(normNumStr3(baseBr3(s)));
-const isInDev3=it=>/\[\s*(?:В\s+разработке|Early\s+Access|Ранний\s+доступ)\s*\]/i.test(String((it&&it.full_title)||''));
 const isMiscCat3=c=>{const s=String(c||'').toLowerCase();return s.includes('прочее для windows-игр')||s.includes('моды, дополнения');};
+function statusTagsBdg3(it){
+  const t=String((it&&it.full_title)||'');let h='';
+  if(/\[\s*(?:Некондиционная\s+раздача)\s*\]/i.test(t))h+='<span class="pack" style="background:#742a2a;color:#fed7d7;border:1px solid #c53030">НЕК.Р.</span>';
+  if(/\[\s*(?:Демоверсия|Demo)\s*\]/i.test(t))h+='<span class="pack" style="background:#234e52;color:#b2f5ea;border:1px solid #319795">ДЕМО</span>';
+  if(/\[\s*(?:В\s+разработке|Early\s+Access|Ранний\s+доступ)\s*\]/i.test(t))h+='<span class="pack" style="background:#744210;color:#fefcbf;border:1px solid #b7791f">В РАЗРАБОТКЕ</span>';
+  return h;
+}
 function paintColHdr3(){
   const sk=(document.getElementById('s3')||{}).value||'seeds';
   [['lbl_sz3','size_mb','Размер'],['lbl_sd3','seeds','Сиды'],['lbl_dl3','downloads','Скачано']].forEach(([id,col,txt])=>{
@@ -50,9 +56,9 @@ function makeTr3(g,ix){
   const mc=g.items.length-g.addCnt,at=g.addCnt>0?' + '+g.addCnt+' доп.':'';
   const bdg=g.items.length<tot?(mc+' из '+tot+' вар.'+at):(mc+' вар.'+at);
   const isAd=mc===0&&g.addCnt>0;
-  const devBdg=(!mlt&&isInDev3(it0))?'<span class="pack" style="background:#744210;color:#fefcbf;border:1px solid #b7791f">В РАЗРАБОТКЕ</span>':'';
+  const stBdg=!mlt?statusTagsBdg3(it0):'';
   const kd0=!mlt?singleKindBdg3(it0):'';
-  const pk0=(isAd?'<span class="pack" style="background:#553c9a;color:#e9d8fd">АДДОН</span>':(!mlt&&it0.is_pack?'<span class="pack">СБОРНИК</span>':''))+kd0+devBdg;
+  const pk0=(isAd?'<span class="pack" style="background:#553c9a;color:#e9d8fd">АДДОН</span>':(!mlt&&it0.is_pack?'<span class="pack">СБОРНИК</span>':''))+kd0+stBdg;
   const tMain=mlt?'<div class="gbox"><span class="ico">'+(opn?'▾':'▸')+'</span>'+pk0+'<b style="color:#fff">'+esc(g.title)+'</b><span class="badge">'+bdg+'</span></div>':'<div class="gbox"><span class="ico">'+(opn?'▾':'▸')+'</span>'+pk0+'<b style="color:#e2e8f0">'+esc(g.title)+'</b></div>';
   const sq=cleanStm(g.title),rv=REV_M.get(sq)||REV_M.get(normStmK(sq));
   const rs=isGameCat(g.folders)?'<span data-rq="'+esc(sq)+'" onclick="event.stopPropagation();openStmPop(this.dataset.rq)">'+(rv?fmtRevInline(rv):'')+'</span>':'';

@@ -450,16 +450,16 @@
   },
   "3_ui_tab3_4.py": {
     "full": {
-      "version": "v1.5-default-mod-badge-for-single-misc-branch",
-      "date": "2026-12-11 12:01",
-      "desc": "0.632 В 3_ui_tab3_4.py отображение бейджа МОД (или РУС/ГАЙД/VR) на одиночной ветке из раздела Прочее для Windows-игр, если тип не определился,"
+      "version": "v1.6-add-nek-r-and-demo-badges-on-single-branch",
+      "date": "2026-12-11 12:23",
+      "desc": "0.634 В 3_ui_tab3_4.py шаг 1б — отображение бейджей НЕК.Р., ДЕМО и В РАЗРАБОТКЕ на одиночной ветке (!mlt)"
     }
   },
   "3_ui_tab3_5.py": {
     "full": {
-      "version": "v1.5-disable-client-branch-merging",
-      "date": "2026-12-11 11:12",
-      "desc": "0.619 В 3_ui_tab3_5.py шаг 2г/4 — отключение автосклейки веток в браузере (3_ui_tab3_5.py): 1 раздача = 1 голая ветка по key3(x)"
+      "version": "v2.0-standard-core-branch-grouping",
+      "date": "2026-12-11 12:24",
+      "desc": "0.637 В 3_ui_tab3_5.py шаг 2б — включение стандартной группировки веток по ядру игры (с нормализацией II (2) == 2 и двуязычных имён, без трогания изданий)"
     }
   },
   "2_test_parse.py": {
@@ -699,16 +699,23 @@
   },
   "sys-modules/parser/raw_branches.py": {
     "full": {
-      "version": "v1.4-strip-in-dev-tag-from-branch-name",
-      "date": "2026-12-11 11:41",
-      "desc": "0.628 В sys-modules/parser/raw_branches.py шаг 1/2 — вырезка [В разработке] / [Early Access] из имени ветки в sys-modules/parser/raw_branches.py (статус переносится в бейдж UI)"
+      "version": "v2.0-route-to-standard-game-core",
+      "date": "2026-12-11 12:24",
+      "desc": "0.636 В sys-modules/parser/raw_branches.py шаг 2а-2 — переключение sys-modules/parser/raw_branches.py на стандартный выделитель ядра sys-modules/parser/game_core.py"
+    }
+  },
+  "sys-modules/parser/game_core.py": {
+    "full": {
+      "version": "v1.0-standard-game-core-extractor",
+      "date": "2026-12-11 12:24",
+      "desc": "0.635 В sys-modules/parser/game_core.py шаг 2а-1 — создание модуля sys-modules/parser/game_core.py (стандартный срез технического хвоста [P]/[L]/(Год) без трогания изданий)"
     }
   },
   "_meta": {
     "seq": {
-      "version": "0.632",
-      "date": "2026-12-11 12:01",
-      "desc": "0.632 В 3_ui_tab3_4.py отображение бейджа МОД (или РУС/ГАЙД/VR) на одиночной ветке из раздела Прочее для Windows-игр, если тип не определился,"
+      "version": "0.637",
+      "date": "2026-12-11 12:24",
+      "desc": "0.637 В 3_ui_tab3_5.py шаг 2б — включение стандартной группировки веток по ядру игры (с нормализацией II (2) == 2 и двуязычных имён, без трогания изданий)"
     }
   }
 }

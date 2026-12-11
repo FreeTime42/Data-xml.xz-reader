@@ -1,12 +1,16 @@
-# BUILD: v1.5-disable-client-branch-merging | DATE: 2026-12-11 11:13
+# BUILD: v2.0-standard-core-branch-grouping | DATE: 2026-12-11 12:25
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_tab3_5_3_v15_disables_client_branch_merging_u8) — Groups each torrent strictly by its own key3(x) in buildGroups3() so every item renders as a separate raw branch
+# CODE: (ui_tab3_5_3_v20_standard_core_branch_grouping_u8) — Groups releases by normalized game core key (unifying Roman+Arabic numerals like II (2) and bilingual slashes) while preserving editions as separate branches
 # CHAIN: 3_ui_tab3.py [6/6] | PREV: 3_ui_tab3_4.py | NEXT: none
 # REQUIRES: ORD3, OPEN_UI3, GPS3, TM3, WS3, WE3, SCR_T3, SDIR3, RX_IVX3, normNumStr3, baseBr3, normKey3, paintColHdr3, ak3, makeTr3, MRK, M3, TF3, OPEN3, key3, SUM_SD3, SUM_DL3, SUM_SZ3, getStmStat3, STM_ONLY3, passStmFlt3, RAW, schedRevVis, isGameCat, cleanStm, normStmK, REV_M | PROVIDES: paintWin3, jumpWin3, checkScroll3, filterItems3, buildGroups3, render3
 
 JS_PART = r"""
 let _BGQ_T3=null,_BGQ_SIG3='';
-const capScore3=s=>{const t=String(s||'').trim();if(!t)return -999;const up=(t.match(/[A-ZА-ЯЁ]/g)||[]).length,lo=(t.match(/[a-zа-яё]/g)||[]).length;if(up>3&&lo===0)return -50;return (t[0]>='A'&&t[0]<='Z'||t[0]>='А'&&t[0]<='Я'?10:0)+up*2+(RX_IVX3.test(t)?5:0);};
+const coreKey3=s=>{
+  let t=baseBr3(s);
+  t=t.replace(/\b(X|IX|VIII|VII|VI|V|IV|III|II)\s*\(\d+\)/gi,'$1');
+  return normKey3(t);
+};
 function syncBgQueue3(sk){
   if(_BGQ_T3)clearTimeout(_BGQ_T3);
   _BGQ_T3=setTimeout(()=>{
@@ -57,7 +61,11 @@ function checkScroll3(now){
 }
 function filterItems3(qw){
   const hSet=new Set(MRK.hidden);let cS=0,cH=0,cT=0;TM3=new Map();
-  RAW.forEach(x=>{const k=key3(x);TM3.set(k,1);});
+  RAW.forEach(x=>{
+    const bt=(x.branches&&x.branches[0])||x.name||x.full_title;
+    const gk=coreKey3(bt)||key3(x);
+    TM3.set(gk,(TM3.get(gk)||0)+1);
+  });
   const flt=RAW.filter(x=>{
     const k=key3(x),isH=hSet.has(k),hasT=(MRK.item_tags[k]||[]).length>0;
     if(isH)cH++;else cS++;if(hasT)cT++;
@@ -68,11 +76,29 @@ function filterItems3(qw){
   return {flt:flt,cS:cS,cH:cH,cT:cT};
 }
 function buildGroups3(flt,sk,iCmp){
-  return flt.map(x=>{
-    const k=key3(x),bt=(x.branches&&x.branches[0])||x.name||x.full_title;
-    const st=getStmStat3(bt,x.folder_cat||'');
-    return {key:k,title:bt,items:[x],seeds:Number(x.seeds)||0,downloads:Number(x.downloads)||0,size_mb:Number(x.size_mb)||0,folders:x.folder_cat||'',addCnt:0,stm_pct:st[0],stm_cnt:st[1]};
-  }).filter(g=>!STM_ONLY3||passStmFlt3(g.title,g.folders));
+  const mp=new Map();
+  for(const x of flt){
+    const bt=(x.branches&&x.branches[0])||x.name||x.full_title;
+    const gk=coreKey3(bt)||key3(x);
+    let g=mp.get(gk);
+    if(!g){g={key:gk,title:bt,items:[],seeds:0,downloads:0,size_mb:0,folders:new Set(),addCnt:0,stm_pct:-1,stm_cnt:-1};mp.set(gk,g);}
+    g.items.push(x);
+    g.seeds+=Number(x.seeds)||0;
+    g.downloads+=Number(x.downloads)||0;
+    g.size_mb+=Number(x.size_mb)||0;
+    if(x.folder_cat)g.folders.add(x.folder_cat);
+  }
+  const out=[];
+  for(const g of mp.values()){
+    g.items.sort(iCmp);
+    const best=(g.items.find(x=>!x.is_pack&&!/\[\s*(?:Некондиционная|Демоверсия|Demo|В\s+разработке)/i.test(x.full_title||''))||g.items[0]);
+    g.title=(best.branches&&best.branches[0])||best.name||g.title;
+    g.folders=[...g.folders].join(', ');
+    const st=getStmStat3(g.title,g.folders);
+    g.stm_pct=st[0];g.stm_cnt=st[1];
+    if(!STM_ONLY3||passStmFlt3(g.title,g.folders))out.push(g);
+  }
+  return out;
 }
 function render3(rst){
   if(rst){ORD3.clear();OPEN3.clear();WS3=0;WE3=300;}
