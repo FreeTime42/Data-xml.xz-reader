@@ -1,6 +1,6 @@
-# BUILD: v1.6-extend-pack-badge-to-adventure-quests | DATE: 2026-12-11 13:02
+# BUILD: v1.8-strip-hd-digital-classic-gold-update-the-game | DATE: 2026-12-11 13:40
 # ENCODING: UTF-8 (no BOM)
-# CODE: (sys_modules_parser_game_core_v16_adventure_quests_pack_u8) — Marks releases from 'Приключения и квесты' alongside 'Поиск предметов' and 'Антологии и сборники' as is_pack=True
+# CODE: (sys_modules_parser_game_core_v18_extra_tails_u8) — Strips trailing HD, Digital, Classic, Gold, Update, and The Game suffixes so releases merge into their main game branch
 
 import re
 
@@ -29,13 +29,25 @@ _TAIL_START = re.compile(
     re.I,
 )
 _TRAIL_BR = re.compile(
-    r'\s*(?:\[(?:Portable|P2P|GOG|Scene|RePack|Steam|Rip|RUS|ENG)[^\]]*\]|\((?:19\d\d|20\d\d)[^)]*\))\s*$',
+    r'\s*(?:\[[^\]]+\]|\((?:19\d\d|20\d\d)[^)]*\))\s*$',
     re.I,
 )
-_EDITION_TAIL = re.compile(
+_EDITION_SPACE = re.compile(
     r'(?:(?::|\s+[-–—])\s*|\s+)(?:'
-    r'(?:Digital\s+Deluxe|Collector[\'\u2019]?s|Collectors|Deluxe|Gold|Complete|Platinum|Special|Enhanced|Ultimate|Premium|Game\s+of\s+the\s+Year|Definitive|Extended|Anniversary|Limited|Soundtrack)\s+Edition'
+    r'(?:Digital\s+Deluxe|Collector[\'\u2019]?s|Collectors|Deluxe|Gold|Complete|Platinum|Special|Enhanced|Ultimate|Premium|Game\s+of\s+the\s+Year|Definitive|Extended|Anniversary|Limited|Soundtrack|Supporter|Legendary|Save\s+the\s+World|Royal)\s+Edition'
     r'|Коллекционное\s+издание'
+    r')\s*$',
+    re.I,
+)
+_EDITION_DELIM = re.compile(
+    r'(?::\s*|\s+[-–—]\s+)(?:'
+    r'Director[\'\u2019]?s\s+Cut|The\s+Complete\s+Collection|Digital\s+Deluxe|Collection|Gold|Complete|Deluxe|Enhanced'
+    r')\s*$',
+    re.I,
+)
+_EXTRA_TAIL = re.compile(
+    r'(?:(?::|\s+[-–—+])\s*|\s+)(?:'
+    r'(?<!Remake\s)HD|Digital|Classic|Gold|Update|The\s+Game'
     r')\s*$',
     re.I,
 )
@@ -44,9 +56,12 @@ _HAS_LAT = re.compile(r'[a-z]{2,}', re.I)
 
 def _clean_part_and_ed(s):
     t = _PART_TAG.sub(' ', s).strip(' .,-–—:|/')
-    for _ in range(2):
-        nt = _EDITION_TAIL.sub('', t).strip(' .,-–—:|/')
-        if nt and nt != t and len(nt) >= 2:
+    for _ in range(4):
+        nt = _TRAIL_BR.sub('', t).strip(' .,-–—:|/')
+        nt = _EDITION_SPACE.sub('', nt).strip(' .,-–—:|/')
+        nt = _EDITION_DELIM.sub('', nt).strip(' .,-–—:|/')
+        nt = _EXTRA_TAIL.sub('', nt).strip(' .,-–—:|/')
+        if nt and nt != t and len(nt) >= 3:
             t = nt
         else:
             break
@@ -76,7 +91,7 @@ def extract_standard_core(raw, fcat=''):
     m = _TAIL_START.search(t)
     if m and m.start() >= 2:
         t = t[:m.start()].strip()
-    for _ in range(3):
+    for _ in range(4):
         nt = _TRAIL_BR.sub('', t).strip()
         if nt and nt != t and len(nt) >= 2:
             t = nt

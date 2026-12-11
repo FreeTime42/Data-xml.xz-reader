@@ -706,9 +706,9 @@
   },
   "sys-modules/parser/game_core.py": {
     "full": {
-      "version": "v1.6-extend-pack-badge-to-adventure-quests",
-      "date": "2026-12-11 13:01",
-      "desc": "0.644 В sys-modules/parser/game_core.py распространение бейджа СБОРНИК (is_pack = True) на раздел \"Приключения и квесты\" вместе с \"Поиск предметов\" в sys-modules/parser/game_core.py (v1.6)"
+      "version": "v1.8-strip-hd-digital-classic-gold-update-the-game",
+      "date": "2026-12-11 13:41",
+      "desc": "0.646 В sys-modules/parser/game_core.py срез хвостов HD, Digital, Classic, Gold, Update, The Game в конце названия в sys-modules/parser/game_core.py (v1.8)"
     }
   },
   "sys-modules/console/input_guard.py": {
@@ -720,9 +720,9 @@
   },
   "_meta": {
     "seq": {
-      "version": "0.644",
-      "date": "2026-12-11 13:01",
-      "desc": "0.644 В sys-modules/parser/game_core.py распространение бейджа СБОРНИК (is_pack = True) на раздел \"Приключения и квесты\" вместе с \"Поиск предметов\" в sys-modules/parser/game_core.py (v1.6)"
+      "version": "0.646",
+      "date": "2026-12-11 13:41",
+      "desc": "0.646 В sys-modules/parser/game_core.py срез хвостов HD, Digital, Classic, Gold, Update, The Game в конце названия в sys-modules/parser/game_core.py (v1.8)"
     }
   }
 }
