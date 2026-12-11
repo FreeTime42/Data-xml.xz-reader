@@ -247,14 +247,19 @@
       "desc": "[Шаг 2/3] Разбиение 3_steam_dict.py на блоки match и worker + заливка BLOCK: match (< 3.5 КБ)"
     },
     "worker": {
-      "version": "v6.4-net-error-flag-and-worker-backoff",
-      "date": "2026-12-11 08:37",
-      "desc": "0.576 В 3_steam_dict.py (worker) шаг 1/3 — флаг сетевой ошибки err в fetch_store_page и пауза воркера _bg_worker при обрыве сети"
+      "version": "v6.5-split-worker-into-api-and-loop",
+      "date": "2026-12-11 09:59",
+      "desc": "0.596 В 3_steam_dict.py (worker) шаг 2а/3 — разделение блока worker в 3_steam_dict.py на worker_api и worker_loop с подключением sys-modules/steam/hp_toggle.py"
     },
     "match": {
       "version": "v6.2-delegate-match-to-steam-dict-page0",
       "date": "2026-12-10 16:12",
       "desc": "0.553 В 3_steam_dict.py (match) подключение страницы 3_steam_dict_0.py в 3_steam_dict.py (BLOCK: match) с полным набором прокси-функций"
+    },
+    "worker_loop": {
+      "version": "v6.5-worker-loop-with-hp-pause",
+      "date": "2026-12-11 10:00",
+      "desc": "0.597 В 3_steam_dict.py (worker_loop) шаг 2б/3 — наполнение worker_loop в 3_steam_dict.py с проверкой _hp_paused()"
     }
   },
   "0_chk_meta.py": {
@@ -336,9 +341,9 @@
   },
   "3_viewer.py": {
     "routes": {
-      "version": "v3.7-post-steam-bg-queue",
-      "date": "2026-12-10 11:29",
-      "desc": "[Шаг 2/3] Добавление POST /api/steam_bg_q в 3_viewer.py (BLOCK: routes) для передачи очереди экрана и сортировки в фоновый загрузчик"
+      "version": "v3.8-mount-steam-hp-toggle-plugin",
+      "date": "2026-12-11 10:00",
+      "desc": "0.598 В 3_viewer.py (routes) шаг 3/3 — подключение маршрута /api/steam_bg_toggle и инъекция JS_PLUGIN из sys-modules/steam/hp_toggle.py"
     }
   },
   "3_preview.py": {
@@ -616,11 +621,18 @@
       "desc": "0.593 В sys-modules/console/1_console_2.py шаг 2/3 — создание sys-modules/console/1_console_2.py (шаблоны меню, диспетчер команд и main_loop)"
     }
   },
+  "sys-modules/steam/hp_toggle.py": {
+    "full": {
+      "version": "v1.0-steam-hp-toggle-plugin",
+      "date": "2026-12-11 09:57",
+      "desc": "0.595 В sys-modules/steam/hp_toggle.py шаг 1/3 — создание автономного плагина sys-modules/steam/hp_toggle.py (кнопка Пуск/Пауза на пилюле Steam HP + управление паузой воркера)"
+    }
+  },
   "_meta": {
     "seq": {
-      "version": "0.594",
-      "date": "2026-12-11 09:46",
-      "desc": "0.594 В 1_console.py шаг 3/3 — переключение роутера 1_console.py на ветку sys-modules/console/ и очистка старых дублей из корня"
+      "version": "0.598",
+      "date": "2026-12-11 10:00",
+      "desc": "0.598 В 3_viewer.py (routes) шаг 3/3 — подключение маршрута /api/steam_bg_toggle и инъекция JS_PLUGIN из sys-modules/steam/hp_toggle.py"
     }
   }
 }

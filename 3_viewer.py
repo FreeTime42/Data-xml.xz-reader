@@ -48,9 +48,9 @@ def print_diag():
 # === END BLOCK: diag ===
 
 # === BLOCK: routes ===
-# BUILD: v3.7-post-steam-bg-queue | DATE: 2026-12-10 11:30
+# BUILD: v3.8-mount-steam-hp-toggle-plugin | DATE: 2026-12-11 10:00
 # ENCODING: UTF-8 (no BOM)
-# CODE: (viewer_3_v37_adds_post_steam_bg_queue_route_u8) — Adds POST /api/steam_bg_q endpoint forwarding user screen queue and sort parameters to 3_steam_dict.set_bg_queue()
+# CODE: (viewer_3_v38_mounts_steam_hp_toggle_plugin_u8) — Adds /api/steam_bg_toggle route and injects JS_PLUGIN from sys-modules/steam/hp_toggle.py into served HTML
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -75,6 +75,9 @@ class Handler(BaseHTTPRequestHandler):
             elif u.path.startswith('/api/steam_'):
                 stm = _ld_sub("stm3_live", "3_steam.py")
                 if u.path == '/api/steam_lim': self._json(stm.rate_stat())
+                elif u.path == '/api/steam_bg_toggle':
+                    hp_m = _ld_sub("hp_tgl3", os.path.join("sys-modules", "steam", "hp_toggle.py"))
+                    self._json({'ok': True, 'paused': hp_m.is_paused()} if q('peek') == '1' else hp_m.set_paused())
                 elif u.path == '/api/steam_revs_all': self._json(stm.get_all_cached_revs())
                 elif u.path == '/api/steam_purge': self._json(stm.purge_revs(q('kind', 'red')))
                 elif u.path == '/api/steam_raw': self._json(stm.search_raw(q('q'), q('cc', 'RU'), q('force') == '1'))
@@ -87,7 +90,13 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(_ld_sub("brg3", "3_bridge.py").api_cats(json.loads(q('path', '[]')), xm.slice_state))
             elif u.path == '/api/search': self._json(_ld_sub("brg3", "3_bridge.py").api_search(q('q'), json.loads(q('path', '[]'))))
             elif u.path == '/slide': self._send('text/html; charset=utf-8', _ld_sub("brg3", "3_bridge.py").render_slide_page(DB_PATH, q('hash'), q('forum'), q('title')).encode('utf-8'))
-            else: self._send('text/html; charset=utf-8', _ld_sub("ui3", "3_ui.py").HTML.encode('utf-8'))
+            else:
+                html = _ld_sub("ui3", "3_ui.py").HTML
+                try:
+                    hp_js = _ld_sub("hp_tgl3", os.path.join("sys-modules", "steam", "hp_toggle.py")).JS_PLUGIN
+                    html = html.replace('</body>', f'<script>{hp_js}</script></body>') if '</body>' in html else (html + f'<script>{hp_js}</script>')
+                except Exception: pass
+                self._send('text/html; charset=utf-8', html.encode('utf-8'))
         except Exception as e: self._json({'error': str(e)}, 500)
     def do_POST(self):
         u = urlparse(self.path); ln = int(self.headers.get('Content-Length', 0)); body = self.rfile.read(ln) if ln else b'{}'

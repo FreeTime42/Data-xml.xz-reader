@@ -42,14 +42,25 @@ def tier_ru(tot, pct):
 # === END BLOCK: match ===
 
 # === BLOCK: worker ===
-# BUILD: v6.4-net-error-flag-and-worker-backoff | DATE: 2026-12-11 08:45
+# BUILD: v6.5-split-worker-into-api-and-loop | DATE: 2026-12-11 09:59
 # ENCODING: UTF-8 (no BOM)
-# CODE: (steam_dict_3_v64_net_error_flag_and_worker_backoff_u8) — Adds err flag on network failure in fetch_store_page and pauses _bg_worker with backoff when offline
+# CODE: (steam_dict_3_v65_splits_worker_into_api_and_loop_u8) — Splits worker block into worker_api and worker_loop under 2.8 KB each and connects hp_toggle.py pause state
 
-_TAG_LOCK, _TAG_MAP, _EA_MOD3 = threading.Lock(), None, None
+# === BLOCK: worker_api ===
+_TAG_LOCK, _TAG_MAP, _EA_MOD3, _HP_MOD3 = threading.Lock(), None, None, None
 _API_HOST = "api" + "." + "steampowered" + "." + "com"
 _BG_LOCK = threading.Lock()
 _BG_STATE = {'user_q': [], 'sort_by': 'seeds', 'sort_dir': -1, 'global_q': [], 'g_sig': None, 'p1_until': 0.0, 'p2_until': 0.0, 'cur_speed': '0'}
+
+def _hp_paused():
+    global _HP_MOD3
+    try:
+        if _HP_MOD3 is None:
+            from importlib.util import spec_from_file_location, module_from_spec
+            sp = spec_from_file_location("hp_tgl3", os.path.join(os.path.dirname(os.path.abspath(__file__)), "sys-modules", "steam", "hp_toggle.py"))
+            m = module_from_spec(sp); sp.loader.exec_module(m); _HP_MOD3 = m
+        return bool(_HP_MOD3.is_paused())
+    except Exception: return False
 
 def _ea_cnt():
     global _EA_MOD3
@@ -117,12 +128,17 @@ def fetch_store_page(aid, dom):
         rel, tmap = (it.get('release') or {}), _get_tag_map()
         tags = [tmap[int(t['tagid'])] for t in (it.get('tags') or []) if int(t.get('tagid', 0)) in tmap][:10]
         return {'rev': rev, 'tags': tags, 'soon': bool(rel.get('is_coming_soon') or rel.get('is_early_access_coming_soon')), 'err': False}
-    except Exception:
-        return {'rev': None, 'tags': [], 'soon': False, 'err': True}
+    except Exception: return {'rev': None, 'tags': [], 'soon': False, 'err': True}
 
 def fetch_reviews(aid, dom, get_json, spy_pn=None, rec=0, only_all=True):
     sp = fetch_store_page(aid, dom)
     return {'all': sp['rev'], 'soon': sp.get('soon', False)}
+# === END BLOCK: worker_api ===
+
+# === BLOCK: worker_loop ===
+# BUILD: v6.5-worker-loop-with-hp-pause | DATE: 2026-12-11 10:00
+# ENCODING: UTF-8 (no BOM)
+# CODE: (steam_dict_3_v65_worker_loop_with_hp_pause_u8) — Implements _bg_worker loop in worker_loop block respecting _hp_paused() from sys-modules/steam/hp_toggle.py
 
 def _bg_worker():
     db_fp = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'local_data', 'data', 'database.json')
@@ -132,6 +148,7 @@ def _bg_worker():
         try:
             st3 = next((m for m in list(sys.modules.values()) if getattr(m, '__file__', '') and os.path.basename(m.__file__) == '3_steam.py' and hasattr(m, 'quick_rev')), None)
             if st3 is None: time.sleep(0.5); continue
+            if _hp_paused(): _BG_STATE['cur_speed'] = 'Пауза'; time.sleep(0.5); continue
             with _BG_LOCK: p1_act = time.time() < _BG_STATE['p1_until']
             if p1_act: _BG_STATE['cur_speed'] = 'Трогаю (пауза)'; time.sleep(0.5); continue
             st = st3.rate_stat(); rem = float(st.get('rem', 0))
@@ -141,8 +158,7 @@ def _bg_worker():
                 if rem >= 80:
                     while _BG_STATE['user_q']:
                         rc = _BG_STATE['user_q'].pop(0); sc = _clean_bg_title(rc) or rc; nk = norm_q(sc)
-                        if len(sc) >= 2 and nk and f"rv:{nk}" not in mem and f"pin:{nk}" not in mem:
-                            cand, stage, left = sc, 'Вижу', len(_BG_STATE['user_q']); break
+                        if len(sc) >= 2 and nk and f"rv:{nk}" not in mem and f"pin:{nk}" not in mem: cand, stage, left = sc, 'Вижу', len(_BG_STATE['user_q']); break
                 has_q1, sb, sd = bool(_BG_STATE['user_q']), _BG_STATE['sort_by'], _BG_STATE['sort_dir']
             if not cand:
                 if has_q1 and rem < 80: _BG_STATE['cur_speed'] = 'Вижу (ждёт 80 HP)'; time.sleep(1.0); continue
@@ -157,18 +173,15 @@ def _bg_worker():
                         if gq: print(f"[ФОН СТАРТ] Непроверенных веток: {len(gq)} (сорт: {sb}, HP: {rem:.1f}, пуст: {_ea_cnt()})", flush=True)
                     while _BG_STATE['global_q']:
                         sc = _BG_STATE['global_q'].pop(0); nk = norm_q(sc)
-                        if nk and f"rv:{nk}" not in mem and f"pin:{nk}" not in mem:
-                            cand, stage, left = sc, 'Фон', len(_BG_STATE['global_q']); break
+                        if nk and f"rv:{nk}" not in mem and f"pin:{nk}" not in mem: cand, stage, left = sc, 'Фон', len(_BG_STATE['global_q']); break
             if not cand:
                 _BG_STATE['cur_speed'], _BG_STATE['g_sig'] = 'Готово (все в кэше)', None
                 if time.time() - lw >= 15.0: lw = time.time(); print(f"[ФОН ГОТОВО] Все ветки проверены | база: {st['saved']} | пуст: {_ea_cnt()} | HP: {rem:.1f}", flush=True)
                 time.sleep(5.0); continue
             t0 = time.time(); res = st3.quick_rev(cand, 'US', mode='vis')
             if res.get('net_err'):
-                net_fail += 1; wait_s = min(15.0, 2.0 * net_fail)
-                _BG_STATE['cur_speed'] = f'Нет сети (пауза {int(wait_s)}с)'
-                with _BG_LOCK:
-                    (_BG_STATE['user_q'] if stage == 'Вижу' else _BG_STATE['global_q']).insert(0, cand)
+                net_fail += 1; wait_s = min(15.0, 2.0 * net_fail); _BG_STATE['cur_speed'] = f'Нет сети (пауза {int(wait_s)}с)'
+                with _BG_LOCK: (_BG_STATE['user_q'] if stage == 'Вижу' else _BG_STATE['global_q']).insert(0, cand)
                 print(f"[NET ERR #{net_fail}] Сбой сети на '{cand}' — пауза {wait_s:.0f}с (кэш защищён)", flush=True)
                 time.sleep(wait_s); continue
             net_fail = 0
@@ -179,9 +192,12 @@ def _bg_worker():
             tag = 'CAP' if res.get('cap') else ('OK' if res.get('ok') else 'MISS')
             print(f"[BG #{step} | Скорость: {gear}] {tag} '{cand}' {int((time.time()-t0)*1000)}ms | HP:{r2:.1f} | база:{st2['saved']} | пуст:{_ea_cnt()} | ост:{left}", flush=True)
             time.sleep(delay)
-        except Exception as e: print(f"[BG ERR] {e}", flush=True); time.sleep(3.0)
+        except Exception as e:
+            print(f"[BG ERR] {e}", flush=True)
+            time.sleep(3.0)
 
 if not getattr(sys, '_rt_bg_steam_on', False):
     sys._rt_bg_steam_on = True
     threading.Thread(target=_bg_worker, daemon=True).start()
+# === END BLOCK: worker_loop ===
 # === END BLOCK: worker ===
