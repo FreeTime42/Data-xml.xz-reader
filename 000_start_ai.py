@@ -1,6 +1,6 @@
-# BUILD: v7.5-sys-modules-first-and-root-cleanup-rules | DATE: 2026-12-11 10:08
+# BUILD: v7.6-char-overlap-read-rule-in-start-ai | DATE: 2026-12-11 10:57
 # ENCODING: UTF-8 (no BOM)
-# CODE: (start_ai_000_v75_sys_modules_first_and_root_cleanup_rules_u8) — Updates 000_start_ai.py with mandatory sys-modules/<domain>/ placement for new/refactored code, progressive root cleanup, 3.8 KB chunk cap, and # END_CHUNK marker
+# CODE: (start_ai_000_v76_char_overlap_read_rule_u8) — Adds 3800-char chunked reading rule with 6-char overlap and [EOF] marker to 000_start_ai.py
 
 AI_BOOTSTRAP = r"""
 === СТАНДАРТ ТИХОГО СТАРТА И ДИАГНОСТИКИ (000_start_ai.py) ===
@@ -8,7 +8,7 @@ AI_BOOTSTRAP = r"""
 - IF (контекст_неполный) OR (причина_сбоя_не_подтверждена_данными) OR (неудачных_патчей_подряд >= 2):
   1. STRICT_FORBIDDEN: генерация кода по предположениям, обход ошибок костылями, удаление/подмена рабочих функций.
   2. MANDATORY_ACTION: запрос точного среза через `42_analyzer.py` -> `bootstrap/project_report_generator.py` -> `000_Start_log/` (`level="basic"` | `level="medium"` | `level="large", focus=[...]`).
-- OPTIMIZATION_TARGET: минимизация шагов до результата (`MTTR -> min`) без лишних вопросов и повторов.
+- ЧТЕНИЕ ДЛИННЫХ ФАЙЛОВ/СТРОК ЧЕРЕЗ `42_analyzer.py`: одна строка (JS/regex) может быть > 10 КБ. Читай строго символьными окнами `txt[off : off + 3800]` со стыком (нахлёстом) 6 символов (`next_off = end_off - 6`) и обязательным маркером `[EOF off..end / total]` в конце вывода, чтобы не терять символы и не забивать буфер.
 
 [ПРОТОКОЛ ТИХОГО СТАРТА (SILENT START — ПЕРВЫЙ ХОД В НОВОМ ЧАТЕ)]
 1. НЕТ ОТЧЁТА В ЧАТЕ: молча (без преамбулы) запроси актуальные тома из `000_Start_log/` (пункт `9 -> 1` в консоли) или дай 1 диагностический `# [КУСОК #1]` для `42_analyzer.py` с `generate_start_reports(level="basic")`.
@@ -16,20 +16,20 @@ AI_BOOTSTRAP = r"""
 3. ЕСТЬ ОТЧЁТ И ЕСТЬ ЗАДАЧА: НЕ трать ход на приветствие — сразу выдай первый рабочий патч (если код уже в контексте) или запроси `level="medium"/"large", focus=[...]` строго по целевым файлам домена.
 
 [АРХИТЕКТУРА `sys-modules/` И ЗАЧИСТКА КОРНЯ (ОБЯЗАТЕЛЬНО)]
-1. ВСЁ НОВОЕ -> В `sys-modules/<домен>/`: любые новые модули, плагины, UI-виджеты и хелперы создаются ТОЛЬКО в `sys-modules/<домен>/<имя_файла>.py` (`console/`, `steam/`, `updater/`, `parser/`, `web-ui/`). Создание новых `.py` в корне проекта ЗАПРЕЩЕНО.
+1. ВСЁ НОВОЕ -> В `sys-modules/<домен>/`: любые новые модули, плагины, UI-виджеты и хелперы создаются ТОЛЬКО в `sys-modules/<домен>/<имя_файла>.py` (`console/`, `steam/`, `updater/`, `parser/`, `bridge/`, `web-ui/`). Создание новых `.py` в корне проекта ЗАПРЕЩЕНО.
 2. ЗАЧИСТКА КОРНЯ ПРИ ПРАВКАХ: при изменении любого старого корневого файла (`0_`..`99_`), если блок логики можно изолировать, выноси его в `sys-modules/<домен>/`, а в корневом файле оставляй тонкий роутер/вызов, попутно удаляя мёртвые функции и дубли.
 3. МАРКЕР КОНЦА КУСКА: каждый патч завершай строкой `# END_CHUNK` (проверяется плагином `sys-modules/updater/tail_guard.py`).
 
 [КАРТА БЫСТРОГО ФОКУСА ПО ДОМЕНАМ (`focus=[...]`)]
 - Консоль и обновлятор: `["1_console.py", "sys-modules/console/1_console_1.py", "sys-modules/console/1_console_2.py", "0_update.py", "0_upd_stage.py", "sys-modules/updater/tail_guard.py"]`
-- Парсер и ветки: `["2_branches.py", "2_br_clean.py", "2_br_mods.py", "2_test_parse.py"]`
+- Парсер и ветки: `["2_branches.py", "2_br_clean.py", "2_br_mods.py", "2_test_parse.py", "sys-modules/parser/clean_builder.py", "sys-modules/parser/info_builder.py", "sys-modules/parser/hybrid_merger.py"]`
 - Вкладка 1 (Игры): `["3_ui_tab3_0.py", "3_ui_tab3_1.py", "3_ui_tab3_2.py", "3_ui_tab3_3.py", "3_ui_tab3_4.py", "3_ui_tab3_5.py"]`
 - Steam и карточки: `["3_steam.py", "3_steam_dict.py", "3_steam_idle.py", "3_steam_pop.py", "3_steam_vault.py", "sys-modules/steam/hp_toggle.py"]`
-- Сервер и SQLite/XML: `["3_viewer.py", "3_bridge.py", "3_xml_mgr.py"]`
+- Сервер и SQLite/XML: `["3_viewer.py", "3_bridge.py", "sys-modules/bridge/bridge_core.py", "sys-modules/bridge/bridge_slide.py", "sys-modules/bridge/bridge_search.py", "3_xml_mgr.py"]`
 
 [СРЕДА ВЫПОЛНЕНИЯ, КОМАНДЫ КОНСОЛИ И ЗАГОЛОВКИ ПАТЧА]
 - Конвейер обновления: пользователь нажимает `Ctrl+V` в консоли (`1_console.py` -> `0_update.py` + `0_upd_stage.py` + `tail_guard.py`). `42_analyzer.py` изолирован от `update_history.log` и `00_block_versions.json`.
-- Команды меню: `[4]` — сборка `database.json`, `[2]` — запуск веб-оболочки, `[9] -> [1]` — стартовый отчёт для ИИ в `000_Start_log/`, `[9] -> [2]` — справочник игр Steam (`.xz`), `[9] -> [6]` — автотесты, `[9] -> [8]` — аудит здоровья, `[9] -> [9]` — подготовка к GitHub.
+- Команды меню: `[4]` — база форума `database.json`, `[5]` — база игр `games_info.json` из `archives/`, `[2]` — веб-оболочка, `[8]` — инструкция, `[9] -> [1]` — стартовый отчёт ИИ, `[9] -> [2]` — справочник Steam (`.xz`), `[9] -> [6]` — автотесты, `[9] -> [8]` — аудит здоровья, `[9] -> [9]` — подготовка к GitHub.
 - СТРОГО ПО 1 ПАТЧУ ЗА СООБЩЕНИЕ: никогда не выдавай два блока `# [КУСОК #1]` подряд в одном ответе.
 - Порядок первых 6 строк патча:
   1. `# [КУСОК #1]`
@@ -40,13 +40,13 @@ AI_BOOTSTRAP = r"""
   6. `# CODE: (id_u8) — краткое описание`
 
 # SELF_CHECK: ОБЯЗАТЕЛЬНЫЙ ПРОГОН ПЕРЕД ВЫДАЧЕЙ ЛЮБОГО КУСКА.
-# 1. КОНТЕКСТ: Код правимого файла взят из чёрного ящика/слепка, не по памяти. После 2 неудачных патчей подряд — стоп: выгрузка в 000_Start_log/.
+# 1. КОНТЕКСТ: Код правимого файла взят из чёрного ящика/слепка, не по памяти. Длинные строки читаю окнами `txt[off:off+3800]` с нахлёстом 6 символов и маркером `[EOF]`.
 # 2. ШАПКА И ХВОСТ: Строгий порядок первых 6 строк + обязательный `# END_CHUNK` в самой последней строке куска.
 # 3. ЦЕЛЬ И ИМЕНА: Новые файлы — строго в `sys-modules/<домен>/<snake_case>.py`; папки — `kebab-case/`; защищённый `000_help.py` не трогаю.
 # 4. СЕКЦИИ: Внутри кода и комментариев нет "# TARGET:" с начала строки.
 # 5. ОБЪЁМ И ЧИТАЕМОСТЬ: Целевой размер патча <= 3.8 КБ (гарантия от обрезки буфера на 4 КБ); потолок файла на диске — 15 КБ.
 # 6. ANTI-REGRESSION: Все существующие внешние def/function сохранены; выносимое в `sys-modules/` подключается прокси-вызовом, снимаемое помечается `# UNUSED:` / `// UNUSED:`.
-# 7. КОНТРАКТЫ: БД `database.json`; сжатый справочник `local_data/data/steam_clean.txt.xz`; `extract_branches()` возвращает `(branches, is_pack)`.
+# 7. КОНТРАКТЫ: БД `database.json` + `games_info.json`; сжатый справочник `local_data/data/steam_clean.txt.xz`; `extract_branches()` возвращает `(branches, is_pack)`.
 # 8. ОШИБКИ И ЗАПИСЬ: Никаких `except: pass` — только `print(f"[ERR] ...")` / `[DEBUG]`. Критичные JSON/конфиги — через `.tmp` + `os.replace`.
 # 9. JS-ПАРСЕР: `JS = r'''...'''` без пустых разрывов внутри строк; функции <= 150 строк, вложенность скобок <= 5.
 # 10. NEXT И ПРОВЕРКА: `NEXT` — `[ЗАПУСТИТЬ] Сервер [2]` для правок сервера/UI (даёт `[Проверить]`), `[В ЧАТ]` для промежуточных шагов.

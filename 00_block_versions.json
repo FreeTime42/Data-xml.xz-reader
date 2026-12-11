@@ -325,9 +325,9 @@
   },
   "000_start_ai.py": {
     "full": {
-      "version": "v7.5-sys-modules-first-and-root-cleanup-rules",
-      "date": "2026-12-11 10:07",
-      "desc": "0.601 В 000_start_ai.py обновление инструкции 000_start_ai.py (v7.5): правило выноса новых/рефакторимых модулей в sys-modules/<домен>/, зачистки корня и маркера # END_CHUNK"
+      "version": "v7.6-char-overlap-read-rule-in-start-ai",
+      "date": "2026-12-11 10:57",
+      "desc": "0.612 В 000_start_ai.py добавление правила символьного чтения кусками с нахлёстом 6 символов и маркером [EOF] в 000_start_ai.py (v7.6)"
     }
   },
   "tests/test_parsers.py": {
@@ -689,9 +689,9 @@
   },
   "_meta": {
     "seq": {
-      "version": "0.611",
-      "date": "2026-12-11 10:52",
-      "desc": "0.611 В 3_bridge.py шаг 4/4 — облегчение 3_bridge.py до тонкого роутера (~1.5 КБ) с делегированием в sys-modules/bridge/"
+      "version": "0.612",
+      "date": "2026-12-11 10:57",
+      "desc": "0.612 В 000_start_ai.py добавление правила символьного чтения кусками с нахлёстом 6 символов и маркером [EOF] в 000_start_ai.py (v7.6)"
     }
   }
 }
