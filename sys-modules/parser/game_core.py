@@ -1,6 +1,6 @@
-# BUILD: v1.0-standard-game-core-extractor | DATE: 2026-12-11 12:24
+# BUILD: v1.1-bilingual-english-primary-and-alias | DATE: 2026-12-11 12:38
 # ENCODING: UTF-8 (no BOM)
-# CODE: (sys_modules_parser_game_core_v10_u8) — Strips tracker status prefixes and technical release tails ([P], [L], language tags, (Year, Genre), [Portable]/[P2P]/[GOG]/[Scene]) while keeping edition names intact
+# CODE: (sys_modules_parser_game_core_v11_bilingual_en_primary_u8) — Splits bilingual 'EN / RU' titles so English is primary for branch and Steam while localized alias remains in branches[1] for search and patch matching
 
 import re
 
@@ -28,6 +28,20 @@ _TRAIL_BR = re.compile(
     r'\s*(?:\[(?:Portable|P2P|GOG|Scene|RePack|Steam|Rip|RUS|ENG)[^\]]*\]|\((?:19\d\d|20\d\d)[^)]*\))\s*$',
     re.I,
 )
+_HAS_CYR = re.compile(r'[а-яё]', re.I)
+_HAS_LAT = re.compile(r'[a-z]{2,}', re.I)
+
+def _split_bilingual(title):
+    if ' / ' not in title:
+        return [title]
+    parts = [p.strip(' -–—:|/') for p in title.split(' / ') if p.strip(' -–—:|/')]
+    if len(parts) < 2:
+        return [title]
+    en_p = next((p for p in parts if _HAS_LAT.search(p) and not _HAS_CYR.search(p)), None)
+    if not en_p:
+        en_p = parts[0]
+    aliases = [en_p] + [p for p in parts if p.lower() != en_p.lower()]
+    return aliases
 
 def extract_standard_core(raw, fcat=''):
     t = (raw or '').replace('\xa0', ' ').strip()
@@ -48,4 +62,4 @@ def extract_standard_core(raw, fcat=''):
     t = t.rstrip(' -–—:|/')
     if not t:
         return ['Без названия'], is_pack
-    return [t], is_pack
+    return _split_bilingual(t), is_pack
