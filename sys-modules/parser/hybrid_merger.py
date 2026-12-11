@@ -1,12 +1,17 @@
-# BUILD: v1.3-smart-two-db-dedup-merge | DATE: 2026-12-11 11:25
+# BUILD: v1.4-exclude-kids-archive-chess-categories | DATE: 2026-12-11 13:48
 # ENCODING: UTF-8 (no BOM)
-# CODE: (sys_modules_parser_hybrid_merger_v13_u8) — Fixes 47770+44560=92330 duplication by matching HTML-unescaped normalized titles and version-updated releases between games_info.json and database.json
+# CODE: (sys_modules_parser_hybrid_merger_v14_exclude_cats_u8) — Drops 'Для самых маленьких', 'Архив (Игры)', and 'Шахматы' categories from merged items so they never enter the table or Steam queue
 
 import html, json, os, re
 from importlib.util import spec_from_file_location, module_from_spec
 
 _PREF_RX = re.compile(r'^(?:[»√*!?#TТ]\s*·\s*|\[\s*Опрос\s*\]\s*)+', re.I)
 _VER_TAIL_RX = re.compile(r'\s*(?:\((?:v?\.?\d+(?:[.,]\d+)+|build\s*\d+|update\s*\d+|gog|steam|repack|portable|rip)[^)]*\)|\[(?:v?\.?\d+(?:[.,]\d+)+|build\s*\d+|update\s*\d+)[^\]]*\]|\bv?\.?\d+\.\d+(?:[\.\d\w-]*)?)\s*$', re.I)
+_EXCL_CATS = ('для самых маленьких', 'архив (игры)', 'шахматы')
+
+def _is_excluded_cat(fc):
+    s = (fc or '').lower()
+    return any(x in s for x in _EXCL_CATS)
 
 def _clean_exact(s):
     t = html.unescape(s or '').replace('\xa0', ' ')
@@ -34,10 +39,10 @@ def load_merged_items(json_path):
     info_path = os.path.join(data_dir, 'games_info.json')
     info_items, forum_items = [], []
     if os.path.exists(info_path):
-        try: info_items = json.load(open(info_path, encoding='utf-8')).get('items') or []
+        try: info_items = [x for x in (json.load(open(info_path, encoding='utf-8')).get('items') or []) if not _is_excluded_cat(x.get('folder_cat'))]
         except Exception as e: print(f"[DEBUG] hybrid_merger info: {e}")
     if os.path.exists(json_path):
-        try: forum_items = json.load(open(json_path, encoding='utf-8')).get('items') or []
+        try: forum_items = [x for x in (json.load(open(json_path, encoding='utf-8')).get('items') or []) if not _is_excluded_cat(x.get('folder_cat'))]
         except Exception as e: print(f"[DEBUG] hybrid_merger forum: {e}")
 
     raw_fn = _load_raw_branch_fn(base_dir)

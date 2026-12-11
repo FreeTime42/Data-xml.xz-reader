@@ -671,9 +671,9 @@
   },
   "sys-modules/parser/hybrid_merger.py": {
     "full": {
-      "version": "v1.3-smart-two-db-dedup-merge",
-      "date": "2026-12-11 11:22",
-      "desc": "0.623 В sys-modules/parser/hybrid_merger.py исправление слияния games_info.json + database.json в sys-modules/parser/hybrid_merger.py (HTML unescape, срез префиксов и сопоставление обновлённых версий)"
+      "version": "v1.4-exclude-kids-archive-chess-categories",
+      "date": "2026-12-11 13:47",
+      "desc": "0.647 В sys-modules/parser/hybrid_merger.py полное исключение разделов \"Для самых маленьких\", \"Архив (Игры)\" и \"Шахматы\" при загрузке и слиянии баз в sys-modules/parser/hybrid_merger.py (v1.4)"
     }
   },
   "sys-modules/bridge/bridge_core.py": {
@@ -720,9 +720,9 @@
   },
   "_meta": {
     "seq": {
-      "version": "0.646",
-      "date": "2026-12-11 13:41",
-      "desc": "0.646 В sys-modules/parser/game_core.py срез хвостов HD, Digital, Classic, Gold, Update, The Game в конце названия в sys-modules/parser/game_core.py (v1.8)"
+      "version": "0.647",
+      "date": "2026-12-11 13:47",
+      "desc": "0.647 В sys-modules/parser/hybrid_merger.py полное исключение разделов \"Для самых маленьких\", \"Архив (Игры)\" и \"Шахматы\" при загрузке и слиянии баз в sys-modules/parser/hybrid_merger.py (v1.4)"
     }
   }
 }
