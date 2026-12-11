@@ -172,56 +172,29 @@ def run_py(fn, new_win=False):
 # === END BLOCK: helpers ===
 
 # === BLOCK: menu ===
-# BUILD: v6.7-highlight-missing-steam-clean-in-svc-menu | DATE: 2026-12-11 09:12
+# BUILD: v7.0-dynamic-color-for-item4-compact | DATE: 2026-12-11 09:20
 # ENCODING: UTF-8 (no BOM)
-# CODE: (console_1_v67_highlights_missing_steam_clean_in_svc_menu_u8) — Renders service menu item [8] in red when local_data/data/steam_clean.txt.xz is missing
+# CODE: (console_1_v70_dynamic_color_for_item4_compact_u8) — Colors main menu item [4] red when database.json is missing and orange when stale while keeping 1_console.py under 16.50 KB
 
 import msvcrt, time
 from importlib.util import spec_from_file_location, module_from_spec
 
-_MAIN_ITEMS = [
-    ("  [1] Обновить код из буфера (нажмите Ctrl+V)", "0_update.py"),
-    ("{line2}", ""),
-    ("  [3] Сбор страниц с форума по Ctrl+A -> Ctrl+C", "2_grab.py"),
-    ("  [4] Собрать / обновить базу из local_data/textData", "2_test_parse.py"),
-    ("  [5] Открыть инструкцию и заметки по обновлениям", "99_help.py"),
-    ("{line6}", ""),
-    ("  [0] Выход (или 2x Esc)", "закрыть сервер и консоль"),
-]
+_MAIN_ITEMS = [("  [1] Обновить код из буфера (нажмите Ctrl+V)", "0_update.py"), ("{line2}", ""), ("  [3] Сбор страниц с форума по Ctrl+A -> Ctrl+C", "2_grab.py"), ("{line4}", ""), ("  [5] Открыть инструкцию и заметки по обновлениям", "99_help.py"), ("{line9}", ""), ("  [0] Выход (или 2x Esc)", "закрыть сервер и консоль")]
+_L4_RAW = f"{'  [4] Собрать / обновить базу из local_data/textData':<54}(2_test_parse.py)"
+_S1_RAW = f"{'  [1] Собрать стартовый отчёт для ИИ (000_Start_log)':<54}(project_report_generator)"
+_S8_RAW = f"{'  [8] Скачать и сжать справочник игр Steam (.xz)':<54}(3_steam_fetch/clean)"
+_L9_RAW = f"{'  [9] Служебные (отчёты ИИ, сводка, очистка, тесты)':<54}(подменю 1..9)"
+_CLR = lambda s, c: f"\033[{c}m{s}\033[0m" if c else s
 
-_SVC1_RAW = f"{'  [1] Собрать стартовый отчёт для ИИ (000_Start_log)':<54}(project_report_generator)"
-_SVC1_RED = f"\033[91m{_SVC1_RAW}\033[0m"
-_SVC8_RAW = f"{'  [8] Скачать и сжать справочник игр Steam (.xz)':<54}(3_steam_fetch/clean)"
-_SVC8_RED = f"\033[91m{_SVC8_RAW}\033[0m"
-_LINE6_RAW = f"{'  [6] Служебные (отчёты ИИ, сводка, очистка, тесты)':<54}(подменю 1..9)"
-_LINE6_ORG = f"\033[38;5;214m{_LINE6_RAW}\033[0m"
-
-_SVC_ITEMS = [
-    ("{svc1}", ""),
-    ("  [2] Показать сводку по базе и пропущенным", "5_stats.py"),
-    ("  [3] Очистить локальные куки, кэш и базу", "4_clean.py"),
-    ("  [4] Запустить автотесты парсеров (unittest)", "tests/test_parsers.py"),
-    ("  [5] Открыть служебный отчёт в отдельном окне", "96_sys_info.py"),
-    ("  [6] Проверить здоровье проекта (базы и связи)", "97_health_check.py"),
-    ("  [7] Убрать личные файлы и подготовить к GitHub", "98_github_prep.py"),
-    ("{svc8}", ""),
-    ("  [9] Выжимка веток Steam (красные/зелёные/все)", "red_digest_exporter.py"),
-    ("  [0] Назад (или 1x Esc)", "в главное меню"),
-]
+_SVC_ITEMS = [("{svc1}", ""), ("  [2] Показать сводку по базе и пропущенным", "5_stats.py"), ("  [3] Очистить локальные куки, кэш и базу", "4_clean.py"), ("  [4] Запустить автотесты парсеров (unittest)", "tests/test_parsers.py"), ("  [5] Открыть служебный отчёт в отдельном окне", "96_sys_info.py"), ("  [6] Проверить здоровье проекта (базы и связи)", "97_health_check.py"), ("  [7] Убрать личные файлы и подготовить к GitHub", "98_github_prep.py"), ("{svc8}", ""), ("  [9] Выжимка веток Steam (красные/зелёные/все)", "red_digest_exporter.py"), ("  [0] Назад (или 1x Esc)", "в главное меню")]
 
 def _fmt_box(title, items):
-    return "\n".join([
-        "=" * 78,
-        f"{title:^78}",
-        "=" * 78,
-        *[l if l in ("{line2}", "{line6}", "{svc1}", "{svc8}") else f"{l:<54}({r})" for l, r in items],
-        "=" * 78,
-    ])
+    return "\n".join(["=" * 78, f"{title:^78}", "=" * 78, *[l if l.startswith("{") else f"{l:<54}({r})" for l, r in items], "=" * 78])
 
-MENU_TPL = _fmt_box("АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ (v6.7)", _MAIN_ITEMS)
+MENU_TPL = _fmt_box("АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ (v7.0)", _MAIN_ITEMS)
 SVC_TPL = _fmt_box("СЛУЖЕБНЫЕ ИНСТРУМЕНТЫ И ДИАГНОСТИКА", _SVC_ITEMS)
-
 _IO_MOD, _GRD_MOD = None, None
+
 def _get_io():
     global _IO_MOD
     if _IO_MOD is None:
@@ -249,6 +222,17 @@ def pause(msg="Нажмите пробел или Enter для возврата.
 def read_cmd(max_len=5, esc_mode='double'):
     return _GRD.read_cmd_esc(_get_io().get_clip, max_len=max_len, esc_mode=esc_mode)
 
+def _line4_status():
+    jp = os.path.join(DATA_DIR, 'database.json')
+    if not os.path.exists(jp): return _CLR(_L4_RAW, '91')
+    jm = os.path.getmtime(jp)
+    if (time.time() - jm) > 30 * 86400: return _CLR(_L4_RAW, '38;5;214')
+    td = os.path.join(BASE, 'local_data', 'textData')
+    if os.path.isdir(td):
+        for r, _, fs in os.walk(td):
+            if any(os.path.getmtime(os.path.join(r, f)) > jm + 2 for f in fs): return _CLR(_L4_RAW, '38;5;214')
+    return _L4_RAW
+
 def _run_svc_cmd(cmd):
     if cmd in ('1', '95'):
         t0 = time.perf_counter()
@@ -258,8 +242,7 @@ def _run_svc_cmd(cmd):
             sp_r = spec_from_file_location("rep_gen", os.path.join(BASE, "bootstrap", "project_report_generator.py"))
             rg = module_from_spec(sp_r); sp_r.loader.exec_module(rg)
             parts = rg.generate_start_reports("v1.6")
-            tag = f"[Отчёт чёрного ящика: {len(parts)} томов в 000_Start_log/ | Инструкция: 000_start_ai.py v7.4 | Тихий старт]"
-            _get_io().to_clip(tag)
+            _get_io().to_clip(f"[Отчёт чёрного ящика: {len(parts)} томов в 000_Start_log/ | Инструкция: 000_start_ai.py v7.4 | Тихий старт]")
             print(f"\n\033[92m[✔] Манифест обновлён. Томов в 000_Start_log/: {len(parts)} (тег скопирован в буфер)\033[0m")
             for fn, kb in parts: print(f"  - 000_Start_log/{fn} ({kb} КБ)")
             _GRD.log_event(BASE, 'TASK_OK', f"Стартовый отчёт ({len(parts)} томов)", dur_sec=time.perf_counter() - t0)
@@ -277,19 +260,16 @@ def _run_svc_cmd(cmd):
     if cmd in ('7', '98'): stop_server(); run_py('98_github_prep.py', label='Подготовка к GitHub'); pause(); return True
     if cmd == '8':
         print("\n=== ОБНОВЛЕНИЕ СПРАВОЧНИКА ИГР STEAM ===\n")
-        if run_py('3_steam_fetch.py', label='Скачивание списка игр Steam'):
-            run_py('3_steam_clean.py', label='Очистка и сжатие справочника Steam')
+        if run_py('3_steam_fetch.py', label='Скачивание списка игр Steam'): run_py('3_steam_clean.py', label='Очистка и сжатие справочника Steam')
         pause(); return True
-    if cmd in ('9', '99'):
-        run_py('red_digest_exporter.py', label='Выжимка веток Steam')
-        pause(); return True
+    if cmd == '9': run_py('red_digest_exporter.py', label='Выжимка веток Steam'); pause(); return True
     return False
 
 def _service_menu():
     stm_xz = os.path.join(DATA_DIR, 'steam_clean.txt.xz')
     while True:
-        svc8 = _SVC8_RAW if os.path.exists(stm_xz) else _SVC8_RED
-        os.system('cls'); print(SVC_TPL.format(svc1=_SVC1_RED, svc8=svc8))
+        c8 = '91' if not os.path.exists(stm_xz) else ('38;5;214' if (time.time() - os.path.getmtime(stm_xz)) > 30 * 86400 else '')
+        os.system('cls'); print(SVC_TPL.format(svc1=_CLR(_S1_RAW, '91'), svc8=_CLR(_S8_RAW, c8)))
         cmd = read_cmd(5, esc_mode='single')
         if cmd == '1_auto':
             run_py('0_update.py', label='Обновление кода из буфера', args=['--auto'])
@@ -300,34 +280,26 @@ def _service_menu():
 while True:
     hist = get_upd_hist()
     raw2 = f"{'  [2] Запустить веб-оболочку в отдельном окне':<54}(3_viewer.py)"
-    c2 = "\033[92m" if (hist and hist[0].get('ok')) else ("\033[91m" if (hist is None or hist) else "")
-    line2 = f"{c2}{raw2}\033[0m" if c2 else raw2
-    os.system('cls'); print(MENU_TPL.format(line2=line2, line6=_LINE6_ORG)); print(db_status_line()); print(fmt_upd_and_task(hist)); print("-" * 78)
+    c2 = "92" if (hist and hist[0].get('ok')) else ("91" if (hist is None or hist) else "")
+    os.system('cls'); print(MENU_TPL.format(line2=_CLR(raw2, c2), line4=_line4_status(), line9=_CLR(_L9_RAW, '38;5;214'))); print(db_status_line()); print(fmt_upd_and_task(hist)); print("-" * 78)
     nc_fp = os.path.join(BASE, 'local_data', '_next_cmd.txt')
     if os.path.exists(nc_fp):
-        cmd = open(nc_fp, encoding='utf-8').read().strip()
-        os.remove(nc_fp)
+        cmd = open(nc_fp, encoding='utf-8').read().strip(); os.remove(nc_fp)
         print(f"\033[96m[⚡] Быстрый запуск пункта [{cmd}]...\033[0m")
-    else:
-        cmd = read_cmd(5, esc_mode='double')
+    else: cmd = read_cmd(5, esc_mode='double')
     if cmd in ('1', '1_auto'):
-        if cmd == '1_auto': run_py('0_update.py', label='Обновление кода из буфера', args=['--auto'])
-        else: run_py('0_update.py', label='Обновление кода')
+        run_py('0_update.py', label='Обновление кода', args=(['--auto'] if cmd == '1_auto' else None))
         os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)])
     elif cmd == '2': stop_server(); run_py('3_viewer.py', new_win=True, label='Веб-оболочка')
     elif cmd == '3': run_py('2_grab.py', label='Сбор страниц с форума')
     elif cmd == '4':
-        stop_server()
-        print("\033[93m[INFO] Сервер остановлен перед пересборкой базы...\033[0m")
-        run_py('2_test_parse.py', label='Пересборка базы database.json')
-        pause()
-    elif cmd in ('5', '8'): run_py('99_help.py', label='Инструкция и заметки')
-    elif cmd in ('6', '9'): _service_menu()
+        stop_server(); print("\033[93m[INFO] Сервер остановлен перед пересборкой базы...\033[0m")
+        run_py('2_test_parse.py', label='Пересборка базы database.json'); pause()
+    elif cmd == '5': run_py('99_help.py', label='Инструкция и заметки')
+    elif cmd == '9': _service_menu()
     elif cmd == '42': run_py('42_analyzer.py', new_win=True, label='Анализатор 42')
     elif cmd in ('94', '95', '96', '97', '98', '99'): _run_svc_cmd(cmd)
-    elif cmd == '0':
-        _GRD.mark_exit(BASE, 'Штатный выход из главного меню')
-        stop_server(); break
+    elif cmd == '0': _GRD.mark_exit(BASE, 'Штатный выход из главного меню'); stop_server(); break
 # === END BLOCK: menu ===
 # === END BLOCK: menu ===
 # === END BLOCK: menu ===
