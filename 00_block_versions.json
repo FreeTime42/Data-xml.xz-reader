@@ -694,16 +694,16 @@
   },
   "sys-modules/parser/raw_branches.py": {
     "full": {
-      "version": "v1.0-raw-single-item-branches",
-      "date": "2026-12-11 11:14",
-      "desc": "0.620 В sys-modules/parser/raw_branches.py создание недостающего модуля sys-modules/parser/raw_branches.py (1 раздача = 1 голая ветка без автосклеек) для работы пункта [5] и 2_branches.py"
+      "version": "v1.3-strip-leading-dl-cd-tags",
+      "date": "2026-12-11 11:36",
+      "desc": "0.626 В sys-modules/parser/raw_branches.py очистка ведущих тегов носителя [DL], [CD], [DVD], [ISO] из начала названия ветки"
     }
   },
   "_meta": {
     "seq": {
-      "version": "0.623",
-      "date": "2026-12-11 11:22",
-      "desc": "0.623 В sys-modules/parser/hybrid_merger.py исправление слияния games_info.json + database.json в sys-modules/parser/hybrid_merger.py (HTML unescape, срез префиксов и сопоставление обновлённых версий)"
+      "version": "0.626",
+      "date": "2026-12-11 11:36",
+      "desc": "0.626 В sys-modules/parser/raw_branches.py очистка ведущих тегов носителя [DL], [CD], [DVD], [ISO] из начала названия ветки"
     }
   }
 }
