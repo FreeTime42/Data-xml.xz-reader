@@ -638,9 +638,9 @@
   },
   "sys-modules/steam/hp_toggle.py": {
     "full": {
-      "version": "v1.0-steam-hp-toggle-plugin",
-      "date": "2026-12-11 09:57",
-      "desc": "0.595 В sys-modules/steam/hp_toggle.py шаг 1/3 — создание автономного плагина sys-modules/steam/hp_toggle.py (кнопка Пуск/Пауза на пилюле Steam HP + управление паузой воркера)"
+      "version": "v1.1-steam-paused-by-default",
+      "date": "2026-12-11 11:09",
+      "desc": "0.616 В sys-modules/steam/hp_toggle.py шаг 1 — установка паузы опроса Steam по умолчанию (_PAUSED = True)"
     }
   },
   "sys-modules/updater/tail_guard.py": {
@@ -694,9 +694,9 @@
   },
   "_meta": {
     "seq": {
-      "version": "0.615",
-      "date": "2026-12-11 11:02",
-      "desc": "0.615 В 3_steam_dict.py (worker_api) шаг 2/2 — обновление worker_api в 3_steam_dict.py: чтение объединённой базы из hybrid_merger.py и строгий фильтр Steam только для Игры > Игры для Windows"
+      "version": "0.616",
+      "date": "2026-12-11 11:09",
+      "desc": "0.616 В sys-modules/steam/hp_toggle.py шаг 1 — установка паузы опроса Steam по умолчанию (_PAUSED = True)"
     }
   }
 }

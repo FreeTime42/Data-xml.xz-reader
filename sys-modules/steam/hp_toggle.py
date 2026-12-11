@@ -1,11 +1,11 @@
-# BUILD: v1.0-steam-hp-toggle-plugin | DATE: 2026-12-11 09:59
+# BUILD: v1.1-steam-paused-by-default | DATE: 2026-12-11 11:08
 # ENCODING: UTF-8 (no BOM)
-# CODE: (sys_modules_steam_hp_toggle_v10_plugin_u8) — Standalone plugin providing Steam worker pause state and self-mounting Start/Pause button inside #stm_tbl_hp pill
+# CODE: (sys_modules_steam_hp_toggle_v11_paused_default_u8) — Sets _PAUSED = True by default on server startup so Steam background and screen polling stay off until manually started
 
 import threading
 
 _LOCK = threading.Lock()
-_PAUSED = False
+_PAUSED = True
 
 def is_paused():
     with _LOCK:
@@ -20,7 +20,7 @@ def set_paused(val=None):
 JS_PLUGIN = r"""
 (function(){
   if(window._stmHpToggleInit)return;window._stmHpToggleInit=true;
-  window.STM_BG_PAUSED=false;
+  window.STM_BG_PAUSED=true;
   const sl=String.fromCharCode(47),uTgl=['','api','steam_bg_toggle'].join(sl);
   function paintBtn(){
     const tEl=document.getElementById('stm_tbl_hp');if(!tEl)return;
@@ -47,7 +47,7 @@ JS_PLUGIN = r"""
     btn.style.background=p?'#2f855a':'#2b6cb0';
     btn.title=p?'Запустить опрос Steam':'Поставить опрос Steam на паузу';
     const fill=tEl.firstElementChild;
-    if(fill&&fill.tagName==='SPAN'&&fill.style.position==='absolute'&&p)fill.style.background='#4a5568';
+    if(fill&&fill.tagName==='SPAN'&&fill.style.position==='absolute')fill.style.background=p?'#4a5568':'#2f855a';
   }
   async function syncState(){
     try{
@@ -57,6 +57,6 @@ JS_PLUGIN = r"""
   }
   setInterval(paintBtn,450);
   setInterval(syncState,2500);
-  setTimeout(syncState,200);
+  setTimeout(syncState,120);
 })();
 """
