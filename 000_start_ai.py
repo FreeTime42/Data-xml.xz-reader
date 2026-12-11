@@ -1,14 +1,14 @@
-# BUILD: v7.6-char-overlap-read-rule-in-start-ai | DATE: 2026-12-11 10:57
+# BUILD: v8.1-restore-full-12-self-check-and-silent-start | DATE: 2026-12-11 18:03
 # ENCODING: UTF-8 (no BOM)
-# CODE: (start_ai_000_v76_char_overlap_read_rule_u8) — Adds 3800-char chunked reading rule with 6-char overlap and [EOF] marker to 000_start_ai.py
+# CODE: (start_ai_000_v81_full_12_rules_and_new_meta_u8) — Restores all 12 SELF_CHECK items, silent start protocol, sys-modules architecture rules, and 6-line patch header alongside the new parser/UI meta
 
 AI_BOOTSTRAP = r"""
-=== СТАНДАРТ ТИХОГО СТАРТА И ДИАГНОСТИКИ (000_start_ai.py) ===
+=== СТАНДАРТ ТИХОГО СТАРТА И ДИАГНОСТИКИ (000_start_ai.py v8.1) ===
 [ПРОТОКОЛ ДЕТЕРМИНИРОВАННОГО ВОССТАНОВЛЕНИЯ (RULE: NO_HALLUCINATION_AND_FAST_RECOVERY)]
 - IF (контекст_неполный) OR (причина_сбоя_не_подтверждена_данными) OR (неудачных_патчей_подряд >= 2):
   1. STRICT_FORBIDDEN: генерация кода по предположениям, обход ошибок костылями, удаление/подмена рабочих функций.
   2. MANDATORY_ACTION: запрос точного среза через `42_analyzer.py` -> `bootstrap/project_report_generator.py` -> `000_Start_log/` (`level="basic"` | `level="medium"` | `level="large", focus=[...]`).
-- ЧТЕНИЕ ДЛИННЫХ ФАЙЛОВ/СТРОК ЧЕРЕЗ `42_analyzer.py`: одна строка (JS/regex) может быть > 10 КБ. Читай строго символьными окнами `txt[off : off + 3800]` со стыком (нахлёстом) 6 символов (`next_off = end_off - 6`) и обязательным маркером `[EOF off..end / total]` в конце вывода, чтобы не терять символы и не забивать буфер.
+- ЧТЕНИЕ ДЛИННЫХ ФАЙЛОВ/СТРОК ЧЕРЕЗ `42_analyzer.py`: одна строка (JS/regex) может быть > 10 КБ. Читай строго символьными окнами `txt[off : off + 3800]` со стыком (нахлёстом) 6 символов (`next_off = end_off - 6`) и обязательным маркером `[EOF off..end / total]` в конце вывода. `42_analyzer.py` использовать ТОЛЬКО для чтения/аналитики; любые правки кода вносить напрямую через `# TARGET: <реальный_файл.py>`.
 
 [ПРОТОКОЛ ТИХОГО СТАРТА (SILENT START — ПЕРВЫЙ ХОД В НОВОМ ЧАТЕ)]
 1. НЕТ ОТЧЁТА В ЧАТЕ: молча (без преамбулы) запроси актуальные тома из `000_Start_log/` (пункт `9 -> 1` в консоли) или дай 1 диагностический `# [КУСОК #1]` для `42_analyzer.py` с `generate_start_reports(level="basic")`.
@@ -17,13 +17,18 @@ AI_BOOTSTRAP = r"""
 
 [АРХИТЕКТУРА `sys-modules/` И ЗАЧИСТКА КОРНЯ (ОБЯЗАТЕЛЬНО)]
 1. ВСЁ НОВОЕ -> В `sys-modules/<домен>/`: любые новые модули, плагины, UI-виджеты и хелперы создаются ТОЛЬКО в `sys-modules/<домен>/<имя_файла>.py` (`console/`, `steam/`, `updater/`, `parser/`, `bridge/`, `web-ui/`). Создание новых `.py` в корне проекта ЗАПРЕЩЕНО.
-2. ЗАЧИСТКА КОРНЯ ПРИ ПРАВКАХ: при изменении любого старого корневого файла (`0_`..`99_`), если блок логики можно изолировать, выноси его в `sys-modules/<домен>/`, а в корневом файле оставляй тонкий роутер/вызов, попутно удаляя мёртвые функции и дубли.
+2. ЗАЧИСТКА КОРНЯ ПРИ ПРАВКАХ: при изменении любого старого корневого файла (`0_`..`99_`), если блок логики можно изолировать, выноси его в `sys-modules/<домен>/`, а в корневом файле оставляй тонкий роутер/вызов, попутно удаляя мёртвые функции и дубли. Карта модулей `sys-modules/` ведётся в `sys-modules/modules_catalog.py` -> `sys-modules/README.md`.
 3. МАРКЕР КОНЦА КУСКА: каждый патч завершай строкой `# END_CHUNK` (проверяется плагином `sys-modules/updater/tail_guard.py`).
 
+[НОВАЯ МЕТА ПАРСЕРА, ВЕТОК И UI (АКТУАЛЬНО)]
+- Ядро разбора (`sys-modules/parser/game_core.py` -> `raw_branches.py` -> `hybrid_merger.py`): срез префиксов, статусов (`[В разработке]`, `[Некондиционная раздача]`, `[Демоверсия]`), подтверждённых изданий (`... Edition`), хвостов (`HD`, `Digital`, `Classic`, `Gold`, `Update`, `The Game`) и концевых `[...]`; двуязычные `Eng / Рус` -> главное имя и ключ Steam на английском, русский вторым алиасом; разделы `Поиск предметов` и `Приключения и квесты` помечаются `is_pack = True` (`СБОРНИК`); разделы `Для самых маленьких`, `Архив (Игры)`, `Шахматы` исключаются.
+- Привязка дополнений `[1_1]` и тройной порядок (`3_ui_tab3_5.py`): нормализация `II (2)` == `2` и апострофов (`*'s`, `*’s`, `*`s`, `*s`); дополнения из `Прочее для Windows-игр` / `Моды, дополнения` привязываются строго `[1_1]`; порядок в ветке: `1: чистые сборки` -> `2: статусные` -> `3: Сборники и дополнения`. Папки/разделы игр работают как кликабельные теги.
+- Легаси (`2_branches.py`, `2_br_clean.py`, `2_br_mods.py`, `3_steam_dict_0.py`, `99_legacy_archive.py`) помечены `[LEGACY]` — не модифицировать.
+
 [КАРТА БЫСТРОГО ФОКУСА ПО ДОМЕНАМ (`focus=[...]`)]
-- Консоль и обновлятор: `["1_console.py", "sys-modules/console/1_console_1.py", "sys-modules/console/1_console_2.py", "0_update.py", "0_upd_stage.py", "sys-modules/updater/tail_guard.py"]`
-- Парсер и ветки: `["2_branches.py", "2_br_clean.py", "2_br_mods.py", "2_test_parse.py", "sys-modules/parser/clean_builder.py", "sys-modules/parser/info_builder.py", "sys-modules/parser/hybrid_merger.py"]`
-- Вкладка 1 (Игры): `["3_ui_tab3_0.py", "3_ui_tab3_1.py", "3_ui_tab3_2.py", "3_ui_tab3_3.py", "3_ui_tab3_4.py", "3_ui_tab3_5.py"]`
+- Консоль и обновлятор: `["1_console.py", "sys-modules/console/1_console_1.py", "sys-modules/console/1_console_2.py", "sys-modules/console/input_guard.py", "0_update.py", "0_upd_stage.py", "sys-modules/updater/tail_guard.py"]`
+- Парсер и ветки: `["sys-modules/parser/game_core.py", "sys-modules/parser/raw_branches.py", "sys-modules/parser/hybrid_merger.py", "sys-modules/parser/clean_builder.py", "sys-modules/parser/info_builder.py"]`
+- Вкладка 1 (Игры): `["3_ui_tab3_0.py", "3_ui_tab3_1.py", "3_ui_tab3_2.py", "3_ui_tab3_3.py", "3_ui_tab3_4.py", "3_ui_tab3_5.py", "steam_tags_filter.py"]`
 - Steam и карточки: `["3_steam.py", "3_steam_dict.py", "3_steam_idle.py", "3_steam_pop.py", "3_steam_vault.py", "sys-modules/steam/hp_toggle.py"]`
 - Сервер и SQLite/XML: `["3_viewer.py", "3_bridge.py", "sys-modules/bridge/bridge_core.py", "sys-modules/bridge/bridge_slide.py", "sys-modules/bridge/bridge_search.py", "3_xml_mgr.py"]`
 
@@ -46,11 +51,11 @@ AI_BOOTSTRAP = r"""
 # 4. СЕКЦИИ: Внутри кода и комментариев нет "# TARGET:" с начала строки.
 # 5. ОБЪЁМ И ЧИТАЕМОСТЬ: Целевой размер патча <= 3.8 КБ (гарантия от обрезки буфера на 4 КБ); потолок файла на диске — 15 КБ.
 # 6. ANTI-REGRESSION: Все существующие внешние def/function сохранены; выносимое в `sys-modules/` подключается прокси-вызовом, снимаемое помечается `# UNUSED:` / `// UNUSED:`.
-# 7. КОНТРАКТЫ: БД `database.json` + `games_info.json`; сжатый справочник `local_data/data/steam_clean.txt.xz`; `extract_branches()` возвращает `(branches, is_pack)`.
+# 7. КОНТРАКТЫ: БД `database.json` + `games_info.json`; сжатый справочник `local_data/data/steam_clean.txt.xz`; новая мета `extract_standard_core()` возвращает `(aliases, is_pack)`.
 # 8. ОШИБКИ И ЗАПИСЬ: Никаких `except: pass` — только `print(f"[ERR] ...")` / `[DEBUG]`. Критичные JSON/конфиги — через `.tmp` + `os.replace`.
 # 9. JS-ПАРСЕР: `JS = r'''...'''` без пустых разрывов внутри строк; функции <= 150 строк, вложенность скобок <= 5.
 # 10. NEXT И ПРОВЕРКА: `NEXT` — `[ЗАПУСТИТЬ] Сервер [2]` для правок сервера/UI (даёт `[Проверить]`), `[В ЧАТ]` для промежуточных шагов.
-# 11. ОБЕЗЛИЧИВАНИЕ И GIT: В `# STEP:`, `# CODE:`, реестре и коммитах ЗАПРЕЩЕНЫ названия игр, франшиз, студий, релиз-групп и локальные пути — маскировать как `***`. Формат коммитов: `0.XXX <Краткое обезличенное описание>`.
+# 11. ОБЕЗЛИЧИВАНИЕ И GIT: В `# STEP:`, `# CODE:`, реестре и коммитах ЗАПРЕЩЕНЫ названия игр, студий, релиз-групп и локальные пути — маскировать как `***`. Формат коммитов: `0.XXX <Краткое обезличенное описание>`.
 # 12. ВИЗУАЛЬНЫЕ СХЕМЫ ДО -> ПОСЛЕ: При планировании правок UI/CSS или архитектуры сначала показывай схему «ДО -> ПОСЛЕ».
 """
 
