@@ -320,9 +320,9 @@
   },
   "000_start_ai.py": {
     "full": {
-      "version": "v7.4-raw-bootstrap-string-fix-syntax-warning",
-      "date": "2026-12-11 08:42",
-      "desc": "0.579 В 000_start_ai.py перевод AI_BOOTSTRAP на raw-строку r\"\"\"...\"\"\" в 000_start_ai.py для устранения SyntaxWarning '\\s' на 41-й строке"
+      "version": "v7.5-sys-modules-first-and-root-cleanup-rules",
+      "date": "2026-12-11 10:07",
+      "desc": "0.601 В 000_start_ai.py обновление инструкции 000_start_ai.py (v7.5): правило выноса новых/рефакторимых модулей в sys-modules/<домен>/, зачистки корня и маркера # END_CHUNK"
     }
   },
   "tests/test_parsers.py": {
@@ -393,9 +393,9 @@
   },
   "0_upd_stage.py": {
     "full": {
-      "version": "v1.1-track-updater-and-map-in-block-versions",
-      "date": "2026-12-10 13:15",
-      "desc": "0.503 В 0_upd_stage.py (BLOCK: full) включаем 0_update.py и 0_map.py в журнал версий и сквозную нумерацию 00_block_versions.json"
+      "version": "v1.2-connect-updater-tail-guard",
+      "date": "2026-12-11 10:04",
+      "desc": "0.600 В 0_upd_stage.py шаг 2/2 — подключение плагина sys-modules/updater/tail_guard.py в 0_upd_stage.py для контроля окончания и диагностики хвоста при обрыве"
     }
   },
   "0_chk_js.py": {
@@ -628,11 +628,18 @@
       "desc": "0.595 В sys-modules/steam/hp_toggle.py шаг 1/3 — создание автономного плагина sys-modules/steam/hp_toggle.py (кнопка Пуск/Пауза на пилюле Steam HP + управление паузой воркера)"
     }
   },
+  "sys-modules/updater/tail_guard.py": {
+    "full": {
+      "version": "v1.0-updater-tail-and-checksum-guard",
+      "date": "2026-12-11 10:03",
+      "desc": "0.599 В sys-modules/updater/tail_guard.py шаг 1/2 — создание плагина sys-modules/updater/tail_guard.py (проверка окончания куска, контрольной подписи и диагностика хвоста при обрыве)"
+    }
+  },
   "_meta": {
     "seq": {
-      "version": "0.598",
-      "date": "2026-12-11 10:00",
-      "desc": "0.598 В 3_viewer.py (routes) шаг 3/3 — подключение маршрута /api/steam_bg_toggle и инъекция JS_PLUGIN из sys-modules/steam/hp_toggle.py"
+      "version": "0.601",
+      "date": "2026-12-11 10:07",
+      "desc": "0.601 В 000_start_ai.py обновление инструкции 000_start_ai.py (v7.5): правило выноса новых/рефакторимых модулей в sys-modules/<домен>/, зачистки корня и маркера # END_CHUNK"
     }
   }
 }

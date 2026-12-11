@@ -1,12 +1,20 @@
-# BUILD: v1.1-track-updater-and-map-in-block-versions | DATE: 2026-12-10 13:16
+# BUILD: v1.2-connect-updater-tail-guard | DATE: 2026-12-11 10:07
 # ENCODING: UTF-8 (no BOM)
-# CODE: (upd_stage_0_v11_tracks_updater_and_map_in_block_versions_u8) — Removes 0_update.py and 0_map.py from SKIP_LOG so all project modules receive sequential event numbers in 00_block_versions.json
+# CODE: (upd_stage_0_v12_connects_updater_tail_guard_u8) — Integrates sys-modules/updater/tail_guard.py into run_pass1 to validate # END_CHUNK checksums and log exact truncated tail lines on SyntaxError
 
 import contextlib, hashlib, io as pyio, os, re, runpy, sys
+from importlib.util import spec_from_file_location, module_from_spec
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 G, R, D, Z = '\033[92m', '\033[91m', '\033[90m', '\033[0m'
 SKIP_LOG = {'42_analyzer.py', '00_manifest.json'}
+
+def _load_tail_guard():
+    fp = os.path.join(BASE, 'sys-modules', 'updater', 'tail_guard.py')
+    if not os.path.exists(fp): return None
+    sp = spec_from_file_location('upd_tg_sub', fp)
+    m = module_from_spec(sp); sp.loader.exec_module(m)
+    return m
 
 def write_atomic(p, txt):
     os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -14,11 +22,14 @@ def write_atomic(p, txt):
     os.replace(p + '.tmp', p)
 
 def run_pass1(secs, meta, chks, err_log, step_msg, load_mod):
-    staged, virt = [], {}
+    staged, virt, tg = [], {}, _load_tail_guard()
     for sec in secs:
         ls = sec.split('\n')
         m_t, m_b = re.search(r'#\s*TARGET:\s*([^\s|]+)', ls[0]), re.search(r'\|\s*BLOCK:\s*([^\s|]+)', ls[0])
-        fn, bn, body = m_t.group(1).replace('\\', '/').strip('/'), (m_b.group(1) if m_b else ""), '\n'.join(ls[1:]).strip()
+        fn, bn, raw_body = m_t.group(1).replace('\\', '/').strip('/'), (m_b.group(1) if m_b else ""), '\n'.join(ls[1:]).strip()
+        body, tg_err = tg.check_and_strip(raw_body) if tg else (raw_body, "")
+        if tg_err:
+            err_log.append(f"[TAIL-GUARD] {tg_err}"); print(f"{R}[ОШИБКА] {err_log[-1]}{Z}", flush=True); break
         step_msg(f"Проверка {fn}"); _, err = meta.check_hash(fn, body, bn)
         if err: err_log.append(f"[{meta.MOD_NAME}] {err}"); print(f"{R}[ОШИБКА] {err_log[-1]}{Z}", flush=True); break
         fp = os.path.join(BASE, *fn.split('/')); had_v = fp in virt
@@ -31,7 +42,9 @@ def run_pass1(secs, meta, chks, err_log, step_msg, load_mod):
         if err: err_log.append(f"[{meta.MOD_NAME}] {err}"); print(f"{R}[ОШИБКА] {err_log[-1]}{Z}", flush=True); break
         if fn.endswith('.py'):
             try: compile(new_code, fn, 'exec')
-            except SyntaxError as se: err_log.append(f"[0_update.py] Синтаксис {fn} (стр. {se.lineno}): {se.msg}"); print(f"{R}[ОШИБКА] {err_log[-1]}{Z}", flush=True); break
+            except SyntaxError as se:
+                msg = tg.format_syntax_err(fn, raw_body, se) if tg else f"[0_update.py] Синтаксис {fn} (стр. {se.lineno}): {se.msg}"
+                err_log.append(msg); print(f"{R}[ОШИБКА] {msg}{Z}", flush=True); break
         bad = False
         for c in chks:
             if hasattr(c, 'check_code') and (ce := c.check_code(os.path.basename(fn), new_code)):
@@ -76,3 +89,4 @@ def run_pass2(staged, step_s, err_log, diag_log, ok_lbls, ok_msgs, step_msg, log
             write_atomic(os.path.join(BASE, 'local_data', '_last_42.py'), new_code)
             if prev42: write_atomic(fp, prev42)
     return h_all.hexdigest()[:8] if staged else ""
+# END_CHUNK
