@@ -727,16 +727,16 @@
   },
   "0_map.py": {
     "full": {
-      "version": "v4.7-integrate-sys-modules-catalog-into-map",
-      "date": "2026-12-11 17:53",
-      "desc": "0.652 В 0_map.py шаг 2/2 — подключение sys-modules/modules_catalog.py в 0_map.py (v4.7) для регистрации русских ролей sys-modules и генерации sys-modules/README.md"
+      "version": "v4.8-mark-legacy-parser-and-dict-modules",
+      "date": "2026-12-11 17:57",
+      "desc": "0.653 В 0_map.py пометка всех устаревших модулей старого парсера и словаря (2_branches.py, 2_br_clean.py, 2_br_mods.py, 3_steam_dict_0.py) тегом [LEGACY] в 0_map.py (v4.8)"
     }
   },
   "_meta": {
     "seq": {
-      "version": "0.652",
-      "date": "2026-12-11 17:53",
-      "desc": "0.652 В 0_map.py шаг 2/2 — подключение sys-modules/modules_catalog.py в 0_map.py (v4.7) для регистрации русских ролей sys-modules и генерации sys-modules/README.md"
+      "version": "0.653",
+      "date": "2026-12-11 17:57",
+      "desc": "0.653 В 0_map.py пометка всех устаревших модулей старого парсера и словаря (2_branches.py, 2_br_clean.py, 2_br_mods.py, 3_steam_dict_0.py) тегом [LEGACY] в 0_map.py (v4.8)"
     }
   }
 }

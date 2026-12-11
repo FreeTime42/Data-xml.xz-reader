@@ -1,6 +1,6 @@
-# BUILD: v4.7-integrate-sys-modules-catalog-into-map | DATE: 2026-12-11 17:55
+# BUILD: v4.8-mark-legacy-parser-and-dict-modules | DATE: 2026-12-11 17:58
 # ENCODING: UTF-8 (no BOM)
-# CODE: (map_0_v47_integrates_sys_modules_catalog_u8) — Loads sys-modules/modules_catalog.py in 0_map.py to populate Russian roles for sys-modules/* and generate sys-modules/README.md
+# CODE: (map_0_v48_marks_legacy_modules_u8) — Marks legacy parser and dictionary modules (2_branches.py, 2_br_clean.py, 2_br_mods.py, 3_steam_dict_0.py) with [LEGACY] tag in 0_map.py
 
 import ast, glob, json, os, re, sys
 from importlib.util import spec_from_file_location, module_from_spec
@@ -26,7 +26,9 @@ STATIC_ROLES = {
     '0_upd_io.py': 'Работа с буфером обмена Win32 (GetConsoleWindow) и журналом обновлений last_update.json',
     '0_update.py': 'Модульный обновлятор кода из буфера обмена (Ctrl+V) с валидаторами и авто-запуском 42_analyzer.py',
     '1_console.py': 'Главная консоль управления: меню команд, статус баз, управление сервером и авто-вставка Ctrl+V',
-    '2_branches.py': '[LEGACY] Старый парсер веток (архивный слой, заменён на sys-modules/parser/game_core.py)',
+    '2_branches.py': '[LEGACY] Устаревший роутер веток (заменён на sys-modules/parser/game_core.py и raw_branches.py)',
+    '2_br_clean.py': '[LEGACY] Устаревший чистильщик названий с эвристиками (заменён на sys-modules/parser/game_core.py)',
+    '2_br_mods.py': '[LEGACY] Устаревший парсер модов и скобок (заменён на привязку [1_1] в game_core.py и 3_ui_tab3_5.py)',
     '2_grab.py': 'Полуавтоматический сборщик страниц форума из буфера обмена с разбивкой по разделам',
     '2_grab_diff.py': 'Отслеживание перемещений раздач между разделами форума (из Новинок в целевые ветки)',
     '2_test_parse.py': 'Парсер сохранённых страниц textData в структурированную базу database.json',
@@ -36,6 +38,7 @@ STATIC_ROLES = {
     '3_srv_exit.py': 'Безопасное авто-завершение HTTP-сервера при закрытии вкладки браузера (/api/bye)',
     '3_steam.py': 'Ядро Steam Store API: кэш steam_cache.json, лимитер запросов (200 HP) и карточки игр',
     '3_steam_dict.py': 'Фоновый воркер Steam Store, нормализация названий и парсинг обзоров/жанров',
+    '3_steam_dict_0.py': '[LEGACY] Устаревшая резервная копия нормализатора Steam (заменена на 3_steam_dict.py)',
     '3_steam_idle.py': 'Клиентский контроллер очереди Steam, индикатор запаса запросов (HP) и синхронизация кэша',
     '3_steam_pop.py': 'Двухпанельное всплывающее окно карточки Steam (обзоры, цена, скриншоты, выбор AppID)',
     '3_ui.py': 'Главный сборщик HTML/JS веб-оболочки на 5 вкладок и переключение режимов',
@@ -111,7 +114,7 @@ def build_manifest():
     mp = os.path.join(BASE, '00_manifest.json')
     tmp = mp + '.tmp'
     with open(tmp, 'w', encoding='utf-8') as f:
-        json.dump({'version': '4.7', 'files': files_info}, f, ensure_ascii=False, indent=2)
+        json.dump({'version': '4.8', 'files': files_info}, f, ensure_ascii=False, indent=2)
     os.replace(tmp, mp)
     if cat and hasattr(cat, 'write_sys_modules_readme'):
         cat.write_sys_modules_readme(BASE, files_info)
@@ -120,7 +123,7 @@ def build_manifest():
 def show_map():
     mp = build_manifest()
     files = _iter_py_files()
-    print(f"=== ГЛАВНЫЙ НАВИГАТОР ПРОЕКТА (0_map.py — v4.7) ===\n[МАНИФЕСТ И КАРТА sys-modules/README.md ОБНОВЛЕНЫ]: {os.path.basename(mp)} ({len(files)} модулей)")
+    print(f"=== ГЛАВНЫЙ НАВИГАТОР ПРОЕКТА (0_map.py — v4.8) ===\n[МАНИФЕСТ И КАРТА sys-modules/README.md ОБНОВЛЕНЫ]: {os.path.basename(mp)} ({len(files)} модулей)")
 
 if __name__ == '__main__':
     if '--check' in sys.argv:
