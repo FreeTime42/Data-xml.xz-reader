@@ -1,6 +1,6 @@
-# BUILD: v1.4-cap-visible-screen-sync-to-15-items | DATE: 2026-12-10 15:34
+# BUILD: v1.5-disable-client-branch-merging | DATE: 2026-12-11 11:13
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_tab3_5_3_v14_caps_visible_screen_sync_to_15_items_u8) — Limits syncBgQueue3() payload from 600 items down to the top 15 visible screen items so P2 screen queue never floods background budget
+# CODE: (ui_tab3_5_3_v15_disables_client_branch_merging_u8) — Groups each torrent strictly by its own key3(x) in buildGroups3() so every item renders as a separate raw branch
 # CHAIN: 3_ui_tab3.py [6/6] | PREV: 3_ui_tab3_4.py | NEXT: none
 # REQUIRES: ORD3, OPEN_UI3, GPS3, TM3, WS3, WE3, SCR_T3, SDIR3, RX_IVX3, normNumStr3, baseBr3, normKey3, paintColHdr3, ak3, makeTr3, MRK, M3, TF3, OPEN3, key3, SUM_SD3, SUM_DL3, SUM_SZ3, getStmStat3, STM_ONLY3, passStmFlt3, RAW, schedRevVis, isGameCat, cleanStm, normStmK, REV_M | PROVIDES: paintWin3, jumpWin3, checkScroll3, filterItems3, buildGroups3, render3
 
@@ -57,7 +57,7 @@ function checkScroll3(now){
 }
 function filterItems3(qw){
   const hSet=new Set(MRK.hidden);let cS=0,cH=0,cT=0;TM3=new Map();
-  RAW.forEach(x=>{const bs=(x.branches&&x.branches.length)?x.branches:[x.name],seenK=new Set();bs.forEach(b=>{const k=normKey3(b);if(k&&!seenK.has(k)){seenK.add(k);TM3.set(k,(TM3.get(k)||0)+1);}});});
+  RAW.forEach(x=>{const k=key3(x);TM3.set(k,1);});
   const flt=RAW.filter(x=>{
     const k=key3(x),isH=hSet.has(k),hasT=(MRK.item_tags[k]||[]).length>0;
     if(isH)cH++;else cS++;if(hasT)cT++;
@@ -68,18 +68,10 @@ function filterItems3(qw){
   return {flt:flt,cS:cS,cH:cH,cT:cT};
 }
 function buildGroups3(flt,sk,iCmp){
-  const map=new Map();
-  flt.forEach(x=>{
-    const bs=(x.branches&&x.branches.length)?x.branches:[x.name],seenK=new Set();
-    bs.forEach(b=>{const bt=baseBr3(b),k=normKey3(bt);if(k&&!seenK.has(k)){seenK.add(k);if(!map.has(k))map.set(k,{key:k,title:bt,items:[]});const g=map.get(k);if(!ak3(x)&&capScore3(bt)>capScore3(g.title))g.title=bt;g.items.push(x);}});
-  });
-  return [...map.values()].map(g=>{
-    g.items.sort(iCmp);const mi=g.items.filter(i=>!ak3(i)),bi=mi.length?mi:g.items;
-    g.seeds=SUM_SD3?bi.reduce((s,i)=>s+i.seeds,0):(sk==='seeds'&&SDIR3>0?Math.min(...bi.map(i=>i.seeds)):Math.max(...bi.map(i=>i.seeds)));
-    g.downloads=SUM_DL3?bi.reduce((s,i)=>s+i.downloads,0):(bi[0]?.downloads||0);
-    g.size_mb=SUM_SZ3?bi.reduce((s,i)=>s+i.size_mb,0):(sk==='size_mb'&&SDIR3>0?Math.min(...bi.map(i=>i.size_mb)):Math.max(...bi.map(i=>i.size_mb)));
-    g.folders=[...new Set(bi.map(i=>i.folder_cat))].join(', ');g.addCnt=g.items.length-mi.length;
-    const st=getStmStat3(g.title,g.folders);g.stm_pct=st[0];g.stm_cnt=st[1];return g;
+  return flt.map(x=>{
+    const k=key3(x),bt=(x.branches&&x.branches[0])||x.name||x.full_title;
+    const st=getStmStat3(bt,x.folder_cat||'');
+    return {key:k,title:bt,items:[x],seeds:Number(x.seeds)||0,downloads:Number(x.downloads)||0,size_mb:Number(x.size_mb)||0,folders:x.folder_cat||'',addCnt:0,stm_pct:st[0],stm_cnt:st[1]};
   }).filter(g=>!STM_ONLY3||passStmFlt3(g.title,g.folders));
 }
 function render3(rst){

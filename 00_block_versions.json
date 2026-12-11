@@ -230,9 +230,9 @@
   },
   "2_branches.py": {
     "full": {
-      "version": "v4.7-modular-blocks-and-sims-cheat-addon-rules",
-      "date": "2026-12-09 15:57",
-      "desc": "[Шаг 3а/3] Размечаем 2_branches.py на блоки (addon, main) и добавляем в addon обработку Чит/Объекты/Прически/Одежда, фильтр версий в скобках и отсечку подзаголовков паков"
+      "version": "v7.0-route-branches-to-raw-single-item",
+      "date": "2026-12-11 11:12",
+      "desc": "0.618 В 2_branches.py шаг 2в/4 — переключение роутера 2_branches.py на sys-modules/parser/raw_branches.py (1 раздача = 1 голая ветка)"
     },
     "main": {
       "version": "v5.3-guarantee-nonempty-branches-fallback",
@@ -452,9 +452,9 @@
   },
   "3_ui_tab3_5.py": {
     "full": {
-      "version": "v1.4-cap-visible-screen-sync-to-15-items",
-      "date": "2026-12-10 15:22",
-      "desc": "0.534 В 3_ui_tab3_5.py ограничение очереди экрана до первых 15 видимых строк (вместо 600)"
+      "version": "v1.5-disable-client-branch-merging",
+      "date": "2026-12-11 11:12",
+      "desc": "0.619 В 3_ui_tab3_5.py шаг 2г/4 — отключение автосклейки веток в браузере (3_ui_tab3_5.py): 1 раздача = 1 голая ветка по key3(x)"
     }
   },
   "2_test_parse.py": {
@@ -666,9 +666,9 @@
   },
   "sys-modules/parser/hybrid_merger.py": {
     "full": {
-      "version": "v1.1-preserve-magnet-and-unify-branches-on-merge",
-      "date": "2026-12-11 11:01",
-      "desc": "0.614 В sys-modules/parser/hybrid_merger.py шаг 1/2 — обновление sys-modules/parser/hybrid_merger.py: сохранение магнит-хеша из games_info.json и единый пересчёт веток по свежему заголовку"
+      "version": "v1.2-exact-title-merge-and-raw-branches",
+      "date": "2026-12-11 11:12",
+      "desc": "0.617 В sys-modules/parser/hybrid_merger.py шаг 2б/3 — обновление sys-modules/parser/hybrid_merger.py: слияние двух баз строго по полному названию и 1 раздача = 1 голая ветка"
     }
   },
   "sys-modules/bridge/bridge_core.py": {
@@ -694,9 +694,9 @@
   },
   "_meta": {
     "seq": {
-      "version": "0.616",
-      "date": "2026-12-11 11:09",
-      "desc": "0.616 В sys-modules/steam/hp_toggle.py шаг 1 — установка паузы опроса Steam по умолчанию (_PAUSED = True)"
+      "version": "0.619",
+      "date": "2026-12-11 11:12",
+      "desc": "0.619 В 3_ui_tab3_5.py шаг 2г/4 — отключение автосклейки веток в браузере (3_ui_tab3_5.py): 1 раздача = 1 голая ветка по key3(x)"
     }
   }
 }
