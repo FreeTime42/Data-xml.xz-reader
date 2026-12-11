@@ -105,6 +105,7 @@
         "_get_guard",
         "pause",
         "read_cmd",
+        "_line4_status",
         "_run_svc_cmd",
         "_service_menu"
       ]
@@ -618,10 +619,7 @@
     "42_analyzer.py": {
       "role": "Исполнитель одноразовых диагностических и сервисных скриптов через 0_update.py",
       "blocks": [],
-      "functions": [
-        "_dir_stat",
-        "_fmt"
-      ]
+      "functions": []
     },
     "4_clean.py": {
       "role": "Очистка кэша, временных отчётов и баз с защитой пользовательских меток и сохранений",

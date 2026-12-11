@@ -172,9 +172,9 @@ def run_py(fn, new_win=False):
 # === END BLOCK: helpers ===
 
 # === BLOCK: menu ===
-# BUILD: v7.0-dynamic-color-for-item4-compact | DATE: 2026-12-11 09:20
+# BUILD: v7.1-reorder-service-menu-and-green-steam-dict | DATE: 2026-12-11 09:24
 # ENCODING: UTF-8 (no BOM)
-# CODE: (console_1_v70_dynamic_color_for_item4_compact_u8) — Colors main menu item [4] red when database.json is missing and orange when stale while keeping 1_console.py under 16.50 KB
+# CODE: (console_1_v71_reorders_service_menu_and_green_steam_dict_u8) — Moves AI report, Steam dictionary (green when fresh, orange >30d, red if missing), and Steam digest to top positions 1-3 in service menu
 
 import msvcrt, time
 from importlib.util import spec_from_file_location, module_from_spec
@@ -182,16 +182,16 @@ from importlib.util import spec_from_file_location, module_from_spec
 _MAIN_ITEMS = [("  [1] Обновить код из буфера (нажмите Ctrl+V)", "0_update.py"), ("{line2}", ""), ("  [3] Сбор страниц с форума по Ctrl+A -> Ctrl+C", "2_grab.py"), ("{line4}", ""), ("  [5] Открыть инструкцию и заметки по обновлениям", "99_help.py"), ("{line9}", ""), ("  [0] Выход (или 2x Esc)", "закрыть сервер и консоль")]
 _L4_RAW = f"{'  [4] Собрать / обновить базу из local_data/textData':<54}(2_test_parse.py)"
 _S1_RAW = f"{'  [1] Собрать стартовый отчёт для ИИ (000_Start_log)':<54}(project_report_generator)"
-_S8_RAW = f"{'  [8] Скачать и сжать справочник игр Steam (.xz)':<54}(3_steam_fetch/clean)"
+_S2_RAW = f"{'  [2] Скачать и сжать справочник игр Steam (.xz)':<54}(3_steam_fetch/clean)"
 _L9_RAW = f"{'  [9] Служебные (отчёты ИИ, сводка, очистка, тесты)':<54}(подменю 1..9)"
 _CLR = lambda s, c: f"\033[{c}m{s}\033[0m" if c else s
 
-_SVC_ITEMS = [("{svc1}", ""), ("  [2] Показать сводку по базе и пропущенным", "5_stats.py"), ("  [3] Очистить локальные куки, кэш и базу", "4_clean.py"), ("  [4] Запустить автотесты парсеров (unittest)", "tests/test_parsers.py"), ("  [5] Открыть служебный отчёт в отдельном окне", "96_sys_info.py"), ("  [6] Проверить здоровье проекта (базы и связи)", "97_health_check.py"), ("  [7] Убрать личные файлы и подготовить к GitHub", "98_github_prep.py"), ("{svc8}", ""), ("  [9] Выжимка веток Steam (красные/зелёные/все)", "red_digest_exporter.py"), ("  [0] Назад (или 1x Esc)", "в главное меню")]
+_SVC_ITEMS = [("{svc1}", ""), ("{svc2}", ""), ("  [3] Выжимка веток Steam (красные/зелёные/все)", "red_digest_exporter.py"), ("  [4] Показать сводку по базе и пропущенным", "5_stats.py"), ("  [5] Очистить локальные куки, кэш и базу", "4_clean.py"), ("  [6] Запустить автотесты парсеров (unittest)", "tests/test_parsers.py"), ("  [7] Открыть служебный отчёт в отдельном окне", "96_sys_info.py"), ("  [8] Проверить здоровье проекта (базы и связи)", "97_health_check.py"), ("  [9] Убрать личные файлы и подготовить к GitHub", "98_github_prep.py"), ("  [0] Назад (или 1x Esc)", "в главное меню")]
 
 def _fmt_box(title, items):
     return "\n".join(["=" * 78, f"{title:^78}", "=" * 78, *[l if l.startswith("{") else f"{l:<54}({r})" for l, r in items], "=" * 78])
 
-MENU_TPL = _fmt_box("АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ (v7.0)", _MAIN_ITEMS)
+MENU_TPL = _fmt_box("АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ (v7.1)", _MAIN_ITEMS)
 SVC_TPL = _fmt_box("СЛУЖЕБНЫЕ ИНСТРУМЕНТЫ И ДИАГНОСТИКА", _SVC_ITEMS)
 _IO_MOD, _GRD_MOD = None, None
 
@@ -250,26 +250,26 @@ def _run_svc_cmd(cmd):
             print(f"\n\033[91m[ERR] Сборка отчёта: {e}\033[0m")
             _GRD.log_event(BASE, 'TASK_ERR', f"Сбой стартового отчёта: {e}", dur_sec=time.perf_counter() - t0)
         pause(); return True
-    if cmd == '2': run_py('5_stats.py', label='Сводка по базе'); pause(); return True
-    if cmd == '3': stop_server(); run_py('4_clean.py', label='Очистка локальных данных'); return True
-    if cmd in ('4', '94'):
-        print("\n=== ЗАПУСК МОДУЛЬНЫХ ТЕСТОВ (tests/test_parsers.py) ===\n")
-        run_py(os.path.join('tests', 'test_parsers.py'), label='Автотесты парсеров'); pause(); return True
-    if cmd in ('5', '96'): run_py('96_sys_info.py', new_win=True, label='Служебный отчёт'); return True
-    if cmd in ('6', '97'): run_py('97_health_check.py', label='Проверка здоровья проекта'); return True
-    if cmd in ('7', '98'): stop_server(); run_py('98_github_prep.py', label='Подготовка к GitHub'); pause(); return True
-    if cmd == '8':
+    if cmd == '2':
         print("\n=== ОБНОВЛЕНИЕ СПРАВОЧНИКА ИГР STEAM ===\n")
         if run_py('3_steam_fetch.py', label='Скачивание списка игр Steam'): run_py('3_steam_clean.py', label='Очистка и сжатие справочника Steam')
         pause(); return True
-    if cmd == '9': run_py('red_digest_exporter.py', label='Выжимка веток Steam'); pause(); return True
+    if cmd in ('3', '99'): run_py('red_digest_exporter.py', label='Выжимка веток Steam'); pause(); return True
+    if cmd == '4': run_py('5_stats.py', label='Сводка по базе'); pause(); return True
+    if cmd == '5': stop_server(); run_py('4_clean.py', label='Очистка локальных данных'); return True
+    if cmd in ('6', '94'):
+        print("\n=== ЗАПУСК МОДУЛЬНЫХ ТЕСТОВ (tests/test_parsers.py) ===\n")
+        run_py(os.path.join('tests', 'test_parsers.py'), label='Автотесты парсеров'); pause(); return True
+    if cmd in ('7', '96'): run_py('96_sys_info.py', new_win=True, label='Служебный отчёт'); return True
+    if cmd in ('8', '97'): run_py('97_health_check.py', label='Проверка здоровья проекта'); return True
+    if cmd in ('9', '98'): stop_server(); run_py('98_github_prep.py', label='Подготовка к GitHub'); pause(); return True
     return False
 
 def _service_menu():
     stm_xz = os.path.join(DATA_DIR, 'steam_clean.txt.xz')
     while True:
-        c8 = '91' if not os.path.exists(stm_xz) else ('38;5;214' if (time.time() - os.path.getmtime(stm_xz)) > 30 * 86400 else '')
-        os.system('cls'); print(SVC_TPL.format(svc1=_CLR(_S1_RAW, '91'), svc8=_CLR(_S8_RAW, c8)))
+        c2 = '91' if not os.path.exists(stm_xz) else ('38;5;214' if (time.time() - os.path.getmtime(stm_xz)) > 30 * 86400 else '92')
+        os.system('cls'); print(SVC_TPL.format(svc1=_CLR(_S1_RAW, '91'), svc2=_CLR(_S2_RAW, c2)))
         cmd = read_cmd(5, esc_mode='single')
         if cmd == '1_auto':
             run_py('0_update.py', label='Обновление кода из буфера', args=['--auto'])
