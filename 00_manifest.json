@@ -788,10 +788,11 @@
       ]
     },
     "sys-modules/parser/hybrid_merger.py": {
-      "role": "Merges games_info.json and database.json strictly by normalized full title and assigns raw 1-to-1 branches",
+      "role": "Fixes 47770+44560=92330 duplication by matching HTML-unescaped normalized titles and version-updated releases between games_info.json and database.json",
       "blocks": [],
       "functions": [
-        "_exact_key",
+        "_clean_exact",
+        "_base_release_key",
         "_load_raw_branch_fn",
         "load_merged_items"
       ]
@@ -805,8 +806,15 @@
         "build_games_info"
       ]
     },
+    "sys-modules/parser/raw_branches.py": {
+      "role": "Strips leading carrier tags ([DL], [CD], [DVD], [ISO]) and status symbols from branch titles",
+      "blocks": [],
+      "functions": [
+        "extract_raw_branch"
+      ]
+    },
     "sys-modules/steam/hp_toggle.py": {
-      "role": "Sets _PAUSED = True by default on server startup so Steam background and screen polling stay off until manually started",
+      "role": "Hooks window.updStmGauge synchronously instead of polling innerHTML every 250ms so the Start/Pause button never flickers",
       "blocks": [],
       "functions": [
         "is_paused",

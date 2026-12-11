@@ -1,6 +1,6 @@
-# BUILD: v1.3-reset-blue-steam-buttons-on-paused-boot | DATE: 2026-12-11 11:22
+# BUILD: v1.4-fix-steam-pill-flicker-via-gauge-hook | DATE: 2026-12-11 11:37
 # ENCODING: UTF-8 (no BOM)
-# CODE: (sys_modules_steam_hp_toggle_v13_resets_blue_buttons_u8) — Clears REV_IN/REV_Q and resets blue Steam buttons to neutral gray while STM_BG_PAUSED is true
+# CODE: (sys_modules_steam_hp_toggle_v14_fixes_pill_flicker_u8) — Hooks window.updStmGauge synchronously instead of polling innerHTML every 250ms so the Start/Pause button never flickers
 
 import threading
 
@@ -45,15 +45,14 @@ JS_PLUGIN = r"""
     document.querySelectorAll('button[data-sq]').forEach(b=>{
       const sq=b.dataset.sq||'',nk=typeof normStmK==='function'?normStmK(sq):sq;
       const v=typeof REV_M!=='undefined'?(REV_M.get(sq)||REV_M.get(nk)):null;
-      if(!v){
+      if(!v&&b.style.background!=='rgb(24, 28, 34)'){
         b.style.background='#181c22';b.style.color='#718096';b.style.border='1px solid #2d3748';
       }
     });
   }
-  function paintBtn(){
-    wrapClientPump();
-    resetIdleButtons();
+  function decoratePill(){
     const tEl=document.getElementById('stm_tbl_hp');if(!tEl)return;
+    const p=Boolean(window.STM_BG_PAUSED);
     let btn=document.getElementById('stm_hp_tgl_btn');
     if(!btn){
       btn=document.createElement('button');btn.id='stm_hp_tgl_btn';btn.type='button';
@@ -66,28 +65,46 @@ JS_PLUGIN = r"""
             window.STM_BG_PAUSED=Boolean(d.paused);
             if(window.STM_BG_PAUSED)resetIdleButtons();
             else if(typeof schedRevVis==='function')schedRevVis();
-            paintBtn();
+            decoratePill();
           }
         }catch(err){void 0;}
       };
       tEl.insertBefore(btn,tEl.firstChild);
     }
-    const p=Boolean(window.STM_BG_PAUSED);
-    btn.textContent=p?'▶':'⏸';
-    btn.style.background=p?'#2f855a':'#2b6cb0';
+    const wantTxt=p?'▶':'⏸',wantBg=p?'rgb(47, 133, 90)':'rgb(43, 108, 176)';
+    if(btn.textContent!==wantTxt)btn.textContent=wantTxt;
+    if(btn.style.background!==wantBg)btn.style.background=p?'#2f855a':'#2b6cb0';
     btn.title=p?'Запустить опрос Steam':'Поставить опрос Steam на паузу';
     const fill=tEl.firstElementChild;
-    if(fill&&fill.tagName==='SPAN'&&fill.style.position==='absolute')fill.style.background=p?'#4a5568':'#2f855a';
+    if(fill&&fill.tagName==='SPAN'&&fill.style.position==='absolute'&&p&&fill.style.background!=='rgb(74, 85, 104)'){
+      fill.style.background='#4a5568';
+    }
+  }
+  function hookGauge(){
+    wrapClientPump();
+    const gOrig=window.updStmGauge;
+    if(typeof gOrig==='function'&&!gOrig._hpGaugeWrapped){
+      const gw=function(){
+        const r=gOrig.apply(this,arguments);
+        decoratePill();
+        resetIdleButtons();
+        return r;
+      };
+      gw._hpGaugeWrapped=true;window.updStmGauge=gw;
+      decoratePill();
+    }else if(!document.getElementById('stm_hp_tgl_btn')){
+      decoratePill();
+    }
   }
   async function syncState(){
     try{
       const r=await fetch(uTgl+'?peek=1'),d=await r.json();
-      if(d&&d.ok){window.STM_BG_PAUSED=Boolean(d.paused);paintBtn();}
+      if(d&&d.ok){window.STM_BG_PAUSED=Boolean(d.paused);decoratePill();}
     }catch(e){void 0;}
   }
-  wrapClientPump();
-  setInterval(paintBtn,250);
-  setInterval(syncState,2500);
-  setTimeout(syncState,80);
+  hookGauge();
+  setInterval(hookGauge,1200);
+  setInterval(syncState,3000);
+  setTimeout(syncState,100);
 })();
 """
