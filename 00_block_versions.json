@@ -713,16 +713,16 @@
   },
   "sys-modules/console/input_guard.py": {
     "full": {
-      "version": "v1.0-flush-console-input-on-paste",
-      "date": "2026-12-11 12:30",
-      "desc": "0.638 В sys-modules/console/input_guard.py шаг 1/2 — создание модуля sys-modules/console/input_guard.py с аппаратным сбросом буфера ввода (FlushConsoleInputBuffer) при вставке"
+      "version": "v2.1-ignore-non-digit-keys-in-place",
+      "date": "2026-12-11 14:27",
+      "desc": "0.650 В sys-modules/console/input_guard.py игнорирование буквенного автоповтора без перерисовки экрана и снятие лимита длины ввода в sys-modules/console/input_guard.py (v2.1)"
     }
   },
   "_meta": {
     "seq": {
-      "version": "0.647",
-      "date": "2026-12-11 13:47",
-      "desc": "0.647 В sys-modules/parser/hybrid_merger.py полное исключение разделов \"Для самых маленьких\", \"Архив (Игры)\" и \"Шахматы\" при загрузке и слиянии баз в sys-modules/parser/hybrid_merger.py (v1.4)"
+      "version": "0.650",
+      "date": "2026-12-11 14:27",
+      "desc": "0.650 В sys-modules/console/input_guard.py игнорирование буквенного автоповтора без перерисовки экрана и снятие лимита длины ввода в sys-modules/console/input_guard.py (v2.1)"
     }
   }
 }

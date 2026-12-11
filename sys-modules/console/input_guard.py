@@ -1,6 +1,6 @@
-# BUILD: v1.0-flush-console-input-on-paste | DATE: 2026-12-11 12:31
+# BUILD: v2.1-ignore-non-digit-keys-in-place | DATE: 2026-12-11 14:26
 # ENCODING: UTF-8 (no BOM)
-# CODE: (sys_modules_console_input_guard_v10_u8) — Drains multi-char paste bursts and calls Win32 FlushConsoleInputBuffer so pasted digits like '9' never trigger submenu [9]
+# CODE: (sys_modules_console_input_guard_v21_u8) — Silently ignores non-digit key holds without clearing screen or jumping menus, removes max_len cutoff, and handles Ctrl+V cleanly in-place
 
 import ctypes, msvcrt, os, re, time
 
@@ -18,19 +18,7 @@ def flush_win_input():
         except Exception:
             break
 
-def drain_paste_burst():
-    idle = 0
-    while idle < 4:
-        if msvcrt.kbhit():
-            while msvcrt.kbhit():
-                msvcrt.getwch()
-            idle = 0
-        else:
-            time.sleep(0.02)
-            idle += 1
-    flush_win_input()
-
-def read_cmd_safe(get_clip_fn, mark_exit_fn, base_dir, max_len=5, esc_mode='double'):
+def read_cmd_safe(get_clip_fn, mark_exit_fn, base_dir, max_len=None, esc_mode='double'):
     flush_win_input()
     print("Введите команду или нажмите Ctrl+V для обновления: ", end='', flush=True)
     buf, last_esc = [], 0.0
@@ -50,23 +38,22 @@ def read_cmd_safe(get_clip_fn, mark_exit_fn, base_dir, max_len=5, esc_mode='doub
                 mark_exit_fn(base_dir, 'Выход по двойному Esc из главного меню')
                 return '0'
             last_esc = now
-            print("\n\033[93m[ESC] Нажмите Esc ещё раз для выхода из консоли (или введите команду): \033[0m", end='', flush=True)
+            print("\n\033[93m[ESC] Нажмите Esc ещё раз для выхода из консоли: \033[0m", end='', flush=True)
             buf.clear()
             continue
-        if ch == '\x16' or msvcrt.kbhit():
-            drain_paste_burst()
-            buf.clear()
+        if ch == '\x16':
+            flush_win_input()
             clip = get_clip_fn() if callable(get_clip_fn) else ''
             if re.search(r'(?m)^#\s*TARGET:', clip):
                 print("\n\033[92m[⚡] Обнаружен патч в буфере — запускаю [1] Обновление...\033[0m")
                 os.environ['RT_CONSOLE_RELOAD'] = '1'
                 return '1_auto'
-            print("\n\033[93m[INFO] В буфере нет патча (# TARGET:) — вставка отклонена.\033[0m")
-            return ''
-        if ch in ('\r', '\n') or len(buf) >= max_len:
-            if ch not in ('\r', '\n'):
-                buf.append(ch)
-                print(ch, end='', flush=True)
+            print("\n\033[93m[INFO] В буфере нет патча (# TARGET:). Введите команду: \033[0m", end='', flush=True)
+            buf.clear()
+            continue
+        if ch in ('\r', '\n'):
+            if not buf:
+                continue
             print()
             return ''.join(buf).strip()
         if ch == '\x03':
@@ -76,6 +63,6 @@ def read_cmd_safe(get_clip_fn, mark_exit_fn, base_dir, max_len=5, esc_mode='doub
             if buf:
                 buf.pop()
                 print('\b \b', end='', flush=True)
-        elif ch.isprintable():
+        elif ch.isdigit():
             buf.append(ch)
             print(ch, end='', flush=True)
