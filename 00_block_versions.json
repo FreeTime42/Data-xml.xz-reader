@@ -450,9 +450,9 @@
   },
   "3_ui_tab3_4.py": {
     "full": {
-      "version": "v1.6-add-nek-r-and-demo-badges-on-single-branch",
-      "date": "2026-12-11 12:23",
-      "desc": "0.634 В 3_ui_tab3_4.py шаг 1б — отображение бейджей НЕК.Р., ДЕМО и В РАЗРАБОТКЕ на одиночной ветке (!mlt)"
+      "version": "v1.7-show-pack-badge-on-multi-variant-branch",
+      "date": "2026-12-11 12:58",
+      "desc": "0.643 В 3_ui_tab3_4.py шаг 2/2 — отображение бейджа СБОРНИК на строке ветки для многовариантных веток (включая Поиск предметов) в 3_ui_tab3_4.py (v1.7)"
     }
   },
   "3_ui_tab3_5.py": {
@@ -706,9 +706,9 @@
   },
   "sys-modules/parser/game_core.py": {
     "full": {
-      "version": "v1.1-bilingual-english-primary-and-alias",
-      "date": "2026-12-11 12:36",
-      "desc": "0.639 В sys-modules/parser/game_core.py разделение двуязычных имён (Eng / Рус) в sys-modules/parser/game_core.py: английское имя становится главным для ветки и Steam, второе сохраняется для поиска и привязки патчей"
+      "version": "v1.6-extend-pack-badge-to-adventure-quests",
+      "date": "2026-12-11 13:01",
+      "desc": "0.644 В sys-modules/parser/game_core.py распространение бейджа СБОРНИК (is_pack = True) на раздел \"Приключения и квесты\" вместе с \"Поиск предметов\" в sys-modules/parser/game_core.py (v1.6)"
     }
   },
   "sys-modules/console/input_guard.py": {
@@ -720,9 +720,9 @@
   },
   "_meta": {
     "seq": {
-      "version": "0.639",
-      "date": "2026-12-11 12:36",
-      "desc": "0.639 В sys-modules/parser/game_core.py разделение двуязычных имён (Eng / Рус) в sys-modules/parser/game_core.py: английское имя становится главным для ветки и Steam, второе сохраняется для поиска и привязки патчей"
+      "version": "0.644",
+      "date": "2026-12-11 13:01",
+      "desc": "0.644 В sys-modules/parser/game_core.py распространение бейджа СБОРНИК (is_pack = True) на раздел \"Приключения и квесты\" вместе с \"Поиск предметов\" в sys-modules/parser/game_core.py (v1.6)"
     }
   }
 }

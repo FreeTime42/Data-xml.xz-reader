@@ -1,6 +1,6 @@
-# BUILD: v1.6-add-nek-r-and-demo-badges-on-single-branch | DATE: 2026-12-11 12:19
+# BUILD: v1.7-show-pack-badge-on-multi-variant-branch | DATE: 2026-12-11 12:59
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_tab3_4_3_v16_adds_nek_r_and_demo_badges_u8) — Renders НЕК.Р., ДЕМО, and В РАЗРАБОТКЕ badges on single-item branches (!mlt) while keeping multi-release branches clean
+# CODE: (ui_tab3_4_3_v17_pack_badge_multi_branch_u8) — Renders СБОРНИК badge on branch rows whenever it0.is_pack is true (including multi-variant Hidden Object series)
 # CHAIN: 3_ui_tab3.py [5/6] | PREV: 3_ui_tab3_3.py | NEXT: 3_ui_tab3_5.py
 # REQUIRES: MRK, M3, OPEN3, key3, isGameCat, cleanStm, normStmK, REV_M, fmtRevInline, actPair3, stCell3, SUM_SZ3, fmtSz3, setGrpStyle3, mkSub3, addonKind3, esc, norm, render3 | PROVIDES: ORD3, OPEN_UI3, GPS3, TM3, WS3, WE3, SCR_T3, SDIR3, RX_IVX3, normNumStr3, baseBr3, normKey3, paintColHdr3, onSelSort3, togColSort3, ak3, makeTr3
 
@@ -58,7 +58,8 @@ function makeTr3(g,ix){
   const isAd=mc===0&&g.addCnt>0;
   const stBdg=!mlt?statusTagsBdg3(it0):'';
   const kd0=!mlt?singleKindBdg3(it0):'';
-  const pk0=(isAd?'<span class="pack" style="background:#553c9a;color:#e9d8fd">АДДОН</span>':(!mlt&&it0.is_pack?'<span class="pack">СБОРНИК</span>':''))+kd0+stBdg;
+  const allPk=it0.is_pack&&g.items.every(x=>x.is_pack);
+  const pk0=(isAd?'<span class="pack" style="background:#553c9a;color:#e9d8fd">АДДОН</span>':(allPk?'<span class="pack">СБОРНИК</span>':''))+kd0+stBdg;
   const tMain=mlt?'<div class="gbox"><span class="ico">'+(opn?'▾':'▸')+'</span>'+pk0+'<b style="color:#fff">'+esc(g.title)+'</b><span class="badge">'+bdg+'</span></div>':'<div class="gbox"><span class="ico">'+(opn?'▾':'▸')+'</span>'+pk0+'<b style="color:#e2e8f0">'+esc(g.title)+'</b></div>';
   const sq=cleanStm(g.title),rv=REV_M.get(sq)||REV_M.get(normStmK(sq));
   const rs=isGameCat(g.folders)?'<span data-rq="'+esc(sq)+'" onclick="event.stopPropagation();openStmPop(this.dataset.rq)">'+(rv?fmtRevInline(rv):'')+'</span>':'';
