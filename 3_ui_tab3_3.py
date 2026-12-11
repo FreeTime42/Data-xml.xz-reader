@@ -1,6 +1,6 @@
-# BUILD: v1.1-add-chain-and-provides-markers | DATE: 2026-12-09 15:56
+# BUILD: v1.2-add-in-dev-badge-to-sub-row | DATE: 2026-12-11 11:44
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_tab3_3_3_v11_adds_chain_and_provides_headers_u8) — Adds CHAIN (4/6: 3_ui_tab3_2.py <-> 3_ui_tab3_4.py) and PROVIDES markers to 3_ui_tab3_3.py
+# CODE: (ui_tab3_3_3_v12_adds_in_dev_badge_to_sub_row_u8) — Adds 'В РАЗРАБОТКЕ' badge to individual release rows in mkSub3 and splits 3_ui_tab3_3.py into sub_row and col_tags blocks
 # CHAIN: 3_ui_tab3.py [4/6] | PREV: 3_ui_tab3_2.py | NEXT: 3_ui_tab3_4.py
 # REQUIRES: MRK, M3, key3, badgesHtml3, addonKind3, isMmo3, rowLinks3, cpBtn3, moveJunkEnd, REV_M, normStmK, esc | PROVIDES: stmCell3, stCell3, setGrpStyle3, mkSub3, _renderFldrTags3, _moveStmToStatusCol3
 
@@ -31,13 +31,15 @@ function mkSub3(it){
   sr.className='sub open';sr.style.display='table-row';sr.style.background='#12161d';
   const kd=addonKind3(it);
   const kdBdg=kd===1?'<span class="pack" style="background:#2b6cb0;color:#ebf8ff;margin-right:0">РУС</span>':(kd===2?'<span class="pack" style="background:#553c9a;color:#e9d8fd;margin-right:0">МОД</span>':(kd===3?'<span class="pack" style="background:#2c7a7b;color:#e6fffa;margin-right:0">ГАЙД</span>':(kd===4?'<span class="pack" style="background:#0987a0;color:#e6fffa;margin-right:0">VR</span>':'')));
+  const devBdg=/\[\s*(?:В\s+разработке|Early\s+Access|Ранний\s+доступ)\s*\]/i.test(String(it.full_title||''))?'<span class="pack" style="background:#744210;color:#fefcbf;border:1px solid #b7791f;margin-right:0">В РАЗРАБОТКЕ</span>':'';
   const mmoBdg=(typeof isMmo3==='function'&&isMmo3(it))?'<span class="pack" style="background:#702459;color:#fed7e2;margin-right:0">MMO</span>':'';
   const pk=it.is_pack?'<span class="pack" style="margin-right:0">СБОРНИК</span>':'';
-  const rBtns='<div style="display:flex;align-items:center;gap:4px;flex-shrink:0">'+mmoBdg+kdBdg+pk+rowLinks3(it)+cpBtn3(it.full_title,'Скопировать название')+'</div>';
+  const rBtns='<div style="display:flex;align-items:center;gap:4px;flex-shrink:0">'+devBdg+mmoBdg+kdBdg+pk+rowLinks3(it)+cpBtn3(it.full_title,'Скопировать название')+'</div>';
   const tit='<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px"><div>'+moveJunkEnd(it.full_title)+'</div>'+rBtns+'</div>';
   sr.innerHTML='<td style="padding:2px 6px 2px 22px;box-shadow:inset 3px 0 0 #3182ce;color:#e2e8f0">'+tit+'</td><td class="fldr" style="padding-top:2px;padding-bottom:2px" title="'+esc(it.folder_cat)+'">'+esc(it.folder_cat)+au+'</td><td style="padding-top:2px;padding-bottom:2px">'+stCell3(MRK.item_tags[rk]||[],rk,false,false)+'</td><td class="num" style="padding-top:2px;padding-bottom:2px">'+it.size+'</td><td class="num s" style="padding-top:2px;padding-bottom:2px">'+it.seeds+'</td><td class="num dl" style="padding-top:2px;padding-bottom:2px">'+it.downloads.toLocaleString()+'</td>';
   return sr;
 }
+
 function _parseFldrChips3(raw){
   const paths=String(raw||'').split(',').map(x=>x.trim()).filter(Boolean);
   const deep=[],plat=[];

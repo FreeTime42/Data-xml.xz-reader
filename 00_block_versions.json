@@ -438,16 +438,21 @@
   },
   "3_ui_tab3_3.py": {
     "full": {
-      "version": "v1.1-add-chain-and-provides-markers",
-      "date": "2026-12-09 15:53",
-      "desc": "[Шаг 4/6] Добавляем метки # CHAIN: и # PROVIDES: в 3_ui_tab3_3.py (часть 4/6 вкладки 3)"
+      "version": "v1.2-add-in-dev-badge-to-sub-row",
+      "date": "2026-12-11 11:42",
+      "desc": "0.630 В 3_ui_tab3_3.py шаг 2б-1 — добавление бейджа В РАЗРАБОТКЕ внутри раздачи (mkSub3) и разделение 3_ui_tab3_3.py на блоки sub_row / col_tags"
+    },
+    "col_tags": {
+      "version": "v1.2-fill-col-tags-block-in-tab3-3",
+      "date": "2026-12-11 11:43",
+      "desc": "0.631 В 3_ui_tab3_3.py (col_tags) шаг 2б-2 — наполнение блока col_tags в 3_ui_tab3_3.py (чипы разделов/меток Steam и колонка статуса)"
     }
   },
   "3_ui_tab3_4.py": {
     "full": {
-      "version": "v1.3-add-chain-and-provides-markers",
-      "date": "2026-12-09 15:53",
-      "desc": "[Шаг 5/6] Добавляем метки # CHAIN: и # PROVIDES: в 3_ui_tab3_4.py (часть 5/6 вкладки 3)"
+      "version": "v1.4-in-dev-badge-on-single-branch-only",
+      "date": "2026-12-11 11:42",
+      "desc": "0.629 В 3_ui_tab3_4.py шаг 2а/2 — бейдж В РАЗРАБОТКЕ только для одиночной ветки (!mlt) в 3_ui_tab3_4.py (без пометки чистой многовариантной ветки)"
     }
   },
   "3_ui_tab3_5.py": {
@@ -694,16 +699,16 @@
   },
   "sys-modules/parser/raw_branches.py": {
     "full": {
-      "version": "v1.3-strip-leading-dl-cd-tags",
-      "date": "2026-12-11 11:36",
-      "desc": "0.626 В sys-modules/parser/raw_branches.py очистка ведущих тегов носителя [DL], [CD], [DVD], [ISO] из начала названия ветки"
+      "version": "v1.4-strip-in-dev-tag-from-branch-name",
+      "date": "2026-12-11 11:41",
+      "desc": "0.628 В sys-modules/parser/raw_branches.py шаг 1/2 — вырезка [В разработке] / [Early Access] из имени ветки в sys-modules/parser/raw_branches.py (статус переносится в бейдж UI)"
     }
   },
   "_meta": {
     "seq": {
-      "version": "0.627",
-      "date": "2026-12-11 11:37",
-      "desc": "0.627 В sys-modules/steam/hp_toggle.py устранение моргания пилюли Steam HP за счёт оборачивания updStmGauge() вместо частого setInterval"
+      "version": "0.631",
+      "date": "2026-12-11 11:43",
+      "desc": "0.631 В 3_ui_tab3_3.py (col_tags) шаг 2б-2 — наполнение блока col_tags в 3_ui_tab3_3.py (чипы разделов/меток Steam и колонка статуса)"
     }
   }
 }

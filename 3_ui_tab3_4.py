@@ -1,6 +1,6 @@
-# BUILD: v1.3-add-chain-and-provides-markers | DATE: 2026-12-09 15:53
+# BUILD: v1.4-in-dev-badge-on-single-branch-only | DATE: 2026-12-11 11:43
 # ENCODING: UTF-8 (no BOM)
-# CODE: (ui_tab3_4_3_v13_adds_chain_and_provides_headers_u8) — Adds CHAIN (5/6: 3_ui_tab3_3.py <-> 3_ui_tab3_5.py) and PROVIDES markers to 3_ui_tab3_4.py
+# CODE: (ui_tab3_4_3_v14_in_dev_badge_single_branch_u8) — Renders 'В РАЗРАБОТКЕ' badge on the branch row only when it is a single-item branch (!mlt), keeping multi-release branches clean
 # CHAIN: 3_ui_tab3.py [5/6] | PREV: 3_ui_tab3_3.py | NEXT: 3_ui_tab3_5.py
 # REQUIRES: MRK, M3, OPEN3, key3, isGameCat, cleanStm, normStmK, REV_M, fmtRevInline, actPair3, stCell3, SUM_SZ3, fmtSz3, setGrpStyle3, mkSub3, esc, norm, render3 | PROVIDES: ORD3, OPEN_UI3, GPS3, TM3, WS3, WE3, SCR_T3, SDIR3, RX_IVX3, normNumStr3, baseBr3, normKey3, paintColHdr3, onSelSort3, togColSort3, ak3, makeTr3
 
@@ -11,6 +11,7 @@ const RX_RM3=new RegExp('\\b(viii|vii|vi|iv|iii|ii|ix|x|v)\\b','g'),RX_IVX3=new 
 const normNumStr3=s=>String(s||'').toLowerCase().replace(RX_RM3,m=>_RM3[m]||m);
 const baseBr3=b=>String(b||'').split(' | ')[0].split(' / ')[0].trim();
 const normKey3=s=>norm(normNumStr3(baseBr3(s)));
+const isInDev3=it=>/\[\s*(?:В\s+разработке|Early\s+Access|Ранний\s+доступ)\s*\]/i.test(String((it&&it.full_title)||''));
 function paintColHdr3(){
   const sk=(document.getElementById('s3')||{}).value||'seeds';
   [['lbl_sz3','size_mb','Размер'],['lbl_sd3','seeds','Сиды'],['lbl_dl3','downloads','Скачано']].forEach(([id,col,txt])=>{
@@ -39,7 +40,8 @@ function makeTr3(g,ix){
   const mc=g.items.length-g.addCnt,at=g.addCnt>0?' + '+g.addCnt+' доп.':'';
   const bdg=g.items.length<tot?(mc+' из '+tot+' вар.'+at):(mc+' вар.'+at);
   const isAd=mc===0&&g.addCnt>0;
-  const pk0=isAd?'<span class="pack" style="background:#553c9a;color:#e9d8fd">АДДОН</span>':(!mlt&&it0.is_pack?'<span class="pack">СБОРНИК</span>':'');
+  const devBdg=(!mlt&&isInDev3(it0))?'<span class="pack" style="background:#744210;color:#fefcbf;border:1px solid #b7791f">В РАЗРАБОТКЕ</span>':'';
+  const pk0=(isAd?'<span class="pack" style="background:#553c9a;color:#e9d8fd">АДДОН</span>':(!mlt&&it0.is_pack?'<span class="pack">СБОРНИК</span>':''))+devBdg;
   const tMain=mlt?'<div class="gbox"><span class="ico">'+(opn?'▾':'▸')+'</span>'+pk0+'<b style="color:#fff">'+esc(g.title)+'</b><span class="badge">'+bdg+'</span></div>':'<div class="gbox"><span class="ico">'+(opn?'▾':'▸')+'</span>'+pk0+'<b style="color:#e2e8f0">'+esc(g.title)+'</b></div>';
   const sq=cleanStm(g.title),rv=REV_M.get(sq)||REV_M.get(normStmK(sq));
   const rs=isGameCat(g.folders)?'<span data-rq="'+esc(sq)+'" onclick="event.stopPropagation();openStmPop(this.dataset.rq)">'+(rv?fmtRevInline(rv):'')+'</span>':'';
