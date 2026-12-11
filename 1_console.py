@@ -172,9 +172,9 @@ def run_py(fn, new_win=False):
 # === END BLOCK: helpers ===
 
 # === BLOCK: menu ===
-# BUILD: v6.6-remove-local-data-and-order-main-menu-1-to-6 | DATE: 2026-12-10 12:07
+# BUILD: v6.7-highlight-missing-steam-clean-in-svc-menu | DATE: 2026-12-11 09:12
 # ENCODING: UTF-8 (no BOM)
-# CODE: (console_1_v66_removes_local_data_and_orders_main_menu_u8) — Removes 'Open local_data/' item and renumbers main menu sequentially from 1 to 6 plus 0 while keeping quick shortcuts 94-99
+# CODE: (console_1_v67_highlights_missing_steam_clean_in_svc_menu_u8) — Renders service menu item [8] in red when local_data/data/steam_clean.txt.xz is missing
 
 import msvcrt, time
 from importlib.util import spec_from_file_location, module_from_spec
@@ -191,6 +191,8 @@ _MAIN_ITEMS = [
 
 _SVC1_RAW = f"{'  [1] Собрать стартовый отчёт для ИИ (000_Start_log)':<54}(project_report_generator)"
 _SVC1_RED = f"\033[91m{_SVC1_RAW}\033[0m"
+_SVC8_RAW = f"{'  [8] Скачать и сжать справочник игр Steam (.xz)':<54}(3_steam_fetch/clean)"
+_SVC8_RED = f"\033[91m{_SVC8_RAW}\033[0m"
 _LINE6_RAW = f"{'  [6] Служебные (отчёты ИИ, сводка, очистка, тесты)':<54}(подменю 1..9)"
 _LINE6_ORG = f"\033[38;5;214m{_LINE6_RAW}\033[0m"
 
@@ -202,7 +204,7 @@ _SVC_ITEMS = [
     ("  [5] Открыть служебный отчёт в отдельном окне", "96_sys_info.py"),
     ("  [6] Проверить здоровье проекта (базы и связи)", "97_health_check.py"),
     ("  [7] Убрать личные файлы и подготовить к GitHub", "98_github_prep.py"),
-    ("  [8] Скачать и сжать справочник игр Steam (.xz)", "3_steam_fetch/clean"),
+    ("{svc8}", ""),
     ("  [9] Выжимка веток Steam (красные/зелёные/все)", "red_digest_exporter.py"),
     ("  [0] Назад (или 1x Esc)", "в главное меню"),
 ]
@@ -212,12 +214,12 @@ def _fmt_box(title, items):
         "=" * 78,
         f"{title:^78}",
         "=" * 78,
-        *[l if l in ("{line2}", "{line6}", "{svc1}") else f"{l:<54}({r})" for l, r in items],
+        *[l if l in ("{line2}", "{line6}", "{svc1}", "{svc8}") else f"{l:<54}({r})" for l, r in items],
         "=" * 78,
     ])
 
-MENU_TPL = _fmt_box("АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ (v6.6)", _MAIN_ITEMS)
-SVC_TPL = _fmt_box("СЛУЖЕБНЫЕ ИНСТРУМЕНТЫ И ДИАГНОСТИКА", _SVC_ITEMS).format(svc1=_SVC1_RED)
+MENU_TPL = _fmt_box("АНАЛИЗАТОР РАЗДАЧ - ГЛАВНАЯ КОНСОЛЬ (v6.7)", _MAIN_ITEMS)
+SVC_TPL = _fmt_box("СЛУЖЕБНЫЕ ИНСТРУМЕНТЫ И ДИАГНОСТИКА", _SVC_ITEMS)
 
 _IO_MOD, _GRD_MOD = None, None
 def _get_io():
@@ -256,7 +258,7 @@ def _run_svc_cmd(cmd):
             sp_r = spec_from_file_location("rep_gen", os.path.join(BASE, "bootstrap", "project_report_generator.py"))
             rg = module_from_spec(sp_r); sp_r.loader.exec_module(rg)
             parts = rg.generate_start_reports("v1.6")
-            tag = f"[Отчёт чёрного ящика: {len(parts)} томов в 000_Start_log/ | Инструкция: 000_start_ai.py v7.3 | Тихий старт]"
+            tag = f"[Отчёт чёрного ящика: {len(parts)} томов в 000_Start_log/ | Инструкция: 000_start_ai.py v7.4 | Тихий старт]"
             _get_io().to_clip(tag)
             print(f"\n\033[92m[✔] Манифест обновлён. Томов в 000_Start_log/: {len(parts)} (тег скопирован в буфер)\033[0m")
             for fn, kb in parts: print(f"  - 000_Start_log/{fn} ({kb} КБ)")
@@ -284,8 +286,10 @@ def _run_svc_cmd(cmd):
     return False
 
 def _service_menu():
+    stm_xz = os.path.join(DATA_DIR, 'steam_clean.txt.xz')
     while True:
-        os.system('cls'); print(SVC_TPL)
+        svc8 = _SVC8_RAW if os.path.exists(stm_xz) else _SVC8_RED
+        os.system('cls'); print(SVC_TPL.format(svc1=_SVC1_RED, svc8=svc8))
         cmd = read_cmd(5, esc_mode='single')
         if cmd == '1_auto':
             run_py('0_update.py', label='Обновление кода из буфера', args=['--auto'])

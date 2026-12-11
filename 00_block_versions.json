@@ -55,9 +55,9 @@
       "desc": "0.583 В 1_console.py (helpers) авто-перенос архивов *.xml.xz из корня проекта в local_data/xml/ при проверке статуса баз"
     },
     "menu": {
-      "version": "v6.6-remove-local-data-and-order-main-menu-1-to-6",
-      "date": "2026-12-10 12:06",
-      "desc": "Удаление пункта открытия local_data/ и упорядочивание номеров главного меню 1..6, 0 в 1_console.py (BLOCK: menu)"
+      "version": "v6.7-highlight-missing-steam-clean-in-svc-menu",
+      "date": "2026-12-11 09:13",
+      "desc": "0.584 В 1_console.py (menu) подсветка пункта [8] в служебном меню красным цветом при отсутствии steam_clean.txt.xz"
     }
   },
   "3_steam.py": {
@@ -585,9 +585,9 @@
   },
   "_meta": {
     "seq": {
-      "version": "0.583",
-      "date": "2026-12-11 08:58",
-      "desc": "0.583 В 1_console.py (helpers) авто-перенос архивов *.xml.xz из корня проекта в local_data/xml/ при проверке статуса баз"
+      "version": "0.584",
+      "date": "2026-12-11 09:13",
+      "desc": "0.584 В 1_console.py (menu) подсветка пункта [8] в служебном меню красным цветом при отсутствии steam_clean.txt.xz"
     }
   }
 }
