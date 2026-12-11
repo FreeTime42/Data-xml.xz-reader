@@ -457,6 +457,11 @@
       "version": "v4.6-restore-builder-csv-and-print-summary",
       "date": "2026-12-09 21:23",
       "desc": "Восстанавливаем полную концовку BLOCK: builder в 2_test_parse.py (сохранение database.csv и итоговый отчёт в консоль) с нормализацией римских цифр I..X -> 1..10"
+    },
+    "full": {
+      "version": "v5.0-delegate-to-clean-readonly-builder",
+      "date": "2026-12-11 10:18",
+      "desc": "0.603 В 2_test_parse.py шаг 2/2 — облегчение 2_test_parse.py до тонкого роутера (~1.2 КБ) с вызовом sys-modules/parser/clean_builder.py и сохранением parse_file для автотестов"
     }
   },
   "3_steam_fetch.py": {
@@ -635,11 +640,18 @@
       "desc": "0.599 В sys-modules/updater/tail_guard.py шаг 1/2 — создание плагина sys-modules/updater/tail_guard.py (проверка окончания куска, контрольной подписи и диагностика хвоста при обрыве)"
     }
   },
+  "sys-modules/parser/clean_builder.py": {
+    "full": {
+      "version": "v1.0-clean-readonly-database-builder",
+      "date": "2026-12-11 10:18",
+      "desc": "0.602 В sys-modules/parser/clean_builder.py шаг 1/2 — создание чистого read-only сборщика sys-modules/parser/clean_builder.py (без удаления файлов, без XML-матрёшек и CSV)"
+    }
+  },
   "_meta": {
     "seq": {
-      "version": "0.601",
-      "date": "2026-12-11 10:07",
-      "desc": "0.601 В 000_start_ai.py обновление инструкции 000_start_ai.py (v7.5): правило выноса новых/рефакторимых модулей в sys-modules/<домен>/, зачистки корня и маркера # END_CHUNK"
+      "version": "0.603",
+      "date": "2026-12-11 10:18",
+      "desc": "0.603 В 2_test_parse.py шаг 2/2 — облегчение 2_test_parse.py до тонкого роутера (~1.2 КБ) с вызовом sys-modules/parser/clean_builder.py и сохранением parse_file для автотестов"
     }
   }
 }
