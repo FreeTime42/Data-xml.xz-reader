@@ -465,17 +465,17 @@
       "functions": []
     },
     "3_ui_tab3_3.py": {
-      "role": "Adds CHAIN (4/6: 3_ui_tab3_2.py <-> 3_ui_tab3_4.py) and PROVIDES markers to 3_ui_tab3_3.py",
+      "role": "Adds 'В РАЗРАБОТКЕ' badge to individual release rows in mkSub3 and splits 3_ui_tab3_3.py into sub_row and col_tags blocks",
       "blocks": [],
       "functions": []
     },
     "3_ui_tab3_4.py": {
-      "role": "Adds CHAIN (5/6: 3_ui_tab3_3.py <-> 3_ui_tab3_5.py) and PROVIDES markers to 3_ui_tab3_4.py",
+      "role": "Renders СБОРНИК badge on branch rows whenever it0.is_pack is true (including multi-variant Hidden Object series)",
       "blocks": [],
       "functions": []
     },
     "3_ui_tab3_5.py": {
-      "role": "Groups each torrent strictly by its own key3(x) in buildGroups3() so every item renders as a separate raw branch",
+      "role": "Groups releases by normalized game core key (unifying Roman+Arabic numerals like II (2) and bilingual slashes) while preserving editions as separate branches",
       "blocks": [],
       "functions": []
     },
@@ -685,6 +685,7 @@
         "log_event",
         "init_session_guard",
         "mark_exit",
+        "_get_inp_guard",
         "read_cmd_esc",
         "run_guarded_py"
       ],
@@ -775,6 +776,14 @@
         "main_loop"
       ]
     },
+    "sys-modules/console/input_guard.py": {
+      "role": "Silently ignores non-digit key holds without clearing screen or jumping menus, removes max_len cutoff, and handles Ctrl+V cleanly in-place",
+      "blocks": [],
+      "functions": [
+        "flush_win_input",
+        "read_cmd_safe"
+      ]
+    },
     "sys-modules/parser/clean_builder.py": {
       "role": "Pure read-only textData scanner and database.json builder without file deletion, XML enrichment, or CSV export",
       "blocks": [],
@@ -787,10 +796,20 @@
         "build_clean_db"
       ]
     },
-    "sys-modules/parser/hybrid_merger.py": {
-      "role": "Fixes 47770+44560=92330 duplication by matching HTML-unescaped normalized titles and version-updated releases between games_info.json and database.json",
+    "sys-modules/parser/game_core.py": {
+      "role": "Strips trailing HD, Digital, Classic, Gold, Update, and The Game suffixes so releases merge into their main game branch",
       "blocks": [],
       "functions": [
+        "_clean_part_and_ed",
+        "_split_bilingual",
+        "extract_standard_core"
+      ]
+    },
+    "sys-modules/parser/hybrid_merger.py": {
+      "role": "Drops 'Для самых маленьких', 'Архив (Игры)', and 'Шахматы' categories from merged items so they never enter the table or Steam queue",
+      "blocks": [],
+      "functions": [
+        "_is_excluded_cat",
         "_clean_exact",
         "_base_release_key",
         "_load_raw_branch_fn",
@@ -807,9 +826,10 @@
       ]
     },
     "sys-modules/parser/raw_branches.py": {
-      "role": "Strips leading carrier tags ([DL], [CD], [DVD], [ISO]) and status symbols from branch titles",
+      "role": "Delegates branch extraction to sys-modules/parser/game_core.py for standard tail stripping without touching editions",
       "blocks": [],
       "functions": [
+        "_ld_core",
         "extract_raw_branch"
       ]
     },

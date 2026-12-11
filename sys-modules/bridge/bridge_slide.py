@@ -139,6 +139,61 @@ def peers_html(peers):
         iu = f"/slide?hash={urllib.parse.quote(x.get('hash', ''))}&forum={urllib.parse.quote(x.get('db_forum') or x.get('folder_cat', ''))}&title={urllib.parse.quote(x.get('db_title') or x.get('full_title', ''))}"
         rows.append(f'<div class="prow"><span style="flex:1;min-width:0;padding-right:8px">{pt}</span><span style="white-space:nowrap;color:#9aa0a6">{sz} • <b style="color:#68d391">{sd}</b> сид. <a href="{iu}" style="color:#63b3ed;margin-left:6px">Info</a></span></div>')
     return f'<details class="det" style="margin-bottom:12px"><summary style="cursor:pointer;color:#90cdf4;font-weight:600">Другие раздачи этой ветки ({len(peers)} шт.)</summary><div style="display:flex;flex-direction:column;gap:4px;margin-top:8px">{"".join(rows)}</div></details>'
-
 def render_slide_page(*args):
     h, forum, title = args[-3:] if len(args) >= 3 else ('', '', '')
+    inf = find_arc_info(h, forum, title) or {}
+    if not h and inf.get('hash'): h = inf['hash']
+    if not h and title:
+        fh, ff = lookup_db_by_title(title, forum)
+        if fh: h = fh
+        if ff and not forum: forum = ff
+    live, peers = get_live_and_peers(title, h)
+    live = live if isinstance(live, dict) else {}
+    t_show = html.escape(live.get('full_title') or title or 'Карточка раздачи')
+    f_show = html.escape(live.get('folder_cat') or forum or 'Игры')
+    sz = html.escape(live.get('size') or '-')
+    sd = live.get('seeds', 0)
+    lc = live.get('leeches', 0)
+    dl = live.get('downloads', 0)
+    au = html.escape(live.get('author') or '')
+    tid = html.escape(str(inf.get('id') or live.get('id') or ''))
+    dt = html.escape(str(inf.get('date') or '-'))
+    mag = f"magnet:?xt=urn:btih:{urllib.parse.quote(h)}&dn={urllib.parse.quote(title or h)}" if h else ''
+    rt_url = f"https://rutracker.org{tid}" if tid and tid.isdigit() else ''
+
+    bdgs = [f'<span class="bg">{f_show}</span>', f'<span class="bg bd">Размер: <b>{sz}</b></span>', f'<span class="bg bs">Сиды: <b>{sd}</b></span>', f'<span class="bg bl">Личи: <b>{lc}</b></span>']
+    if dl: bdgs.append(f'<span class="bg">Скачано: <b>{dl}</b></span>')
+    if dt and dt != '-': bdgs.append(f'<span class="bg">Дата: <b>{dt}</b></span>')
+    if au: bdgs.append(f'<span class="bg ba">Автор: <b>{au}</b></span>')
+
+    acts = []
+    if mag: acts.append(f'<a class="btn bm" href="{mag}">🧲 Magnet</a>')
+    if rt_url: acts.append(f'<a class="btn bt" href="{rt_url}" target="_blank" rel="noopener">🌐 Тема #{tid}</a>')
+
+    poster = inf.get('poster') or ''
+    p_html = f'<div style="flex-shrink:0;max-width:260px"><img src="{html.escape(poster)}" style="width:100%;border-radius:6px;border:1px solid #2d323b" loading="lazy"></div>' if poster else ''
+
+    meta = inf.get('meta') or {}
+    m_items = meta.items() if isinstance(meta, dict) else meta
+    m_html = '<div class="meta">' + ''.join(f'<span class="mi"><b style="color:#90cdf4">{html.escape(str(k))}:</b> {linkify(str(v))}</span>' for k, v in m_items) + '</div>' if m_items else ''
+
+    shots = inf.get('shots') or []
+    sh_html = ''
+    if shots:
+        imgs = ''.join(f'<a href="{html.escape(u)}" target="_blank" rel="noopener"><img src="{html.escape(u)}" style="height:140px;border-radius:5px;border:1px solid #2d323b" loading="lazy"></a>' for u in shots[:24])
+        sh_html = f'<details class="det" open><summary style="cursor:pointer;color:#90cdf4;font-weight:600">Скриншоты ({len(shots)})</summary><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">{imgs}</div></details>'
+
+    spoilers = inf.get('spoilers') or []
+    sp_html = ''.join(f'<details class="det"><summary style="cursor:pointer;color:#cbd5e0;font-weight:600">{html.escape(st or "Спойлер")}</summary><div style="margin-top:8px;white-space:pre-wrap;font-size:13px;line-height:1.5">{linkify(sb)}</div></details>' for st, sb in spoilers)
+
+    desc = inf.get('text') or ''
+    d_html = f'<div style="margin-top:10px;white-space:pre-wrap;font-size:13.5px;line-height:1.55;color:#d8dee9">{linkify(desc)}</div>' if desc else ('<div style="color:#8f98a0;margin-top:8px">Подробное описание в архиве .xml.xz не найдено для этой раздачи.</div>' if not meta and not shots else '')
+
+    return (
+        f'<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>{t_show}</title><style>{SLIDE_CSS}</style></head><body>'
+        f'<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">'
+        f'<h2 style="margin:0;font-size:19px;color:#fff;flex:1">{t_show}</h2><div style="display:flex;gap:8px">{"".join(acts)}</div></div>'
+        f'<div class="badges">{"".join(bdgs)}</div>{peers_html(peers)}'
+        f'<div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-top:10px">{p_html}<div style="flex:1;min-width:260px">{m_html}{d_html}</div></div>'
+        f'{sh_html}{sp_html}</div></body></html>'
+    )

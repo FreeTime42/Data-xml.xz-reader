@@ -718,11 +718,25 @@
       "desc": "0.650 В sys-modules/console/input_guard.py игнорирование буквенного автоповтора без перерисовки экрана и снятие лимита длины ввода в sys-modules/console/input_guard.py (v2.1)"
     }
   },
+  "sys-modules/modules_catalog.py": {
+    "full": {
+      "version": "v1.0-sys-modules-architecture-catalog",
+      "date": "2026-12-11 17:53",
+      "desc": "0.651 В sys-modules/modules_catalog.py создание структурированного каталога и генератора карты модулей sys-modules/modules_catalog.py (v1.0)"
+    }
+  },
+  "0_map.py": {
+    "full": {
+      "version": "v4.7-integrate-sys-modules-catalog-into-map",
+      "date": "2026-12-11 17:53",
+      "desc": "0.652 В 0_map.py шаг 2/2 — подключение sys-modules/modules_catalog.py в 0_map.py (v4.7) для регистрации русских ролей sys-modules и генерации sys-modules/README.md"
+    }
+  },
   "_meta": {
     "seq": {
-      "version": "0.650",
-      "date": "2026-12-11 14:27",
-      "desc": "0.650 В sys-modules/console/input_guard.py игнорирование буквенного автоповтора без перерисовки экрана и снятие лимита длины ввода в sys-modules/console/input_guard.py (v2.1)"
+      "version": "0.652",
+      "date": "2026-12-11 17:53",
+      "desc": "0.652 В 0_map.py шаг 2/2 — подключение sys-modules/modules_catalog.py в 0_map.py (v4.7) для регистрации русских ролей sys-modules и генерации sys-modules/README.md"
     }
   }
 }

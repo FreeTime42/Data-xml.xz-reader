@@ -7,7 +7,7 @@
 JS_PART = r"""
 let _BGQ_T3=null,_BGQ_SIG3='';
 const coreKey3=s=>{
-  let t=baseBr3(s);
+  let t=baseBr3(s).replace(/['\u2019`]/g,'');
   t=t.replace(/\b(X|IX|VIII|VII|VI|V|IV|III|II)\s*\(\d+\)/gi,'$1');
   return normKey3(t);
 };

@@ -1,26 +1,36 @@
-# BUILD: v4.6-register-legacy-archive-and-new-modules | DATE: 2026-12-10 12:04
+# BUILD: v4.7-integrate-sys-modules-catalog-into-map | DATE: 2026-12-11 17:55
 # ENCODING: UTF-8 (no BOM)
-# CODE: (map_0_v46_registers_legacy_archive_and_new_modules_u8) — Registers 99_legacy_archive.py with legacy flag and adds architectural roles for new snake_case feature modules in 00_manifest.json
+# CODE: (map_0_v47_integrates_sys_modules_catalog_u8) — Loads sys-modules/modules_catalog.py in 0_map.py to populate Russian roles for sys-modules/* and generate sys-modules/README.md
 
 import ast, glob, json, os, re, sys
+from importlib.util import spec_from_file_location, module_from_spec
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 
+def _load_sys_cat():
+    fp = os.path.join(BASE, 'sys-modules', 'modules_catalog.py')
+    if not os.path.exists(fp):
+        return None
+    sp = spec_from_file_location('sys_mod_cat', fp)
+    m = module_from_spec(sp)
+    sp.loader.exec_module(m)
+    return m
+
 STATIC_ROLES = {
-    '000_start_ai.py': 'Холодный старт ИИ-ассистента, правила среды и 3-уровневый протокол чёрного ящика',
+    '000_start_ai.py': 'Холодный старт ИИ-ассистента, новая мета парсера и правила протокола чёрного ящика',
     '000_help.py': 'Автономный аварийный спасатель: проверка синтаксиса, сброс блокировок и восстановление 1_console.py',
     '0_chk_js.py': 'Валидатор JS: проверка длины функций (<=150 стр.), вложенности (<=5) и баланса скобок/кавычек',
     '0_chk_meta.py': 'Валидатор метаданных, лимитов размера, стандарта имён (snake_case/kebab-case) и сохранности функций',
     '0_chk_py.py': 'Валидатор синтаксиса Python через compile() перед записью на диск',
-    '0_map.py': 'Навигатор проекта и генератор живого манифеста 00_manifest.json (модули, блоки, функции)',
+    '0_map.py': 'Навигатор проекта и генератор живого манифеста 00_manifest.json и карты sys-modules/README.md',
     '0_upd_io.py': 'Работа с буфером обмена Win32 (GetConsoleWindow) и журналом обновлений last_update.json',
     '0_update.py': 'Модульный обновлятор кода из буфера обмена (Ctrl+V) с валидаторами и авто-запуском 42_analyzer.py',
     '1_console.py': 'Главная консоль управления: меню команд, статус баз, управление сервером и авто-вставка Ctrl+V',
-    '2_branches.py': 'Нормализация названий раздач, выделение базовых игр, франшиз и объединение антологий в ветки',
+    '2_branches.py': '[LEGACY] Старый парсер веток (архивный слой, заменён на sys-modules/parser/game_core.py)',
     '2_grab.py': 'Полуавтоматический сборщик страниц форума из буфера обмена с разбивкой по разделам',
     '2_grab_diff.py': 'Отслеживание перемещений раздач между разделами форума (из Новинок в целевые ветки)',
     '2_test_parse.py': 'Парсер сохранённых страниц textData в структурированную базу database.json',
-    '3_bridge.py': 'Мост данных сервера: поиск по SQLite/XML, обогащение карточек, генерация Magnet и слайдов',
+    '3_bridge.py': 'Тонкий прокси-роутер серверного моста данных (делегирует в sys-modules/bridge/)',
     '3_marks.py': 'Хранение и управление пользовательскими тегами, скрытыми группами и пресетами local_data/saves/',
     '3_slots.py': 'Реестр и движок монтирования вложенных виджетов в слоты тестовых вкладок',
     '3_srv_exit.py': 'Безопасное авто-завершение HTTP-сервера при закрытии вкладки браузера (/api/bye)',
@@ -66,12 +76,12 @@ def _iter_py_files():
                 out.append(os.path.join(root, fn))
     return out
 
-def _scan_one(fp):
+def _scan_one(fp, sys_roles):
     rel = os.path.relpath(fp, BASE).replace('\\', '/')
     txt = open(fp, 'r', encoding='utf-8', errors='replace').read()
     blocks = re.findall(r'(?:#|//)\s*===\s*BLOCK:\s*([A-Za-z0-9_]+)\s*===', txt)
     m_role = re.search(r'(?m)^# CODE:\s*(?:[^\n—]+—\s*)?(.+)$', txt[:600])
-    role = STATIC_ROLES.get(rel) or (m_role.group(1).strip() if m_role else '')
+    role = sys_roles.get(rel) or STATIC_ROLES.get(rel) or (m_role.group(1).strip() if m_role else '')
     funcs, seen = [], set()
     try:
         for n in ast.parse(txt).body:
@@ -88,25 +98,29 @@ def _scan_one(fp):
             if nm and nm not in seen:
                 seen.add(nm); funcs.append(nm)
     info = {'role': role, 'blocks': blocks, 'functions': funcs}
-    if rel == '99_legacy_archive.py':
+    if rel == '99_legacy_archive.py' or role.startswith('[LEGACY]'):
         info['legacy'] = True
-    elif role.startswith('[NEW MODULE]'):
+    elif role.startswith('[NEW MODULE]') or rel.startswith('sys-modules/'):
         info['module_type'] = 'standalone'
     return info
 
 def build_manifest():
-    files_info = {os.path.relpath(fp, BASE).replace('\\', '/'): _scan_one(fp) for fp in _iter_py_files()}
+    cat = _load_sys_cat()
+    sys_roles = getattr(cat, 'SYS_MODULES_ROLES', {}) if cat else {}
+    files_info = {os.path.relpath(fp, BASE).replace('\\', '/'): _scan_one(fp, sys_roles) for fp in _iter_py_files()}
     mp = os.path.join(BASE, '00_manifest.json')
     tmp = mp + '.tmp'
     with open(tmp, 'w', encoding='utf-8') as f:
-        json.dump({'version': '4.6', 'files': files_info}, f, ensure_ascii=False, indent=2)
+        json.dump({'version': '4.7', 'files': files_info}, f, ensure_ascii=False, indent=2)
     os.replace(tmp, mp)
+    if cat and hasattr(cat, 'write_sys_modules_readme'):
+        cat.write_sys_modules_readme(BASE, files_info)
     return mp
 
 def show_map():
     mp = build_manifest()
     files = _iter_py_files()
-    print(f"=== ГЛАВНЫЙ НАВИГАТОР ПРОЕКТА (0_map.py — v4.6) ===\n[МАНИФЕСТ ОБНОВЛЁН]: {os.path.basename(mp)} ({len(files)} модулей)")
+    print(f"=== ГЛАВНЫЙ НАВИГАТОР ПРОЕКТА (0_map.py — v4.7) ===\n[МАНИФЕСТ И КАРТА sys-modules/README.md ОБНОВЛЕНЫ]: {os.path.basename(mp)} ({len(files)} модулей)")
 
 if __name__ == '__main__':
     if '--check' in sys.argv:
