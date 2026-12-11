@@ -47,6 +47,10 @@ def tier_ru(tot, pct):
 # CODE: (steam_dict_3_v65_splits_worker_into_api_and_loop_u8) — Splits worker block into worker_api and worker_loop under 2.8 KB each and connects hp_toggle.py pause state
 
 # === BLOCK: worker_api ===
+# BUILD: v6.6-steam-worker-windows-games-only | DATE: 2026-12-11 11:02
+# ENCODING: UTF-8 (no BOM)
+# CODE: (steam_dict_3_v66_worker_windows_games_only_u8) — Updates _build_global_q in 3_steam_dict.py to read merged items via hybrid_merger.py and filter strictly for 'Игры > Игры для Windows'
+
 _TAG_LOCK, _TAG_MAP, _EA_MOD3, _HP_MOD3 = threading.Lock(), None, None, None
 _API_HOST = "api" + "." + "steampowered" + "." + "com"
 _BG_LOCK = threading.Lock()
@@ -88,12 +92,17 @@ def set_bg_queue(items=None, sort_by='seeds', sort_dir=-1):
     return {'ok': True, 'user_q': len(uq), 'sort_by': sb, 'sort_dir': sd, 'speed': _BG_STATE.get('cur_speed', '0')}
 
 def _build_global_q(db_fp, mem, sort_by, sort_dir):
-    if not os.path.exists(db_fp): return []
-    items = json.load(open(db_fp, encoding='utf-8')).get('items') or []
+    from importlib.util import spec_from_file_location, module_from_spec
+    hm_fp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sys-modules", "parser", "hybrid_merger.py")
+    sp = spec_from_file_location("hyb_mrg_sd3", hm_fp)
+    hm = module_from_spec(sp); sp.loader.exec_module(hm)
+    items = hm.load_merged_items(db_fp)
+    if not items: return []
     br_map, rev = {}, (sort_dir < 0)
     for it in items:
-        fc = str(it.get('folder_cat', '')).lower()
-        if not fc.startswith('игры >') or 'антологии и сборники' in fc or 'прочее для windows-игр' in fc: continue
+        fc = str(it.get('folder_cat', '')).strip().lower()
+        if not (fc == 'игры > игры для windows' or fc.startswith('игры > игры для windows >')): continue
+        if 'антологии и сборники' in fc: continue
         s = _clean_bg_title((it.get('branches') or [it.get('name') or it.get('title') or ''])[0])
         nk = norm_q(s)
         if len(s) < 2 or not nk or f"rv:{nk}" in mem or f"pin:{nk}" in mem: continue
